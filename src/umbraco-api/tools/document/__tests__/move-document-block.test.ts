@@ -5,6 +5,7 @@ import {
   DOCUMENT_BLOCK_AREA_KEY,
   DOCUMENT_BLOCK_PROPERTY_ALIASES as ALIASES,
   DEFAULT_CULTURE,
+  SECOND_CULTURE,
   type DocumentBlockInfrastructure
 } from "./helpers/document-block-test-helper.js";
 import { BLANK_UUID } from "@umbraco-cms/mcp-server-sdk";
@@ -17,6 +18,8 @@ import {
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
 const TEST_DOCUMENT_NAME = "_Test Move Document Block";
+const TEST_VARIANT_DOCUMENT_NAME = "_Test Move Document Block Variant";
+const TEST_VARIANT_DOCUMENT_NAME_DA = "_Test Move Document Block Variant DA";
 const KEY_A = "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01";
 const KEY_B = "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02";
 const KEY_C = "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03";
@@ -33,12 +36,12 @@ describe("move-document-block", () => {
   let infra: DocumentBlockInfrastructure;
 
   beforeEach(async () => {
-    await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME]);
+    await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME, TEST_VARIANT_DOCUMENT_NAME]);
     infra = await DocumentBlockTestHelper.createInfrastructure();
   });
 
   afterEach(async () => {
-    await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME]);
+    await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME, TEST_VARIANT_DOCUMENT_NAME]);
   });
 
   const call = (args: Record<string, unknown>) =>
@@ -262,6 +265,47 @@ describe("move-document-block", () => {
       expect(output.blockOrder).toEqual([KEY_A, KEY_B]);
       const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.richText);
       expect(value.markup.indexOf(KEY_A)).toBeLessThan(value.markup.indexOf("Intro"));
+    });
+  });
+
+  describe("culture-variant property", () => {
+    it("should move a block in one culture's value only, leaving the other culture's order untouched", async () => {
+      // Arrange - a culture-variant BlockList property; each culture holds its own [A, B, C]
+      const { variantElementTypeId, variantDocTypeId } = await DocumentBlockTestHelper.createVariantInfrastructure();
+      const cultureValue = () => ({
+        layout: { "Umbraco.BlockList": [{ contentKey: KEY_A }, { contentKey: KEY_B }, { contentKey: KEY_C }] },
+        contentData: [block(KEY_A, variantElementTypeId), block(KEY_B, variantElementTypeId), block(KEY_C, variantElementTypeId)],
+        settingsData: [],
+        expose: [expose(KEY_A), expose(KEY_B), expose(KEY_C)]
+      });
+      const documentId = (await new DocumentBuilder()
+        .withDocumentType(variantDocTypeId)
+        .withVariant(TEST_VARIANT_DOCUMENT_NAME, DEFAULT_CULTURE)
+        .withVariant(TEST_VARIANT_DOCUMENT_NAME_DA, SECOND_CULTURE)
+        .withValue(ALIASES.cultureVariantBlockList, cultureValue(), DEFAULT_CULTURE)
+        .withValue(ALIASES.cultureVariantBlockList, cultureValue(), SECOND_CULTURE)
+        .create()).getId();
+      const layoutOrder = async (culture: string) =>
+        (await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.cultureVariantBlockList, culture))
+          .layout["Umbraco.BlockList"].map((l: any) => l.contentKey);
+      expect(await layoutOrder(DEFAULT_CULTURE)).toEqual([KEY_A, KEY_B, KEY_C]);
+      expect(await layoutOrder(SECOND_CULTURE)).toEqual([KEY_A, KEY_B, KEY_C]);
+
+      // Act
+      const result = await call({
+        documentId,
+        propertyAlias: ALIASES.cultureVariantBlockList,
+        culture: SECOND_CULTURE,
+        contentKey: KEY_A,
+        target: { position: "last" }
+      });
+
+      // Assert - only the targeted culture's order changed
+      const output = validateStructuredContent(result, moveBlockOutputSchema);
+      expect(output.moved).toBe(true);
+      expect(output.blockOrder).toEqual([KEY_B, KEY_C, KEY_A]);
+      expect(await layoutOrder(SECOND_CULTURE)).toEqual([KEY_B, KEY_C, KEY_A]);
+      expect(await layoutOrder(DEFAULT_CULTURE)).toEqual([KEY_A, KEY_B, KEY_C]);
     });
   });
 

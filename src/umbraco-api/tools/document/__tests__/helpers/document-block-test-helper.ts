@@ -32,6 +32,8 @@ export const DOCUMENT_BLOCK_PROPERTY_ALIASES = {
   blockGrid: "blockGrid",
   richText: "richText",
   variantBlockList: "variantBlocks",
+  /** A culture-variant BlockList property (each culture has its own block value) on the variant doc type. */
+  cultureVariantBlockList: "cultureVariantBlocks",
   /** A plain TextString property, for "not a block property" cases. */
   text: "plainText",
 } as const;
@@ -148,7 +150,8 @@ export class DocumentBlockTestHelper {
 
   /**
    * Builds a culture-variant document type with an invariant BlockList property whose element
-   * type varies by culture (block-level variance). Ensures the second culture exists.
+   * type varies by culture (block-level variance), plus a culture-variant BlockList property
+   * (property-level variance: each culture holds its own block value). Ensures the second culture exists.
    */
   static async createVariantInfrastructure(): Promise<VariantDocumentBlockInfrastructure> {
     const client = UmbracoManagementClient.getClient();
@@ -177,6 +180,7 @@ export class DocumentBlockTestHelper {
       .allowAsRoot(true)
       .variesByCulture(true)
       .withProperty(DOCUMENT_BLOCK_PROPERTY_ALIASES.variantBlockList, "Variant Blocks", blockList.getId())
+      .withProperty(DOCUMENT_BLOCK_PROPERTY_ALIASES.cultureVariantBlockList, "Culture Variant Blocks", blockList.getId(), { variesByCulture: true, container: "Culture Variant Blocks" })
       .create();
 
     return { variantElementTypeId, variantDocTypeId: docType.getId() };
