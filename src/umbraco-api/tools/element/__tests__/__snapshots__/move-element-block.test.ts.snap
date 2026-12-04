@@ -1,0 +1,68 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`move-element-block BlockGrid should move a block within one area 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": "8b2c5d3f-4e6a-4b7c-9d0e-1f2a3b4c5d6e",
+    "blockOrder": [
+      "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e04",
+      "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e03",
+    ],
+    "contentKey": "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e03",
+    "message": "Moved block '9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e03' in BlockGrid property 'blockGrid'",
+    "moved": true,
+    "parentContentKey": "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e01",
+    "success": true,
+  },
+}
+`;
+
+exports[`move-element-block should handle a non-existent element 1`] = `
+{
+  "content": [
+    {
+      "text": "{"type":"Error","title":"The content could not be found","status":404,"operationStatus":"NotFound"}",
+      "type": "text",
+    },
+  ],
+  "isError": true,
+}
+`;
+
+exports[`move-element-block should move a BlockList block after another, keeping its settings paired 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": null,
+    "blockOrder": [
+      "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e02",
+      "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e01",
+      "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e03",
+    ],
+    "contentKey": "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e01",
+    "message": "Moved block '9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e01' in BlockList property 'blockList'",
+    "moved": true,
+    "parentContentKey": null,
+    "success": true,
+  },
+}
+`;
+
+exports[`move-element-block should move a RichText block to the end of the markup and keep the layout in step 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": null,
+    "blockOrder": [
+      "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e02",
+      "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e01",
+    ],
+    "contentKey": "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e01",
+    "message": "Moved block '9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e01' in RichText property 'richText'",
+    "moved": true,
+    "parentContentKey": null,
+    "success": true,
+  },
+}
+`;
