@@ -27,7 +27,7 @@ export const moveBlockOutputSchema = z.object({
   moved: z.boolean().describe("False when the block was already at the requested position and nothing was saved"),
   blockOrder: z.array(z.string().guid()).describe("contentKeys of the block's container, in their new order"),
   parentContentKey: z.string().guid().nullable().describe("BlockGrid only: the block owning the area the block was moved within; null for the property root"),
-  areaKey: z.string().nullable().describe("BlockGrid only: the area the block was moved within; null for the property root"),
+  areaKey: z.string().guid().nullable().describe("BlockGrid only: the area the block was moved within; null for the property root"),
 });
 
 export type MoveBlockOutput = z.infer<typeof moveBlockOutputSchema>;

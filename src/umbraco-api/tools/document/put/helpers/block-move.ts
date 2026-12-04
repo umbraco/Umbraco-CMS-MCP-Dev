@@ -229,7 +229,18 @@ export function moveRichTextBlock(
       const standalone = unit.inline && !unit.wrapped ? `<p>${blockMarkup}</p>` : blockMarkup;
       newMarkup = target.position === "first" ? standalone + remaining : remaining + standalone;
     } else {
-      const relativeUnit = findRteBlockUnit(remaining, relativeKey!)!;
+      const relativeUnit = relativeKey ? findRteBlockUnit(remaining, relativeKey) : null;
+      if (!relativeUnit) {
+        throw new ToolValidationError({
+          title: "Relative block markup not found",
+          detail: `Relative block '${relativeKey}' markup could not be re-located in property '${propertyKey}' after removing the markup of moved block '${contentKey}'`,
+          extensions: {
+            contentKey,
+            relativeToContentKey: relativeKey,
+            blocksInSameContainer: currentOrder
+          }
+        });
+      }
       const at = target.position === "before" ? relativeUnit.start : relativeUnit.end;
       newMarkup = remaining.slice(0, at) + blockMarkup + remaining.slice(at);
     }
