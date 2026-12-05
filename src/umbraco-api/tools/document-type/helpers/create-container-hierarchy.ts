@@ -5,7 +5,7 @@ import { z } from 'zod';
 const propertySchema = z.object({
   name: z.string().min(1, "Property name is required"),
   alias: z.string().min(1, "Property alias is required"),
-  dataTypeId: z.string().uuid("Must be a valid UUID"),
+  dataTypeId: z.guid("Must be a valid GUID"),
   tab: z.string().optional(),
   group: z.string().optional()
 });
