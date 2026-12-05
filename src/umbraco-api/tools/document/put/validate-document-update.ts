@@ -1,8 +1,5 @@
 import { ValidateUpdateDocumentRequestModel } from "@/umbraco-api/schemas/index.js";
-import {
-  putDocumentByIdValidateParams,
-  putDocumentByIdValidateBody,
-} from "@/umbraco-api/umbracoManagementAPI.zod.js";
+import { putDocumentByIdValidateBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { z } from "zod";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import { UmbracoDocumentPermissions } from "../constants.js";
@@ -14,7 +11,7 @@ import {
 } from "@umbraco-cms/mcp-server-sdk";
 
 const validateDocumentUpdateSchema = {
-  id: putDocumentByIdValidateParams.shape.id,
+  id: z.string().uuid(),
   data: z.object(putDocumentByIdValidateBody.shape),
 };
 

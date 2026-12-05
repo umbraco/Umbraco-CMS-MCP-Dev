@@ -3,7 +3,7 @@ import { DocumentBuilder } from "./helpers/document-builder.js";
 import { DocumentTestHelper } from "./helpers/document-test-helper.js";
 import { DocumentTypeBuilder } from "../../document-type/__tests__/helpers/document-type-builder.js";
 import { DocumentTypeTestHelper } from "../../document-type/__tests__/helpers/document-type-test-helper.js";
-import { TextString_DATA_TYPE_ID } from "@umbraco-cms/mcp-server-sdk";
+import { BLANK_UUID, TextString_DATA_TYPE_ID } from "@umbraco-cms/mcp-server-sdk";
 import {
   createMockRequestHandlerExtra,
   normalizeErrorResponse,
@@ -76,5 +76,20 @@ describe("validate-document-update", () => {
       createMockRequestHandlerExtra()
     );
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
+  });
+
+  it("should handle non-existent document", async () => {
+    const result = await ValidateDocumentUpdateTool.handler(
+      {
+        id: BLANK_UUID,
+        data: {
+          values: [],
+          variants: [{ name: TEST_DOCUMENT_NAME, culture: null, segment: null }],
+          template: null,
+        },
+      } as any,
+      createMockRequestHandlerExtra()
+    );
+    expect(result.isError).toBe(true);
   });
 });

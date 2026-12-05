@@ -46,7 +46,7 @@ const TEST_USER_EMAIL = `test-validate-document-update-restricted-${RUN_ID}@loca
 // unless it already starts with that prefix - request the token using the same
 // prefixed id rather than relying on that undocumented behaviour implicitly.
 const RESTRICTED_CLIENT_ID = `umbraco-back-office-test-vdu-${RUN_ID}`;
-const RESTRICTED_CLIENT_SECRET = "TestClientSecret_VDU_689!";
+const RESTRICTED_CLIENT_SECRET = `TestClientSecret_VDU_689_${RUN_ID}!`;
 
 async function getAccessTokenForClient(
   clientId: string,
@@ -74,6 +74,11 @@ async function getAccessTokenForClient(
     );
   }
   const data = await response.json();
+  if (!data.access_token) {
+    throw new Error(
+      `Token response did not include access_token: ${JSON.stringify(data)}`
+    );
+  }
   return data.access_token;
 }
 
@@ -88,14 +93,15 @@ describe("validate-document-update - permission enforcement", () => {
     // The restricted user necessarily logs in during the test (to obtain its OAuth
     // token), and Umbraco refuses to hard-delete a user with login history - disable
     // it instead so it's left in a harmless, non-functional state rather than failing
-    // cleanup every run.
+    // cleanup every run. Revoke its client credentials first so a disabled-but-still-
+    // credentialed account can't authenticate even if disable were ever bypassed.
     if (userBuilder) {
-      try {
-        const client = UmbracoManagementClient.getClient();
-        await client.postUserDisable({ userIds: [{ id: userBuilder.getId() }] });
-      } catch (error) {
-        console.error("Error disabling restricted test user:", error);
-      }
+      const client = UmbracoManagementClient.getClient();
+      await client.deleteUserByIdClientCredentialsByClientId(
+        userBuilder.getId(),
+        RESTRICTED_CLIENT_ID
+      );
+      await client.postUserDisable({ userIds: [{ id: userBuilder.getId() }] });
     }
     if (userGroupBuilder) {
       await userGroupBuilder.cleanup();
