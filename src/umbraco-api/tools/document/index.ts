@@ -40,6 +40,7 @@ import EmptyRecycleBinTool from "./put/empty-recycle-bin.js";
 import RestoreFromRecycleBinTool from "./put/restore-from-recycle-bin.js";
 import MoveToRecycleBinTool from "./put/move-to-recycle-bin.js";
 import UpdateDocumentTool from "./put/update-document.js";
+import ValidateDocumentUpdateTool from "./put/validate-document-update.js";
 import UpdateAndPublishDocumentTool from "./put/update-and-publish-document.js";
 import UpdateDocumentPropertiesTool from "./put/update-document-properties.js";
 import UpdateDocumentNameTool from "./put/update-document-name.js";
@@ -126,6 +127,7 @@ export const DocumentCollection: ToolCollectionExport = {
     tools.push(GetRecycleBinChildrenTool);
     tools.push(SearchDocumentTool);
     tools.push(ValidateDocumentTool);
+    tools.push(ValidateDocumentUpdateTool);
     tools.push(GetCollectionDocumentByIdTool);
     tools.push(GetItemDocumentTool);
     tools.push(GetDocumentAreReferencedTool);
