@@ -58,16 +58,16 @@ Jest requires `node --experimental-vm-modules` for ESM support — always use th
 
 ## GUID validation: uuid() vs guid()
 
-Umbraco returns GUIDs that are not RFC 4122 compliant (e.g. sequential version IDs like `0000003f-0000-0000-0000-000000000000`). Zod's `uuid()` rejects these, but `guid()` accepts any 8-4-4-4-12 hex string.
+Umbraco returns GUIDs that are not RFC 4122 compliant (e.g. sequential version IDs like `000005e3-0000-0000-0000-000000000000` or keys like `42d9a83d-5d30-5407-d6d2-be57b1161476`). Zod's `uuid()` enforces RFC 4122 version/variant bits and rejects these, whereas `z.guid()` accepts any `8-4-4-4-12` hex string while still rejecting malformed values (non-hex text, missing dashes, wrong length).
 
 **Rules:**
-- **Input schemas** (what the LLM sends) → use `uuid()` for strict validation
-- **Output schemas** (what Umbraco returns) → use `guid()` to tolerate non-RFC 4122 IDs
-- **Generated zod file** → the Orval post-processing hook in `src/umbraco-api/orval/umbraco-api.ts` relaxes `zod.uuid()` to `zod.guid()` after generation. This applies globally because the generated schemas are used for output validation.
-- **Hand-written tool schemas** → use `uuid()` in input schemas, `guid()` in output schemas
+- **Umbraco keys (input and output schemas)** → always use `z.guid()`. An LLM copies keys from list/get results and passes them back as inputs, so input schemas must accept whatever Umbraco emits.
+- **`uuid()`** → only for values that must be strict RFC 4122 UUIDs and never come from Umbraco (no tool currently has one).
+- **Generated zod file** → the Orval post-processing hook in `src/umbraco-api/orval/umbraco-api.ts` relaxes `zod.uuid()` to `zod.guid()` after generation.
+- **Hand-written tool schemas** → use `z.guid()` for all Umbraco key fields (inputs, outputs, arrays, and nested block keys).
 
 **Tests** (in `src/umbraco-api/tools/__tests__/`):
-- `guid-not-uuid.test.ts` — verifies the generated file has no `zod.uuid()` calls
+- `guid-not-uuid.test.ts` — verifies the generated file has no `zod.uuid()` calls and walks all tool input and output schemas to ensure GUID/UUID key fields accept non-RFC 4122 Umbraco GUIDs while rejecting malformed strings
 - `output-schema-umbraco-compat.test.ts` — validates all output schemas accept Umbraco-realistic data through the MCP SDK's actual validation pipeline
 
 ## Umbraco Test Instance

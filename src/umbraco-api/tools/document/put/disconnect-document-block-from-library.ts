@@ -22,11 +22,11 @@ import {
 export const disconnectDocumentBlockFromLibraryOutputSchema = updateBlockPropertyOutputSchema;
 
 const disconnectDocumentBlockFromLibrarySchema = {
-  documentId: z.string().uuid().describe("The document that holds the block"),
+  documentId: z.guid().describe("The document that holds the block"),
   propertyAlias: z.string().min(1).describe("Document property alias of the BlockList, BlockGrid, or RichText property"),
   culture: z.string().nullish().describe("Culture, only for culture-variant document properties"),
   segment: z.string().nullish().describe("Segment, only for segment-variant document properties"),
-  contentKey: z.string().uuid().describe("The Library Element id the block references, or the block's layout key (needed when the same Element is used more than once in the property)"),
+  contentKey: z.guid().describe("The Library Element id the block references, or the block's layout key (needed when the same Element is used more than once in the property)"),
 };
 
 type DisconnectDocumentBlockFromLibraryModel = {
