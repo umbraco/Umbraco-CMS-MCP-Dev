@@ -32,6 +32,14 @@ A release bumps the version in exactly these files. Bump all of them, and nothin
 Check after bumping: `git grep -nF "<previous version>" -- . ':!**/__snapshots__/**'`
 should find nothing.
 
+## Releasing: version numbers follow the Umbraco CMS cadence
+
+Package versions follow the Umbraco CMS release cadence, not strict semver:
+
+- **MAJOR.MINOR track the Umbraco CMS version the line targets.** For example, 19.0.x targets Umbraco 19.0. The minor only changes when the line upgrades to a new CMS minor, and then it matches that minor even if it skips numbers (17.6.x → 17.8.x, 18.1.x → 18.3.x).
+- **Everything else ships as a patch.** That includes fixes, new or changed tools, and dependency or SDK range bumps (for example 19.0.x → 19.0.1). On a prerelease line, the patch is the next prerelease number (for example 19.0.0-rc.1 → 19.0.0-rc.2).
+- **Release reviews must not block a patch** for containing new tools or dependency bumps. The version is correct as long as MAJOR.MINOR still match the targeted CMS minor.
+
 ## Build / test / tooling
 
 - `npm run compile` — tsc type-check (safe to run anytime).
