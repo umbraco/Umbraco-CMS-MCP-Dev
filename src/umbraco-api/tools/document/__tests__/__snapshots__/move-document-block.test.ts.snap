@@ -86,7 +86,7 @@ exports[`move-document-block BlockList should move a block to last, keeping its 
 }
 `;
 
-exports[`move-document-block RichText should move a block's markup element before another block and keep the layout in step 1`] = `
+exports[`move-document-block RichText should move a block's markup element before another block and leave the layout as it is 1`] = `
 {
   "content": [],
   "structuredContent": {

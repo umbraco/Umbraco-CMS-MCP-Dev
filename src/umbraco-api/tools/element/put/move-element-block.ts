@@ -46,7 +46,9 @@ const MoveElementBlockTool = {
     columnSpan/rowSpan and nested areas. Moving between areas, or into or out of an area, is not
     supported; a relativeToContentKey in another container is refused.
   - RichText: moves the block's <umb-rte-block> element in the markup (before/after another
-    block's element, or to the start/end of the markup) and keeps the layout in the same order.
+    block's element, or to the start/end of the markup); the markup alone sets the block order.
+    A block-level block can't be placed next to an inline block that sits inside a paragraph of
+    text; an inline block moved to block level gets its own paragraph.
 
   Moving a block to where it already is changes nothing and succeeds (moved: false).
   Returns the container's new block order. The element is saved, not published.

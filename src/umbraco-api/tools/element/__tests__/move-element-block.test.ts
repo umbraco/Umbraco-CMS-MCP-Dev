@@ -163,7 +163,7 @@ describe("move-element-block", () => {
     });
   });
 
-  it("should move a RichText block to the end of the markup and keep the layout in step", async () => {
+  it("should move a RichText block to the end of the markup and leave the layout as it is", async () => {
     // Arrange
     const elementId = await createElement(ALIASES.richText, {
       markup: `${rteBlock(KEY_A)}<p>Text</p>${rteBlock(KEY_B)}`,
@@ -184,7 +184,7 @@ describe("move-element-block", () => {
     const value = await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.richText);
     expect(value.markup.indexOf("Text")).toBeLessThan(value.markup.indexOf(KEY_B));
     expect(value.markup.indexOf(KEY_B)).toBeLessThan(value.markup.indexOf(KEY_A));
-    expect(value.blocks.layout["Umbraco.RichText"].map((l: any) => l.contentKey)).toEqual([KEY_B, KEY_A]);
+    expect(value.blocks.layout["Umbraco.RichText"].map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_B]);
   });
 
   it("should return an error for an unknown contentKey", async () => {

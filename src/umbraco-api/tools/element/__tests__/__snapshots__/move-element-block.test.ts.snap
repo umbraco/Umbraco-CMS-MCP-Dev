@@ -49,7 +49,7 @@ exports[`move-element-block should move a BlockList block after another, keeping
 }
 `;
 
-exports[`move-element-block should move a RichText block to the end of the markup and keep the layout in step 1`] = `
+exports[`move-element-block should move a RichText block to the end of the markup and leave the layout as it is 1`] = `
 {
   "content": [],
   "structuredContent": {

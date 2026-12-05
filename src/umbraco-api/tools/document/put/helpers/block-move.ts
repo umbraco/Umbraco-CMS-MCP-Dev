@@ -151,16 +151,37 @@ export function getRteMarkupBlockOrder(markup: string): string[] {
 }
 
 /**
- * Finds the span a block occupies in RichText markup: its element, widened to include a
- * paragraph that wraps only that element (as an inline block's does).
+ * How a block sits in RichText markup. Mirrors the backoffice's Tiptap schema, where
+ * `umbRteBlock` is a block-level node and `umbRteBlockInline` an inline node:
+ * - "block": a block-level unit — an <umb-rte-block>, or any block element wrapped alone in a
+ *   paragraph (an inline block on its own line).
+ * - "inline": an <umb-rte-block-inline> sitting among text inside a paragraph (or heading, list
+ *   item, etc.).
  */
-function findRteBlockUnit(markup: string, contentKey: string): { start: number; end: number; inline: boolean; wrapped: boolean } | null {
+type RteBlockLevel = "block" | "inline";
+
+interface RteBlockUnit {
+  start: number;
+  end: number;
+  /** The <umb-rte-block(-inline)> element itself, without any wrapping paragraph. */
+  element: string;
+  inlineElement: boolean;
+  wrapped: boolean;
+  level: RteBlockLevel;
+}
+
+/**
+ * Finds the span a block occupies in RichText markup: its element, widened to include a
+ * paragraph that wraps only that element.
+ */
+function findRteBlockUnit(markup: string, contentKey: string): RteBlockUnit | null {
   const found = findRteBlockElement(markup, contentKey);
   if (!found) {
     return null;
   }
   let { start, end } = found;
-  const inline = /^<umb-rte-block-inline\b/i.test(markup.slice(start));
+  const element = markup.slice(start, end);
+  const inlineElement = /^<umb-rte-block-inline\b/i.test(element);
   const openingParagraph = /<p\b[^>]*>\s*$/i.exec(markup.slice(0, start));
   const closingParagraph = /^\s*<\/p>/i.exec(markup.slice(end));
   const wrapped = Boolean(openingParagraph && closingParagraph);
@@ -168,16 +189,36 @@ function findRteBlockUnit(markup: string, contentKey: string): { start: number; 
     start -= openingParagraph[0].length;
     end += closingParagraph[0].length;
   }
-  return { start, end, inline, wrapped };
+  return { start, end, element, inlineElement, wrapped, level: inlineElement && !wrapped ? "inline" : "block" };
 }
 
 /**
- * Moves a RichText block by relocating its <umb-rte-block> element in the markup (before/after
- * the relative block's element, or to the very start/end of the markup), then reorders the
- * layout to match the new markup order. A paragraph wrapping only the block moves with it; an
- * inline block moved to the start/end on its own is wrapped in a paragraph.
+ * The markup to insert for a moved block, given the level of the place it is going to.
+ * Returns null when the block can't validly go there (a block-level <umb-rte-block> can't be
+ * placed among inline text).
+ */
+function markupForLevel(unit: RteBlockUnit, blockMarkup: string, level: RteBlockLevel): string | null {
+  if (level === "block") {
+    // An inline block taken out of running text needs its own paragraph at block level.
+    return unit.level === "inline" ? `<p>${unit.element}</p>` : blockMarkup;
+  }
+  // Going among inline text: only an inline element may go there, without any wrapping paragraph.
+  return unit.inlineElement ? unit.element : null;
+}
+
+/**
+ * Moves a RichText block by relocating its element in the markup (before/after the relative
+ * block, or to the very start/end of the markup). The layout is left as it is: as in the
+ * backoffice, the markup alone decides where RichText blocks appear.
  *
- * @throws ToolValidationError for an unknown block or relative block.
+ * Placement respects the backoffice's Tiptap schema: a paragraph wrapping only the block moves
+ * with it; an inline block moved to block level (start/end, or next to a block-level block) is
+ * wrapped in a paragraph; an inline block moved next to an inline block in running text loses
+ * its wrapping paragraph; a block-level block can't be placed next to an inline block in running
+ * text (that would put it inside a paragraph) and is refused.
+ *
+ * @throws ToolValidationError for an unknown block or relative block, or a block-level block
+ *   targeted next to an inline block in running text.
  */
 export function moveRichTextBlock(
   rteValue: Record<string, any>,
@@ -208,6 +249,18 @@ export function moveRichTextBlock(
     });
   }
 
+  // Refuse up front if the target can't hold this block, even if it is already in place.
+  if (relativeKey && relativeKey !== contentKey) {
+    const relativeLevel = findRteBlockUnit(markup, relativeKey)!.level;
+    if (markupForLevel(unit, markup.slice(unit.start, unit.end), relativeLevel) === null) {
+      throw new ToolValidationError({
+        title: "Cannot place block inside text",
+        detail: `Block '${relativeKey}' is an inline block inside a paragraph of text, and block '${contentKey}' is a block-level block, which can't be placed inside a paragraph. Move it relative to a block-level block, or to the first/last position, instead.`,
+        extensions: { blocksInSameContainer: currentOrder }
+      });
+    }
+  }
+
   // Already in place? first/last compare against the markup edges; before/after against block order.
   let alreadyInPlace: boolean;
   switch (target.position) {
@@ -226,7 +279,7 @@ export function moveRichTextBlock(
     const remaining = markup.slice(0, unit.start) + markup.slice(unit.end);
     let newMarkup: string;
     if (target.position === "first" || target.position === "last") {
-      const standalone = unit.inline && !unit.wrapped ? `<p>${blockMarkup}</p>` : blockMarkup;
+      const standalone = markupForLevel(unit, blockMarkup, "block")!;
       newMarkup = target.position === "first" ? standalone + remaining : remaining + standalone;
     } else {
       const relativeUnit = relativeKey ? findRteBlockUnit(remaining, relativeKey) : null;
@@ -241,42 +294,19 @@ export function moveRichTextBlock(
           }
         });
       }
+      const insert = markupForLevel(unit, blockMarkup, relativeUnit.level)!;
       const at = target.position === "before" ? relativeUnit.start : relativeUnit.end;
-      newMarkup = remaining.slice(0, at) + blockMarkup + remaining.slice(at);
+      newMarkup = remaining.slice(0, at) + insert + remaining.slice(at);
     }
     rteValue.markup = newMarkup;
   }
 
-  const newOrder = getRteMarkupBlockOrder(rteValue.markup ?? "");
-  const layoutChanged = syncLayoutToOrder(layoutItems, newOrder);
-
   return {
-    moved: !alreadyInPlace || layoutChanged,
-    blockOrder: newOrder,
+    moved: !alreadyInPlace,
+    blockOrder: getRteMarkupBlockOrder(rteValue.markup ?? ""),
     parentContentKey: null,
     areaKey: null
   };
-}
-
-/**
- * Reorders layout items in place to follow `order`. Items whose key isn't in `order` keep their
- * relative order after the ordered ones.
- *
- * @returns true if the layout order changed.
- */
-export function syncLayoutToOrder(layoutItems: BlockLayoutItem[], order: string[]): boolean {
-  const rank = new Map(order.map((k, i) => [k, i]));
-  const before = layoutItems.map(i => i.contentKey);
-  const sorted = layoutItems
-    .map((item, index) => ({ item, index }))
-    .sort((a, b) => {
-      const ra = rank.get(a.item.contentKey) ?? Number.MAX_SAFE_INTEGER;
-      const rb = rank.get(b.item.contentKey) ?? Number.MAX_SAFE_INTEGER;
-      return ra !== rb ? ra - rb : a.index - b.index;
-    })
-    .map(e => e.item);
-  layoutItems.splice(0, layoutItems.length, ...sorted);
-  return !sameOrder(before, layoutItems.map(i => i.contentKey));
 }
 
 /**

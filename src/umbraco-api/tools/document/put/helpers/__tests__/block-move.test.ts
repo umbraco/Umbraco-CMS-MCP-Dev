@@ -4,8 +4,7 @@ import {
   moveBlock,
   moveLayoutBlock,
   moveRichTextBlock,
-  reorderKeys,
-  syncLayoutToOrder
+  reorderKeys
 } from "../block-move.js";
 import type { BlockLayoutItem } from "../block-builder.js";
 
@@ -129,13 +128,54 @@ describe("block-move helpers", () => {
       expect(getRteMarkupBlockOrder(`<p>x</p>${rteBlock(KEY_B)}<p>${rteInline(KEY_A)}</p>`)).toEqual([KEY_B, KEY_A]);
     });
 
-    it("should move a block element before another and resync the layout", () => {
+    it("should move a block element before another and leave the layout as it is", () => {
       const value = rteValue(`<p>Intro</p>${rteBlock(KEY_A)}<p>Middle</p>${rteBlock(KEY_B)}`);
       const layout = layoutFor(KEY_A, KEY_B);
       const result = moveRichTextBlock(value, layout, KEY_B, { position: "before", relativeToContentKey: KEY_A }, PROPERTY);
       expect(result.moved).toBe(true);
+      expect(result.blockOrder).toEqual([KEY_B, KEY_A]);
       expect(value.markup).toBe(`<p>Intro</p>${rteBlock(KEY_B)}${rteBlock(KEY_A)}<p>Middle</p>`);
+      expect(layout.map(l => l.contentKey)).toEqual([KEY_A, KEY_B]);
+    });
+
+    it("should report moved: false when the markup is in place, even if the layout order differs", () => {
+      const markup = `${rteBlock(KEY_A)}${rteBlock(KEY_B)}`;
+      const value = rteValue(markup);
+      const layout = layoutFor(KEY_B, KEY_A);
+      const result = moveRichTextBlock(value, layout, KEY_B, { position: "after", relativeToContentKey: KEY_A }, PROPERTY);
+      expect(result.moved).toBe(false);
+      expect(value.markup).toBe(markup);
       expect(layout.map(l => l.contentKey)).toEqual([KEY_B, KEY_A]);
+    });
+
+    it("should refuse to put a block-level block next to an inline block in running text", () => {
+      const markup = `${rteBlock(KEY_A)}<p>Hello ${rteInline(KEY_B)} world</p>`;
+      for (const position of ["before", "after"] as const) {
+        const value = rteValue(markup);
+        expectValidationError(
+          () => moveRichTextBlock(value, layoutFor(KEY_A, KEY_B), KEY_A, { position, relativeToContentKey: KEY_B }, PROPERTY),
+          "Cannot place block inside text"
+        );
+        expect(value.markup).toBe(markup);
+      }
+    });
+
+    it("should wrap an inline block from running text in a paragraph when moved next to a block-level block", () => {
+      const value = rteValue(`${rteBlock(KEY_A)}<p>Hello ${rteInline(KEY_B)} world</p>`);
+      moveRichTextBlock(value, layoutFor(KEY_A, KEY_B), KEY_B, { position: "before", relativeToContentKey: KEY_A }, PROPERTY);
+      expect(value.markup).toBe(`<p>${rteInline(KEY_B)}</p>${rteBlock(KEY_A)}<p>Hello  world</p>`);
+    });
+
+    it("should drop the wrapping paragraph when an inline block moves into running text", () => {
+      const value = rteValue(`<p>${rteInline(KEY_A)}</p><p>Hello ${rteInline(KEY_B)} world</p>`);
+      moveRichTextBlock(value, layoutFor(KEY_A, KEY_B), KEY_A, { position: "after", relativeToContentKey: KEY_B }, PROPERTY);
+      expect(value.markup).toBe(`<p>Hello ${rteInline(KEY_B)}${rteInline(KEY_A)} world</p>`);
+    });
+
+    it("should move an inline block next to another inline block in running text", () => {
+      const value = rteValue(`<p>One ${rteInline(KEY_A)} two ${rteInline(KEY_B)} three</p>`);
+      moveRichTextBlock(value, layoutFor(KEY_A, KEY_B), KEY_A, { position: "after", relativeToContentKey: KEY_B }, PROPERTY);
+      expect(value.markup).toBe(`<p>One  two ${rteInline(KEY_B)}${rteInline(KEY_A)} three</p>`);
     });
 
     it("should move an inline block with its wrapping paragraph", () => {
@@ -181,15 +221,6 @@ describe("block-move helpers", () => {
         () => moveRichTextBlock(rteValue(rteBlock(KEY_A)), layoutFor(KEY_A, KEY_B), KEY_B, { position: "first" }, PROPERTY),
         "Block markup not found"
       );
-    });
-  });
-
-  describe("syncLayoutToOrder", () => {
-    it("should order layout items by the given order, keeping unknown items last", () => {
-      const layout: BlockLayoutItem[] = [{ contentKey: KEY_C }, { contentKey: KEY_A }, { contentKey: KEY_B }];
-      expect(syncLayoutToOrder(layout, [KEY_B, KEY_A])).toBe(true);
-      expect(layout.map(l => l.contentKey)).toEqual([KEY_B, KEY_A, KEY_C]);
-      expect(syncLayoutToOrder(layout, [KEY_B, KEY_A])).toBe(false);
     });
   });
 

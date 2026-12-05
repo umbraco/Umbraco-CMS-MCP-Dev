@@ -230,7 +230,7 @@ describe("move-document-block", () => {
       }
     });
 
-    it("should move a block's markup element before another block and keep the layout in step", async () => {
+    it("should move a block's markup element before another block and leave the layout as it is", async () => {
       // Arrange
       const documentId = await createDocument(ALIASES.richText, rteValue());
 
@@ -249,7 +249,7 @@ describe("move-document-block", () => {
       expect(value.markup.indexOf(KEY_B)).toBeLessThan(value.markup.indexOf(KEY_A));
       expect(value.markup.indexOf("Intro")).toBeLessThan(value.markup.indexOf(KEY_B));
       expect(value.markup.indexOf(KEY_A)).toBeLessThan(value.markup.indexOf("Middle"));
-      expect(value.blocks.layout["Umbraco.RichText"].map((l: any) => l.contentKey)).toEqual([KEY_B, KEY_A]);
+      expect(value.blocks.layout["Umbraco.RichText"].map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_B]);
     });
 
     it("should move a block to the start of the markup", async () => {
