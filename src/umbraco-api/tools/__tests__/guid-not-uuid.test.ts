@@ -1,16 +1,25 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
+import { normalizeObjectSchema } from "@modelcontextprotocol/sdk/server/zod-compat.js";
+import { availableCollections } from "../collection-registry.js";
+import { sections } from "auth/umbraco-auth-policies.js";
+import { CurrentUserResponseModel } from "@/umbraco-api/schemas/currentUserResponseModel.js";
+import { postTemporaryFileBody } from "@/umbraco-api/temporary-file/types.zod.js";
+import { WebhookBuilder } from "../webhook/__tests__/helpers/webhook-builder.js";
 
 /**
  * Umbraco uses GUIDs that are not RFC 4122 compliant UUIDs. For example,
  * document version IDs are sequential integers packed into GUID format
- * (e.g. 0000003f-0000-0000-0000-000000000000). Zod's uuid() enforces
- * RFC 4122 version/variant bits and rejects these.
+ * (e.g. 000005e3-0000-0000-0000-000000000000) and other entity keys can
+ * have non-RFC variant/version nibbles (e.g. 42d9a83d-5d30-5407-d6d2-be57b1161476).
+ * Zod's uuid() enforces RFC 4122 version/variant bits and rejects these.
  *
- * The Orval afterAllFilesWrite hook `postProcessZodFiles` replaces zod.uuid()
- * with zod.guid() in generated files. This test ensures that replacement
- * has been applied — if it fails, the hook didn't run or was removed.
+ * 1) The Orval afterAllFilesWrite hook `postProcessZodFiles` replaces zod.uuid()
+ *    with zod.guid() in generated files.
+ * 2) Hand-written tool schemas must use z.guid() (not z.string().uuid())
+ *    for any field holding an Umbraco key.
  */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -18,6 +27,156 @@ const zodFilePath = path.resolve(
   __dirname,
   "../../api/umbracoManagementAPI.zod.ts"
 );
+
+const VALID_UMBRACO_GUIDS = [
+  "000005e3-0000-0000-0000-000000000000", // sequential version ID (version 0, variant 0)
+  "42d9a83d-5d30-5407-d6d2-be57b1161476", // non-RFC 4122 variant nibble
+  "00000000-0000-0000-0000-000000000000", // blank GUID
+  "a1b2c3d4-e5f6-4789-abcd-0123456789ab", // standard RFC 4122 v4 UUID
+];
+
+const MALFORMED_GUIDS = [
+  "not-a-guid",
+  "000005e3000000000000000000000000", // missing dashes
+  "000005e3-0000-0000-0000-00000000000", // wrong length (35 chars)
+  "000005e3-0000-0000-0000-00000000000g", // non-hex character
+];
+
+interface KeyField {
+  path: string;
+  schema: z.ZodType;
+  format: string;
+}
+
+function getStringKeyFormat(schema: z.ZodType): string | undefined {
+  const def = (schema as any).def ?? (schema as any)._def;
+  if (!def || def.type !== "string") return undefined;
+
+  if (def.format === "uuid" || def.format === "guid") {
+    return def.format;
+  }
+
+  const checks: any[] = def.checks ?? [];
+  for (const check of checks) {
+    const checkFormat = check?.format ?? check?.def?.format ?? check?._zod?.def?.format;
+    if (checkFormat === "uuid" || checkFormat === "guid") {
+      return checkFormat;
+    }
+  }
+
+  return undefined;
+}
+
+function collectKeyFields(schema: unknown, prefix: string, results: KeyField[], visited = new Set<unknown>()): void {
+  if (!schema || typeof schema !== "object" || visited.has(schema)) return;
+  visited.add(schema);
+
+  const zodSchema = schema as z.ZodType;
+  const def = (zodSchema as any).def ?? (zodSchema as any)._def;
+  if (!def) return;
+
+  const keyFormat = getStringKeyFormat(zodSchema);
+  if (keyFormat) {
+    results.push({ path: prefix, schema: zodSchema, format: keyFormat });
+    return;
+  }
+
+  switch (def.type) {
+    case "object": {
+      const shape = def.shape ?? {};
+      for (const [key, value] of Object.entries(shape)) {
+        collectKeyFields(value, prefix ? `${prefix}.${key}` : key, results, visited);
+      }
+      break;
+    }
+    case "array": {
+      const element = def.element ?? def.items;
+      collectKeyFields(element, `${prefix}[]`, results, visited);
+      break;
+    }
+    case "optional":
+    case "nullable":
+    case "default":
+    case "prefault":
+    case "nonoptional":
+    case "readonly":
+    case "catch": {
+      collectKeyFields(def.innerType, prefix, results, visited);
+      break;
+    }
+    case "union": {
+      const options: unknown[] = def.options ?? [];
+      options.forEach((opt, i) => {
+        collectKeyFields(opt, `${prefix}|union[${i}]`, results, visited);
+      });
+      break;
+    }
+    case "intersection": {
+      collectKeyFields(def.left, prefix, results, visited);
+      collectKeyFields(def.right, prefix, results, visited);
+      break;
+    }
+    case "record": {
+      collectKeyFields(def.keyType, `${prefix}.<key>`, results, visited);
+      collectKeyFields(def.valueType, `${prefix}.<value>`, results, visited);
+      break;
+    }
+    case "tuple": {
+      const items: unknown[] = def.items ?? [];
+      items.forEach((item, i) => {
+        collectKeyFields(item, `${prefix}[${i}]`, results, visited);
+      });
+      break;
+    }
+    case "pipe": {
+      collectKeyFields(def.in, prefix, results, visited);
+      break;
+    }
+  }
+}
+
+const adminUser: CurrentUserResponseModel = {
+  allowedSections: Object.values(sections),
+  fallbackPermissions: [
+    "Umb.Document.Read",
+    "Umb.Document.Create",
+    "Umb.Document.Update",
+    "Umb.Document.Delete",
+    "Umb.Document.Publish",
+    "Umb.Document.Unpublish",
+    "Umb.Document.Rollback",
+    "Umb.Document.Move",
+    "Umb.Document.Copy",
+    "Umb.Document.Sort",
+    "Umb.Document.CultureAndHostnames",
+    "Umb.Document.PublicAccess",
+    "Umb.Document.Permissions",
+    "Umb.Document.Notifications",
+    "Umb.Document.CreateBlueprint",
+    "Umb.Document.RecycleBin",
+  ],
+  userGroupIds: [{ id: "7E76AB0F-15B8-40E0-8E8B-B1E20E998F42" }],
+  isAdmin: true,
+  id: "test-admin",
+  email: "admin@test.com",
+  userName: "admin",
+  name: "Test Admin",
+  languageIsoCode: "en-US",
+  documentStartNodeIds: [],
+  mediaStartNodeIds: [],
+  avatarUrls: [],
+  languages: [],
+  hasAccessToAllLanguages: true,
+  hasAccessToSensitiveData: true,
+} as unknown as CurrentUserResponseModel;
+
+const allTools = availableCollections.flatMap((collection) => {
+  try {
+    return collection.tools(adminUser);
+  } catch {
+    return [];
+  }
+});
 
 describe("generated zod schemas use guid() not uuid()", () => {
   let content: string;
@@ -37,3 +196,83 @@ describe("generated zod schemas use guid() not uuid()", () => {
     expect(guidMatches!.length).toBeGreaterThan(0);
   });
 });
+
+describe("all tool input and output schemas accept non-RFC 4122 Umbraco GUIDs", () => {
+  it("should discover tools and key fields across collections", () => {
+    expect(allTools.length).toBeGreaterThan(0);
+  });
+
+  it("every GUID/UUID key field across all tool input and output schemas accepts non-RFC 4122 Umbraco GUIDs and rejects malformed strings", () => {
+    const failures: string[] = [];
+    let checkedFields = 0;
+
+    for (const tool of allTools) {
+      const schemas: Array<["input" | "output", unknown]> = [
+        ["input", tool.inputSchema],
+        ["output", tool.outputSchema],
+      ];
+
+      for (const [side, rawSchema] of schemas) {
+        if (!rawSchema) continue;
+        const normalized = normalizeObjectSchema(rawSchema as any) ?? rawSchema;
+        const fields: KeyField[] = [];
+        collectKeyFields(normalized, "", fields);
+
+        for (const field of fields) {
+          checkedFields++;
+          for (const validGuid of VALID_UMBRACO_GUIDS) {
+            const res = field.schema.safeParse(validGuid);
+            if (!res.success) {
+              failures.push(
+                `${tool.name} (${side}) field "${field.path}" [format=${field.format}] rejected valid Umbraco GUID "${validGuid}"`
+              );
+            }
+          }
+          for (const badGuid of MALFORMED_GUIDS) {
+            const res = field.schema.safeParse(badGuid);
+            if (res.success) {
+              failures.push(
+                `${tool.name} (${side}) field "${field.path}" [format=${field.format}] accepted malformed GUID "${badGuid}"`
+              );
+            }
+          }
+        }
+      }
+    }
+
+    expect(checkedFields).toBeGreaterThan(0);
+    expect(failures).toEqual([]);
+  });
+
+  it("temporary-file postTemporaryFileBody accepts non-RFC 4122 Umbraco GUIDs and rejects malformed strings", () => {
+    const fields: KeyField[] = [];
+    collectKeyFields(postTemporaryFileBody, "", fields);
+    expect(fields.length).toBeGreaterThan(0);
+
+    const failures: string[] = [];
+    for (const field of fields) {
+      for (const validGuid of VALID_UMBRACO_GUIDS) {
+        if (!field.schema.safeParse(validGuid).success) {
+          failures.push(`postTemporaryFileBody.${field.path} rejected "${validGuid}"`);
+        }
+      }
+      for (const badGuid of MALFORMED_GUIDS) {
+        if (field.schema.safeParse(badGuid).success) {
+          failures.push(`postTemporaryFileBody.${field.path} accepted malformed "${badGuid}"`);
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it("WebhookBuilder.withContentTypeKeys accepts non-RFC 4122 Umbraco GUIDs and rejects malformed strings", () => {
+    const builder = new WebhookBuilder();
+    for (const validGuid of VALID_UMBRACO_GUIDS) {
+      expect(() => builder.withContentTypeKeys([validGuid])).not.toThrow();
+    }
+    for (const badGuid of MALFORMED_GUIDS) {
+      expect(() => builder.withContentTypeKeys([badGuid])).toThrow();
+    }
+  });
+});
+

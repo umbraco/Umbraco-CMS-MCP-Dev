@@ -11,8 +11,8 @@ import {
 } from "@umbraco-cms/mcp-server-sdk";
 
 const copyDocumentSchema = z.object({
-  parentId: z.string().uuid("Must be a valid document UUID of the parent node").optional(),
-  idToCopy: z.string().uuid("Must be a valid document UUID that belongs to the parent document's children"),
+  parentId: z.guid("Must be a valid document GUID of the parent node").optional(),
+  idToCopy: z.guid("Must be a valid document GUID that belongs to the parent document's children"),
   relateToOriginal: z.boolean().describe("Relate the copy to the original document. This is usually set to false unless specified."),
   includeDescendants: z.boolean().describe("If true, all descendant documents (children, grandchildren, etc.) will also be copied. This is usually set to false unless specified."),
 });
