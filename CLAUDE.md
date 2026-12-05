@@ -40,14 +40,6 @@ Package versions follow the Umbraco CMS release cadence, not strict semver:
 - **Everything else ships as a patch.** That includes fixes, new or changed tools, and dependency or SDK range bumps (for example 18.3.x → 18.3.1). On a prerelease line, the patch is the next prerelease number (for example 19.0.0-rc.1 → 19.0.0-rc.2).
 - **Release reviews must not block a patch** for containing new tools or dependency bumps. The version is correct as long as MAJOR.MINOR still match the targeted CMS minor.
 
-## Releasing: version numbers follow the Umbraco CMS cadence
-
-Package versions follow the Umbraco CMS release cadence, not strict semver:
-
-- **MAJOR.MINOR track the Umbraco CMS version the line targets.** For example, 18.3.x targets Umbraco 18.3. The minor only changes when the line upgrades to a new CMS minor, and then it matches that minor even if it skips numbers (17.6.x → 17.8.x, 18.1.x → 18.3.x).
-- **Everything else ships as a patch.** That includes fixes, new or changed tools, and dependency or SDK range bumps (for example 18.3.x → 18.3.1). On a prerelease line, the patch is the next prerelease number (for example 19.0.0-rc.1 → 19.0.0-rc.2).
-- **Release reviews must not block a patch** for containing new tools or dependency bumps. The version is correct as long as MAJOR.MINOR still match the targeted CMS minor.
-
 ## Build / test / tooling
 
 - `npm run compile` — tsc type-check (safe to run anytime).
