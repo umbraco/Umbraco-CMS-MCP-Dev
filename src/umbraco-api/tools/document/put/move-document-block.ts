@@ -16,7 +16,7 @@ export const blockMoveTargetSchema = z.discriminatedUnion("position", [
   }),
   z.object({
     position: z.enum(["before", "after"]).describe("Move directly before or after another block"),
-    relativeToContentKey: z.string().uuid().describe("contentKey of the block to move next to; must be in the same container"),
+    relativeToContentKey: z.guid().describe("contentKey of the block to move next to; must be in the same container"),
   }),
 ]).describe("Where to move the block");
 
@@ -33,11 +33,11 @@ export const moveBlockOutputSchema = z.object({
 export type MoveBlockOutput = z.infer<typeof moveBlockOutputSchema>;
 
 const moveDocumentBlockSchema = {
-  documentId: z.string().uuid().describe("The document containing the block"),
+  documentId: z.guid().describe("The document containing the block"),
   propertyAlias: z.string().min(1).describe("Document property alias of the BlockList, BlockGrid, or RichText property"),
   culture: z.string().nullish().describe("Culture, only for culture-variant document properties"),
   segment: z.string().nullish().describe("Segment, only for segment-variant document properties"),
-  contentKey: z.string().uuid().describe("contentKey of the block to move"),
+  contentKey: z.guid().describe("contentKey of the block to move"),
   target: blockMoveTargetSchema,
 };
 

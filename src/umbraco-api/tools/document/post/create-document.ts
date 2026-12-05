@@ -18,12 +18,11 @@ export const createOutputSchema = z.object({
 });
 
 const createDocumentSchema = z.object({
-  documentTypeId: z.string().uuid("Must be a valid document type type UUID"),
-  parentId: z.string().uuid("Must be a valid document UUID").optional(),
+  documentTypeId: z.guid("Must be a valid document type type GUID"),
+  parentId: z.guid("Must be a valid document GUID").optional(),
   name: z.string(),
   templateId: z
-    .string()
-    .uuid("Must be a valid template UUID")
+    .guid("Must be a valid template GUID")
     .optional()
     .describe(
       "Optional template ID to apply to the document. If omitted, the document type's default template is applied automatically. Provide a value only when you need a specific allowed template other than the default."
