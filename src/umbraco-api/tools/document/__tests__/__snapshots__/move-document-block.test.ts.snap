@@ -1,0 +1,129 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`move-document-block BlockGrid should move a block within one area 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": "6a1f4b2e-3c5d-4e7f-8a9b-0c1d2e3f4a5b",
+    "blockOrder": [
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d04",
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03",
+    ],
+    "contentKey": "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d04",
+    "message": "Moved block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d04' in BlockGrid property 'blockGrid'",
+    "moved": true,
+    "parentContentKey": "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01",
+    "success": true,
+  },
+}
+`;
+
+exports[`move-document-block BlockGrid should move a root block, keeping its spans and nested areas 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": null,
+    "blockOrder": [
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02",
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01",
+    ],
+    "contentKey": "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02",
+    "message": "Moved block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02' in BlockGrid property 'blockGrid'",
+    "moved": true,
+    "parentContentKey": null,
+    "success": true,
+  },
+}
+`;
+
+exports[`move-document-block BlockGrid should refuse a relative block in a different container 1`] = `
+{
+  "content": [
+    {
+      "text": "{"type":"https://httpstatuses.com/400","title":"Target in a different container","status":400,"detail":"Block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02' is in the root of the property, but block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03' is in area '6a1f4b2e-3c5d-4e7f-8a9b-0c1d2e3f4a5b' of block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01'. Blocks can only be moved within their own container; moving between BlockGrid areas, or into or out of an area, is not supported.","blocksInSameContainer":["7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03","7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d04"]}",
+      "type": "text",
+    },
+  ],
+  "isError": true,
+}
+`;
+
+exports[`move-document-block BlockList should do nothing and succeed when the block is already at the requested position 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": null,
+    "blockOrder": [
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01",
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02",
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03",
+    ],
+    "contentKey": "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01",
+    "message": "Block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01' is already at the requested position in BlockList property 'blockList'; nothing changed",
+    "moved": false,
+    "parentContentKey": null,
+    "success": true,
+  },
+}
+`;
+
+exports[`move-document-block BlockList should move a block to last, keeping its settings paired 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": null,
+    "blockOrder": [
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02",
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03",
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01",
+    ],
+    "contentKey": "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01",
+    "message": "Moved block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01' in BlockList property 'blockList'",
+    "moved": true,
+    "parentContentKey": null,
+    "success": true,
+  },
+}
+`;
+
+exports[`move-document-block RichText should move a block's markup element before another block and leave the layout as it is 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": null,
+    "blockOrder": [
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02",
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01",
+    ],
+    "contentKey": "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02",
+    "message": "Moved block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02' in RichText property 'richText'",
+    "moved": true,
+    "parentContentKey": null,
+    "success": true,
+  },
+}
+`;
+
+exports[`move-document-block errors should handle a non-existent document 1`] = `
+{
+  "content": [
+    {
+      "text": "{"type":"Error","title":"The document could not be found","status":404,"operationStatus":"ContentNotFound"}",
+      "type": "text",
+    },
+  ],
+  "isError": true,
+}
+`;
+
+exports[`move-document-block errors should return an error for a property that is not a block editor 1`] = `
+{
+  "content": [
+    {
+      "text": "{"type":"https://httpstatuses.com/400","title":"Not a block property","status":400,"detail":"Property 'plainText' uses editor 'Umbraco.TextBox', not a BlockList, BlockGrid, or RichText editor"}",
+      "type": "text",
+    },
+  ],
+  "isError": true,
+}
+`;

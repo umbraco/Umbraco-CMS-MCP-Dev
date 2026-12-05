@@ -30,6 +30,7 @@ import UpdateElementTool from "./put/update-element.js";
 import UpdateAndPublishElementTool from "./put/update-and-publish-element.js";
 import UpdateElementPropertiesTool from "./put/update-element-properties.js";
 import UpdateElementBlockPropertyTool from "./put/update-element-block-property.js";
+import MoveElementBlockTool from "./put/move-element-block.js";
 import MoveElementTool from "./put/move-element.js";
 import MoveElementToRecycleBinTool from "./put/move-element-to-recycle-bin.js";
 import PublishElementTool from "./put/publish-element.js";
@@ -102,6 +103,7 @@ export const ElementCollection: ToolCollectionExport = {
       tools.push(UpdateAndPublishElementTool);
       tools.push(UpdateElementPropertiesTool);
       tools.push(UpdateElementBlockPropertyTool);
+      tools.push(MoveElementBlockTool);
       tools.push(MoveElementTool);
       tools.push(MoveElementToRecycleBinTool);
       tools.push(PublishElementTool);
