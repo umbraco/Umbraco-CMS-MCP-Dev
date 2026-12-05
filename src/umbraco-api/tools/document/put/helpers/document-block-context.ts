@@ -22,40 +22,53 @@ import {
   type BlockTypeConfiguration
 } from "./block-builder.js";
 
-export interface DocumentBlockContext {
-  document: DocumentResponseModel;
+/**
+ * A content item's property value entry, as returned for documents and elements.
+ */
+export interface BlockOwnerValue {
+  alias: string;
+  culture?: string | null;
+  segment?: string | null;
+  editorAlias?: string;
+  value?: unknown;
+}
+
+export interface BlockPropertyContext {
   propertyDefinition: ResolvedProperty;
   kind: BlockEditorKind;
-  /** The property value object (mutable; part of `document.values`). */
+  /** The property value object (mutable; part of the owner's `values`). */
   propertyValue: Record<string, any>;
   container: NonNullable<ReturnType<typeof getTopLevelBlockContainer>>;
   blockConfigs: BlockTypeConfiguration[];
 }
 
-/**
- * Loads everything create/delete-document-block need: the document, the property definition
- * (validating culture/segment against its variance), the property's data type (editor kind and
- * block configuration), and the property's top-level block container. A missing or empty
- * property value is initialised to an empty block value for the editor; a present but malformed
- * block structure is rejected rather than overwritten.
- */
-export async function loadDocumentBlockContext(model: {
-  documentId: string;
-  propertyAlias: string;
-  culture?: string | null;
-  segment?: string | null;
-}): Promise<DocumentBlockContext> {
-  const client = UmbracoManagementClient.getClient();
-  const document = await client.getDocumentById(model.documentId);
+export interface DocumentBlockContext extends BlockPropertyContext {
+  document: DocumentResponseModel;
+}
 
-  const documentTypeProperties = await getAllDocumentTypeProperties(document.documentType.id);
-  const propertyDefinition = documentTypeProperties.find(p => p.alias === model.propertyAlias);
+/**
+ * Resolves a block property on any content item (document or element) whose values and
+ * content type are already loaded: validates the property exists on the content type and the
+ * culture/segment matches its variance, checks the data type is a block editor, and returns the
+ * property's top-level block container. A missing or empty property value is initialised (and
+ * pushed onto `values`) as an empty block value for the editor; a present but malformed block
+ * structure is rejected rather than overwritten.
+ */
+export async function resolveBlockPropertyContext(
+  owner: { values: BlockOwnerValue[]; contentTypeId: string; ownerLabel: "document" | "element" },
+  model: { propertyAlias: string; culture?: string | null; segment?: string | null }
+): Promise<BlockPropertyContext> {
+  const client = UmbracoManagementClient.getClient();
+  const { values } = owner;
+
+  const contentTypeProperties = await getAllDocumentTypeProperties(owner.contentTypeId);
+  const propertyDefinition = contentTypeProperties.find(p => p.alias === model.propertyAlias);
   if (!propertyDefinition) {
     throw new ToolValidationError({
       title: "Property not found",
-      detail: `Property '${model.propertyAlias}' does not exist on this document's type`,
+      detail: `Property '${model.propertyAlias}' does not exist on this ${owner.ownerLabel}'s type`,
       extensions: {
-        availableProperties: documentTypeProperties.map(p => p.alias)
+        availableProperties: contentTypeProperties.map(p => p.alias)
       }
     });
   }
@@ -77,7 +90,7 @@ export async function loadDocumentBlockContext(model: {
     });
   }
 
-  let valueEntry = document.values.find(v =>
+  let valueEntry = values.find(v =>
     matchesProperty(v, model.propertyAlias, model.culture, model.segment)
   );
   if (!valueEntry) {
@@ -87,8 +100,8 @@ export async function loadDocumentBlockContext(model: {
       segment: model.segment ?? null,
       editorAlias: dataType.editorAlias,
       value: null
-    } as (typeof document.values)[number];
-    document.values.push(valueEntry);
+    };
+    values.push(valueEntry);
   }
 
   if (valueEntry.value === null || valueEntry.value === undefined || valueEntry.value === "") {
@@ -109,13 +122,31 @@ export async function loadDocumentBlockContext(model: {
   }
 
   return {
-    document,
     propertyDefinition,
     kind,
     propertyValue,
     container,
     blockConfigs: getBlockTypeConfigurations(dataType.values)
   };
+}
+
+/**
+ * Loads everything the document block tools need: the document plus its resolved block
+ * property context (see resolveBlockPropertyContext).
+ */
+export async function loadDocumentBlockContext(model: {
+  documentId: string;
+  propertyAlias: string;
+  culture?: string | null;
+  segment?: string | null;
+}): Promise<DocumentBlockContext> {
+  const client = UmbracoManagementClient.getClient();
+  const document = await client.getDocumentById(model.documentId);
+  const context = await resolveBlockPropertyContext(
+    { values: document.values, contentTypeId: document.documentType.id, ownerLabel: "document" },
+    model
+  );
+  return { document, ...context };
 }
 
 /**

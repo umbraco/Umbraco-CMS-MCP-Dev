@@ -1,0 +1,24 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`validate-document-update should return validation problem details when a mandatory property is missing 1`] = `
+{
+  "content": [
+    {
+      "text": "{"type":"Error","title":"Validation failed","status":400,"detail":"One or more properties did not pass validation","operationStatus":"PropertyValidationError","errors":{"$.values[?(@.alias == 'title' && @.culture == null && @.segment == null)].Value":["Title is required"]}}",
+      "type": "text",
+    },
+  ],
+  "isError": true,
+}
+`;
+
+exports[`validate-document-update should validate a valid document update 1`] = `
+{
+  "content": [
+    {
+      "text": "",
+      "type": "text",
+    },
+  ],
+}
+`;
