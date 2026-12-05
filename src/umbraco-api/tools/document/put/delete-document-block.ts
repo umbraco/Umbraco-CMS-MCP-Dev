@@ -20,11 +20,11 @@ import {
 export const deleteDocumentBlockOutputSchema = updateBlockPropertyOutputSchema;
 
 const deleteDocumentBlockSchema = {
-  documentId: z.string().uuid().describe("The document containing the block"),
+  documentId: z.guid().describe("The document containing the block"),
   propertyAlias: z.string().min(1).describe("Document property alias of the BlockList, BlockGrid, or RichText property"),
   culture: z.string().nullish().describe("Culture, only for culture-variant document properties"),
   segment: z.string().nullish().describe("Segment, only for segment-variant document properties"),
-  contentKey: z.string().uuid().describe("contentKey of the block to delete"),
+  contentKey: z.guid().describe("contentKey of the block to delete"),
 };
 
 type DeleteDocumentBlockModel = {
