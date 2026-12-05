@@ -52,7 +52,7 @@ const blockPropertyValueSchema = z.object({
 const placementSchema = z.object({
   position: z.enum(["before", "after", "append", "prepend"])
     .describe("'before'/'after' an existing sibling block (requires contentKey), or 'append'/'prepend' to the target container"),
-  contentKey: z.string().uuid().nullish()
+  contentKey: z.guid().nullish()
     .describe("contentKey of the existing sibling block, required for 'before'/'after'"),
 }).refine(
   p => (p.position !== "before" && p.position !== "after") || !!p.contentKey,
@@ -62,19 +62,19 @@ const placementSchema = z.object({
 const gridSchema = z.object({
   columnSpan: z.number().int().positive().optional().describe("BlockGrid column span (default 12)"),
   rowSpan: z.number().int().positive().optional().describe("BlockGrid row span (default 1)"),
-  areaKey: z.string().uuid().optional().describe("Key of the named area to insert into (requires parentContentKey)"),
-  parentContentKey: z.string().uuid().optional().describe("contentKey of the block that owns the area (requires areaKey)"),
+  areaKey: z.guid().optional().describe("Key of the named area to insert into (requires parentContentKey)"),
+  parentContentKey: z.guid().optional().describe("contentKey of the block that owns the area (requires areaKey)"),
 }).refine(
   g => !!g.areaKey === !!g.parentContentKey,
   { message: "areaKey and parentContentKey must be provided together", path: ["parentContentKey"] }
 );
 
 const createDocumentBlockSchema = {
-  documentId: z.string().uuid().describe("The document to add the block to"),
+  documentId: z.guid().describe("The document to add the block to"),
   propertyAlias: z.string().min(1).describe("Document property alias of the BlockList, BlockGrid, or RichText property"),
   culture: z.string().nullish().describe("Culture, only for culture-variant document properties"),
   segment: z.string().nullish().describe("Segment, only for segment-variant document properties"),
-  contentTypeKey: z.string().uuid().describe("Element type key of the new block; must be allowed by the property's data type"),
+  contentTypeKey: z.guid().describe("Element type key of the new block; must be allowed by the property's data type"),
   properties: z.array(blockPropertyValueSchema).optional().describe("Content property values for the new block"),
   settings: z.object({
     properties: z.array(blockPropertyValueSchema).describe("Settings property values"),
