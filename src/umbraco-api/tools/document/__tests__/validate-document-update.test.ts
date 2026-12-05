@@ -54,7 +54,7 @@ describe("validate-document-update", () => {
           values: [
             { alias: "title", value: "Updated Title", culture: null, segment: null },
           ],
-          variants: [{ name: documentName, culture: null, segment: null }],
+          variants: [{ name: documentName, culture: null }],
           template: null,
         },
       } as any,
@@ -69,7 +69,7 @@ describe("validate-document-update", () => {
         id: documentId,
         data: {
           values: [],
-          variants: [{ name: documentName, culture: null, segment: null }],
+          variants: [{ name: documentName, culture: null }],
           template: null,
         },
       } as any,
@@ -84,7 +84,7 @@ describe("validate-document-update", () => {
         id: BLANK_UUID,
         data: {
           values: [],
-          variants: [{ name: TEST_DOCUMENT_NAME, culture: null, segment: null }],
+          variants: [{ name: TEST_DOCUMENT_NAME, culture: null }],
           template: null,
         },
       } as any,
