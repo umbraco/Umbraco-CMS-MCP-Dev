@@ -1,0 +1,380 @@
+import MoveDocumentBlockTool, { moveBlockOutputSchema } from "../put/move-document-block.js";
+import { DocumentBuilder } from "./helpers/document-builder.js";
+import {
+  DocumentBlockTestHelper,
+  DOCUMENT_BLOCK_AREA_KEY,
+  DOCUMENT_BLOCK_PROPERTY_ALIASES as ALIASES,
+  DEFAULT_CULTURE,
+  SECOND_CULTURE,
+  type DocumentBlockInfrastructure
+} from "./helpers/document-block-test-helper.js";
+import { BLANK_UUID } from "@umbraco-cms/mcp-server-sdk";
+import {
+  createMockRequestHandlerExtra,
+  createSnapshotResult,
+  setupTestEnvironment,
+  validateStructuredContent,
+  validateErrorResult,
+} from "@umbraco-cms/mcp-server-sdk/testing";
+
+const TEST_DOCUMENT_NAME = "_Test Move Document Block";
+const TEST_VARIANT_DOCUMENT_NAME = "_Test Move Document Block Variant";
+const TEST_VARIANT_DOCUMENT_NAME_DA = "_Test Move Document Block Variant DA";
+const KEY_A = "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01";
+const KEY_B = "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02";
+const KEY_C = "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03";
+const KEY_D = "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d04";
+const SETTINGS_KEY_A = "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d05";
+const MISSING_KEY = "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d06";
+const INTRO_MARKUP = "<p>Intro</p>";
+
+const rteBlock = (key: string) => `<umb-rte-block data-content-key="${key}"><!--Umbraco-Block--></umb-rte-block>`;
+
+describe("move-document-block", () => {
+  setupTestEnvironment();
+
+  let infra: DocumentBlockInfrastructure;
+
+  beforeEach(async () => {
+    await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME, TEST_VARIANT_DOCUMENT_NAME]);
+    infra = await DocumentBlockTestHelper.createInfrastructure();
+  });
+
+  afterEach(async () => {
+    await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME, TEST_VARIANT_DOCUMENT_NAME]);
+  });
+
+  const call = (args: Record<string, unknown>) =>
+    MoveDocumentBlockTool.handler(
+      { culture: null, segment: null, ...args } as any,
+      createMockRequestHandlerExtra()
+    );
+
+  const createDocument = async (alias: string, value: unknown) =>
+    (await new DocumentBuilder()
+      .withName(TEST_DOCUMENT_NAME)
+      .withDocumentType(infra.docTypeId)
+      .withValue(alias, value)
+      .create()).getId();
+
+  const block = (key: string, contentTypeKey: string, title = key) =>
+    ({ key, contentTypeKey, values: [{ alias: "title", culture: null, segment: null, value: title }] });
+  const expose = (key: string) => ({ contentKey: key, culture: null, segment: null });
+
+  const blockListValue = () => ({
+    layout: { "Umbraco.BlockList": [{ contentKey: KEY_A, settingsKey: SETTINGS_KEY_A }, { contentKey: KEY_B }, { contentKey: KEY_C }] },
+    contentData: [block(KEY_A, infra.elementTypeId), block(KEY_B, infra.elementTypeId), block(KEY_C, infra.elementTypeId)],
+    settingsData: [{ key: SETTINGS_KEY_A, contentTypeKey: infra.settingsTypeId, values: [] }],
+    expose: [expose(KEY_A), expose(KEY_B), expose(KEY_C)]
+  });
+
+  describe("BlockList", () => {
+    it("should move a block to last, keeping its settings paired", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockList, blockListValue());
+
+      // Act
+      const result = await call({ documentId, propertyAlias: ALIASES.blockList, contentKey: KEY_A, target: { position: "last" } });
+
+      // Assert
+      expect(createSnapshotResult(result, documentId)).toMatchSnapshot();
+      const output = validateStructuredContent(result, moveBlockOutputSchema);
+      expect(output.moved).toBe(true);
+      expect(output.blockOrder).toEqual([KEY_B, KEY_C, KEY_A]);
+      const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
+      const layout = value.layout["Umbraco.BlockList"];
+      expect(layout.map((l: any) => l.contentKey)).toEqual([KEY_B, KEY_C, KEY_A]);
+      expect(layout.find((l: any) => l.contentKey === KEY_A).settingsKey).toBe(SETTINGS_KEY_A);
+      expect(value.contentData.map((b: any) => b.key).sort()).toEqual([KEY_A, KEY_B, KEY_C].sort());
+      expect(value.settingsData.map((b: any) => b.key)).toEqual([SETTINGS_KEY_A]);
+    });
+
+    it("should move a block before another block", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockList, blockListValue());
+
+      // Act
+      const result = await call({
+        documentId,
+        propertyAlias: ALIASES.blockList,
+        contentKey: KEY_C,
+        target: { position: "before", relativeToContentKey: KEY_B }
+      });
+
+      // Assert
+      const output = validateStructuredContent(result, moveBlockOutputSchema);
+      expect(output.blockOrder).toEqual([KEY_A, KEY_C, KEY_B]);
+      expect(output.parentContentKey).toBeNull();
+      expect(output.areaKey).toBeNull();
+      const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
+      expect(value.layout["Umbraco.BlockList"].map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_C, KEY_B]);
+    });
+
+    it("should do nothing and succeed when the block is already at the requested position", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockList, blockListValue());
+      const before = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
+
+      // Act
+      const first = await call({ documentId, propertyAlias: ALIASES.blockList, contentKey: KEY_A, target: { position: "first" } });
+      const after = await call({
+        documentId,
+        propertyAlias: ALIASES.blockList,
+        contentKey: KEY_B,
+        target: { position: "after", relativeToContentKey: KEY_A }
+      });
+
+      // Assert
+      expect(createSnapshotResult(first, documentId)).toMatchSnapshot();
+      expect(validateStructuredContent(first, moveBlockOutputSchema).moved).toBe(false);
+      expect(validateStructuredContent(after, moveBlockOutputSchema).moved).toBe(false);
+      const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
+      expect(value.layout).toEqual(before.layout);
+    });
+  });
+
+  describe("BlockGrid", () => {
+    const gridLayoutItem = (contentKey: string, columnSpan: number, areas: any[] = []) =>
+      ({ contentKey, columnSpan, rowSpan: 1, areas });
+
+    // Root: [A (container, area: [C, D]), B]
+    const gridValue = () => ({
+      layout: {
+        "Umbraco.BlockGrid": [
+          gridLayoutItem(KEY_A, 12, [{ key: DOCUMENT_BLOCK_AREA_KEY, items: [gridLayoutItem(KEY_C, 6), gridLayoutItem(KEY_D, 4)] }]),
+          gridLayoutItem(KEY_B, 6)
+        ]
+      },
+      contentData: [
+        block(KEY_A, infra.containerTypeId),
+        block(KEY_B, infra.elementTypeId),
+        block(KEY_C, infra.elementTypeId),
+        block(KEY_D, infra.elementTypeId)
+      ],
+      settingsData: [],
+      expose: [expose(KEY_A), expose(KEY_B), expose(KEY_C), expose(KEY_D)]
+    });
+
+    it("should move a root block, keeping its spans and nested areas", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockGrid, gridValue());
+
+      // Act
+      const result = await call({ documentId, propertyAlias: ALIASES.blockGrid, contentKey: KEY_B, target: { position: "first" } });
+
+      // Assert
+      expect(createSnapshotResult(result, documentId)).toMatchSnapshot();
+      const output = validateStructuredContent(result, moveBlockOutputSchema);
+      expect(output.blockOrder).toEqual([KEY_B, KEY_A]);
+      const root = (await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid)).layout["Umbraco.BlockGrid"];
+      expect(root.map((l: any) => l.contentKey)).toEqual([KEY_B, KEY_A]);
+      expect(root[0].columnSpan).toBe(6);
+      expect(root[1].columnSpan).toBe(12);
+      expect(root[1].areas[0].items.map((l: any) => l.contentKey)).toEqual([KEY_C, KEY_D]);
+    });
+
+    it("should move a block within one area", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockGrid, gridValue());
+
+      // Act
+      const result = await call({
+        documentId,
+        propertyAlias: ALIASES.blockGrid,
+        contentKey: KEY_D,
+        target: { position: "before", relativeToContentKey: KEY_C }
+      });
+
+      // Assert
+      expect(createSnapshotResult(result, documentId)).toMatchSnapshot();
+      const output = validateStructuredContent(result, moveBlockOutputSchema);
+      expect(output.blockOrder).toEqual([KEY_D, KEY_C]);
+      expect(output.parentContentKey).toBe(KEY_A);
+      expect(output.areaKey).toBe(DOCUMENT_BLOCK_AREA_KEY);
+      const root = (await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid)).layout["Umbraco.BlockGrid"];
+      expect(root.map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_B]);
+      const areaItems = root[0].areas[0].items;
+      expect(areaItems.map((l: any) => l.contentKey)).toEqual([KEY_D, KEY_C]);
+      expect(areaItems.map((l: any) => l.columnSpan)).toEqual([4, 6]);
+    });
+
+    it("should refuse a relative block in a different container", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockGrid, gridValue());
+
+      // Act - C lives in A's area, B at the root
+      const result = await call({
+        documentId,
+        propertyAlias: ALIASES.blockGrid,
+        contentKey: KEY_C,
+        target: { position: "after", relativeToContentKey: KEY_B }
+      });
+
+      // Assert - rejected, nothing changed
+      expect(createSnapshotResult(result, documentId)).toMatchSnapshot();
+      expect(result.isError).toBe(true);
+      const root = (await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid)).layout["Umbraco.BlockGrid"];
+      expect(root.map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_B]);
+      expect(root[0].areas[0].items.map((l: any) => l.contentKey)).toEqual([KEY_C, KEY_D]);
+    });
+  });
+
+  describe("RichText", () => {
+    const rteValue = () => ({
+      markup: `${INTRO_MARKUP}${rteBlock(KEY_A)}<p>Middle</p>${rteBlock(KEY_B)}`,
+      blocks: {
+        layout: { "Umbraco.RichText": [{ contentKey: KEY_A }, { contentKey: KEY_B }] },
+        contentData: [block(KEY_A, infra.elementTypeId), block(KEY_B, infra.elementTypeId)],
+        settingsData: [],
+        expose: [expose(KEY_A), expose(KEY_B)]
+      }
+    });
+
+    it("should move a block's markup element before another block and leave the layout as it is", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.richText, rteValue());
+
+      // Act
+      const result = await call({
+        documentId,
+        propertyAlias: ALIASES.richText,
+        contentKey: KEY_B,
+        target: { position: "before", relativeToContentKey: KEY_A }
+      });
+
+      // Assert
+      expect(createSnapshotResult(result, documentId)).toMatchSnapshot();
+      expect(validateStructuredContent(result, moveBlockOutputSchema).blockOrder).toEqual([KEY_B, KEY_A]);
+      const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.richText);
+      expect(value.markup.indexOf(KEY_B)).toBeLessThan(value.markup.indexOf(KEY_A));
+      expect(value.markup.indexOf("Intro")).toBeLessThan(value.markup.indexOf(KEY_B));
+      expect(value.markup.indexOf(KEY_A)).toBeLessThan(value.markup.indexOf("Middle"));
+      expect(value.blocks.layout["Umbraco.RichText"].map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_B]);
+    });
+
+    it("should move a block to the start of the markup", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.richText, rteValue());
+
+      // Act
+      const result = await call({ documentId, propertyAlias: ALIASES.richText, contentKey: KEY_A, target: { position: "first" } });
+
+      // Assert
+      const output = validateStructuredContent(result, moveBlockOutputSchema);
+      expect(output.moved).toBe(true);
+      expect(output.blockOrder).toEqual([KEY_A, KEY_B]);
+      const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.richText);
+      expect(value.markup.indexOf(KEY_A)).toBeLessThan(value.markup.indexOf("Intro"));
+    });
+  });
+
+  describe("culture-variant property", () => {
+    it("should move a block in one culture's value only, leaving the other culture's order untouched", async () => {
+      // Arrange - a culture-variant BlockList property; each culture holds its own [A, B, C]
+      const { variantElementTypeId, variantDocTypeId } = await DocumentBlockTestHelper.createVariantInfrastructure();
+      const cultureValue = () => ({
+        layout: { "Umbraco.BlockList": [{ contentKey: KEY_A }, { contentKey: KEY_B }, { contentKey: KEY_C }] },
+        contentData: [block(KEY_A, variantElementTypeId), block(KEY_B, variantElementTypeId), block(KEY_C, variantElementTypeId)],
+        settingsData: [],
+        expose: [expose(KEY_A), expose(KEY_B), expose(KEY_C)]
+      });
+      const documentId = (await new DocumentBuilder()
+        .withDocumentType(variantDocTypeId)
+        .withVariant(TEST_VARIANT_DOCUMENT_NAME, DEFAULT_CULTURE)
+        .withVariant(TEST_VARIANT_DOCUMENT_NAME_DA, SECOND_CULTURE)
+        .withValue(ALIASES.cultureVariantBlockList, cultureValue(), DEFAULT_CULTURE)
+        .withValue(ALIASES.cultureVariantBlockList, cultureValue(), SECOND_CULTURE)
+        .create()).getId();
+      const layoutOrder = async (culture: string) =>
+        (await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.cultureVariantBlockList, culture))
+          .layout["Umbraco.BlockList"].map((l: any) => l.contentKey);
+      expect(await layoutOrder(DEFAULT_CULTURE)).toEqual([KEY_A, KEY_B, KEY_C]);
+      expect(await layoutOrder(SECOND_CULTURE)).toEqual([KEY_A, KEY_B, KEY_C]);
+
+      // Act
+      const result = await call({
+        documentId,
+        propertyAlias: ALIASES.cultureVariantBlockList,
+        culture: SECOND_CULTURE,
+        contentKey: KEY_A,
+        target: { position: "last" }
+      });
+
+      // Assert - only the targeted culture's order changed
+      const output = validateStructuredContent(result, moveBlockOutputSchema);
+      expect(output.moved).toBe(true);
+      expect(output.blockOrder).toEqual([KEY_B, KEY_C, KEY_A]);
+      expect(await layoutOrder(SECOND_CULTURE)).toEqual([KEY_B, KEY_C, KEY_A]);
+      expect(await layoutOrder(DEFAULT_CULTURE)).toEqual([KEY_A, KEY_B, KEY_C]);
+    });
+  });
+
+  describe("errors", () => {
+    it("should return an error for an unknown contentKey", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockList, blockListValue());
+
+      // Act
+      const result = await call({ documentId, propertyAlias: ALIASES.blockList, contentKey: MISSING_KEY, target: { position: "first" } });
+
+      // Assert
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(validateErrorResult(result))).toContain(`No block with contentKey '${MISSING_KEY}'`);
+    });
+
+    it("should return an error for an unknown relativeToContentKey", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockList, blockListValue());
+
+      // Act
+      const result = await call({
+        documentId,
+        propertyAlias: ALIASES.blockList,
+        contentKey: KEY_A,
+        target: { position: "after", relativeToContentKey: MISSING_KEY }
+      });
+
+      // Assert
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(validateErrorResult(result))).toContain("Relative block not found");
+    });
+
+    it("should return an error for a property that is not a block editor", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.text, "Just text");
+
+      // Act
+      const result = await call({ documentId, propertyAlias: ALIASES.text, contentKey: KEY_A, target: { position: "first" } });
+
+      // Assert
+      expect(createSnapshotResult(result, documentId)).toMatchSnapshot();
+      expect(result.isError).toBe(true);
+    });
+
+    it("should return an error for a culture on an invariant property", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockList, blockListValue());
+
+      // Act
+      const result = await call({
+        documentId,
+        propertyAlias: ALIASES.blockList,
+        culture: DEFAULT_CULTURE,
+        contentKey: KEY_A,
+        target: { position: "last" }
+      });
+
+      // Assert
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(validateErrorResult(result))).toContain("Invalid culture/segment");
+    });
+
+    it("should handle a non-existent document", async () => {
+      // Act
+      const result = await call({ documentId: BLANK_UUID, propertyAlias: ALIASES.blockList, contentKey: KEY_A, target: { position: "first" } });
+
+      // Assert
+      expect(result).toMatchSnapshot();
+    });
+  });
+});

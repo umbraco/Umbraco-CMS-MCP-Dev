@@ -45,6 +45,7 @@ import UpdateDocumentNameTool from "./put/update-document-name.js";
 import UpdateBlockPropertyTool from "./put/update-block-property.js";
 import CreateDocumentBlockTool from "./put/create-document-block.js";
 import DeleteDocumentBlockTool from "./put/delete-document-block.js";
+import MoveDocumentBlockTool from "./put/move-document-block.js";
 import TransferDocumentBlockToLibraryTool from "./put/transfer-document-block-to-library.js";
 import DisconnectDocumentBlockFromLibraryTool from "./put/disconnect-document-block-from-library.js";
 import GetDocumentRootTool from "./items/get/get-root.js";
@@ -105,6 +106,7 @@ export const DocumentCollection: ToolCollectionExport = {
     tools.push(UpdateBlockPropertyTool);
     tools.push(CreateDocumentBlockTool);
     tools.push(DeleteDocumentBlockTool);
+    tools.push(MoveDocumentBlockTool);
     // Library (reusable content) block tools read or create Elements, so need Library access too.
     if (AuthorizationPolicies.TreeAccessElements(user)) {
       tools.push(TransferDocumentBlockToLibraryTool);
