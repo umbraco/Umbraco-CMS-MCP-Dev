@@ -2,13 +2,13 @@ import { ReadStream } from "fs";
 import { z as zod } from "zod";
 
 export const postTemporaryFileBody = zod.object({
-  Id: zod.string().uuid(),
+  Id: zod.guid(),
   File: zod.union([zod.instanceof(Buffer), zod.instanceof(ReadStream)]),
   FileName: zod.string().min(1),
 });
 
 export const getTemporaryFileByIdParams = zod.object({
-  id: zod.string().uuid(),
+  id: zod.guid(),
 });
 
 export const getTemporaryFileByIdResponse = zod.object({
@@ -18,7 +18,7 @@ export const getTemporaryFileByIdResponse = zod.object({
 });
 
 export const deleteTemporaryFileByIdParams = zod.object({
-  id: zod.string().uuid(),
+  id: zod.guid(),
 });
 
 export const getTemporaryFileConfigurationResponse = zod.object({

@@ -11,8 +11,8 @@ import {
 } from "@umbraco-cms/mcp-server-sdk";
 
 const copyElementSchema = z.object({
-  parentId: z.string().uuid("Must be a valid element UUID of the parent node").optional(),
-  idToCopy: z.string().uuid("Must be a valid element UUID to copy"),
+  parentId: z.guid("Must be a valid element GUID of the parent node").optional(),
+  idToCopy: z.guid("Must be a valid element GUID to copy"),
 });
 
 export const copyElementOutputSchema = z.object({

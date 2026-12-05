@@ -36,7 +36,7 @@ const propertySchema = z.object({
 });
 
 const updateElementPropertiesSchema = {
-  id: z.string().uuid().describe("The unique identifier of the element to update"),
+  id: z.guid().describe("The unique identifier of the element to update"),
   properties: z.array(propertySchema).min(1).describe("Array of properties to update or add - at least one property is required")
 };
 
