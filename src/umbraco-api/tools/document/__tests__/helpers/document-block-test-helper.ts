@@ -32,6 +32,10 @@ export const DOCUMENT_BLOCK_PROPERTY_ALIASES = {
   blockGrid: "blockGrid",
   richText: "richText",
   variantBlockList: "variantBlocks",
+  /** A culture-variant BlockList property (each culture has its own block value) on the variant doc type. */
+  cultureVariantBlockList: "cultureVariantBlocks",
+  /** A plain TextString property, for "not a block property" cases. */
+  text: "plainText",
 } as const;
 
 export const SECOND_CULTURE = "da-DK";
@@ -65,7 +69,7 @@ async function createElementType(name: string, propertyAlias: string, variesByCu
 }
 
 /**
- * Builds the infrastructure used by the create/delete-document-block integration tests:
+ * Builds the infrastructure used by the create/delete/move-document-block integration tests:
  * element types, BlockList/BlockGrid/RichText data types, and a document type with one
  * property of each.
  */
@@ -138,6 +142,7 @@ export class DocumentBlockTestHelper {
       .withProperty(DOCUMENT_BLOCK_PROPERTY_ALIASES.blockList, "Block List", blockList.getId(), { container: "Block List" })
       .withProperty(DOCUMENT_BLOCK_PROPERTY_ALIASES.blockGrid, "Block Grid", blockGrid.getId(), { container: "Block Grid" })
       .withProperty(DOCUMENT_BLOCK_PROPERTY_ALIASES.richText, "Rich Text", richText.getId(), { container: "Rich Text" })
+      .withProperty(DOCUMENT_BLOCK_PROPERTY_ALIASES.text, "Plain Text", TextString_DATA_TYPE_ID, { container: "Text" })
       .create();
 
     return { elementTypeId, settingsTypeId, containerTypeId, docTypeId: docType.getId() };
@@ -145,7 +150,8 @@ export class DocumentBlockTestHelper {
 
   /**
    * Builds a culture-variant document type with an invariant BlockList property whose element
-   * type varies by culture (block-level variance). Ensures the second culture exists.
+   * type varies by culture (block-level variance), plus a culture-variant BlockList property
+   * (property-level variance: each culture holds its own block value). Ensures the second culture exists.
    */
   static async createVariantInfrastructure(): Promise<VariantDocumentBlockInfrastructure> {
     const client = UmbracoManagementClient.getClient();
@@ -174,6 +180,7 @@ export class DocumentBlockTestHelper {
       .allowAsRoot(true)
       .variesByCulture(true)
       .withProperty(DOCUMENT_BLOCK_PROPERTY_ALIASES.variantBlockList, "Variant Blocks", blockList.getId())
+      .withProperty(DOCUMENT_BLOCK_PROPERTY_ALIASES.cultureVariantBlockList, "Culture Variant Blocks", blockList.getId(), { variesByCulture: true, container: "Culture Variant Blocks" })
       .create();
 
     return { variantElementTypeId, variantDocTypeId: docType.getId() };
