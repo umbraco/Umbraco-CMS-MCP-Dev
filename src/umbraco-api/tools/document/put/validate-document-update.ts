@@ -11,7 +11,7 @@ import {
 } from "@umbraco-cms/mcp-server-sdk";
 
 const validateDocumentUpdateSchema = {
-  id: z.string().uuid(),
+  id: z.guid(),
   data: z.object(putDocumentByIdValidateBody.shape),
 };
 

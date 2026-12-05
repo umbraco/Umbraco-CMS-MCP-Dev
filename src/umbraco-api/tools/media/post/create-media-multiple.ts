@@ -106,7 +106,7 @@ export function createCreateMediaMultipleTool(options: { allowFilePath: boolean 
       file: fileObjectSchema.optional().describe("[raw] Host-injected file reference (required if sourceType is 'file'). ChatGPT's connector populates this per entry automatically when files are attached."),
       mediaTypeName: z.string().optional().describe(`Optional override: '${MEDIA_TYPE_IMAGE}', '${MEDIA_TYPE_ARTICLE}', '${MEDIA_TYPE_AUDIO}', '${MEDIA_TYPE_VIDEO}', '${MEDIA_TYPE_VECTOR_GRAPHICS}', '${MEDIA_TYPE_FILE}', or custom media type name. If not specified, defaults to '${MEDIA_TYPE_FILE}'`),
     })).max(MAX_BATCH_SIZE).describe(`Array of files to upload (maximum ${MAX_BATCH_SIZE} files per batch)`),
-    parentId: z.string().uuid().optional().describe("Parent folder ID (defaults to root)"),
+    parentId: z.guid().optional().describe("Parent folder ID (defaults to root)"),
   });
 
   type Params = z.infer<typeof schema>;

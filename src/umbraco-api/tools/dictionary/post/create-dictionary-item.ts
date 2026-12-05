@@ -11,12 +11,12 @@ import {
 
 const createDictionarySchema = z.object({
   name: z.string().min(1, "Name is required"),
-  parentId: z.string().uuid().optional(),
+  parentId: z.guid().optional(),
   translations: z.array(z.object({
     isoCode: z.string().min(1, "ISO code is required"),
     translation: z.string()
   })),
-  id: z.string().uuid().nullish()
+  id: z.guid().nullish()
 });
 
 type CreateDictionarySchema = z.infer<typeof createDictionarySchema>;
