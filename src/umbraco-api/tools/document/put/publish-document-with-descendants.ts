@@ -13,7 +13,7 @@ import {
 } from "@umbraco-cms/mcp-server-sdk";
 
 const inputSchema = {
-  id: z.string().uuid(),
+  id: z.guid(),
   data: z.object(putDocumentByIdPublishWithDescendantsBody.shape),
 };
 

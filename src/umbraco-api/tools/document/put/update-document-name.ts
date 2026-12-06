@@ -27,7 +27,7 @@ export const updateDocumentNameOutputSchema = z.object({
 
 // Define the input schema
 const updateDocumentNameSchema = {
-  id: z.string().uuid().describe("The unique identifier of the document to rename"),
+  id: z.guid().describe("The unique identifier of the document to rename"),
   name: z.string().min(1).describe("The new name for the document (or the document variant matching the given culture)"),
   culture: z
     .string()
