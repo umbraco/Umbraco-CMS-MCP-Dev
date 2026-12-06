@@ -65,7 +65,7 @@ export function createCreateMediaTool(options: { allowFilePath: boolean }) {
       "[raw] Host-injected file object (required if sourceType is 'file'). ChatGPT's connector populates this automatically when the user attached a file or you generated one in this chat — leave it for the host to fill, do not synthesise it yourself."
     ),
     fileAsBase64: z.string().optional().describe(`Base64-encoded file data (required if sourceType is 'base64'). HARD LIMIT: decoded payload must be ≤${base64Kib} KiB; the server rejects anything larger because LLMs reliably truncate big base64 strings or substitute thumbnail previews, both producing corrupt files. Use sourceType='url' or 'file' for everything bigger.`),
-    parentId: z.string().uuid().optional().describe("Parent folder ID (defaults to root)"),
+    parentId: z.guid().optional().describe("Parent folder ID (defaults to root)"),
   });
 
   type Params = z.infer<typeof schema>;

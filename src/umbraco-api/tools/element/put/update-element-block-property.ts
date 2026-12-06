@@ -52,13 +52,13 @@ const blockPropertyUpdateSchema = z.object({
 });
 
 const blockUpdateSchema = z.object({
-  contentKey: z.string().uuid().describe("The unique key (UUID) identifying the block"),
+  contentKey: z.guid().describe("The unique key (UUID) identifying the block"),
   blockType: z.enum(["content", "settings"]).describe("'content' for contentData, 'settings' for settingsData"),
   properties: z.array(blockPropertyUpdateSchema).min(1).describe("Properties to update within this block"),
 });
 
 const updateElementBlockPropertySchema = {
-  elementId: z.string().uuid().describe("The element containing the block"),
+  elementId: z.guid().describe("The element containing the block"),
   propertyAlias: z.string().min(1).describe("Element property alias containing BlockList/BlockGrid"),
   culture: z.string().nullish().describe("Optional culture for variant element properties"),
   segment: z.string().nullish().describe("Optional segment for variant element properties"),

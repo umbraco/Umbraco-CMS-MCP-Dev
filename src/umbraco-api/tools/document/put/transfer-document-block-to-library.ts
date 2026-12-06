@@ -17,13 +17,13 @@ import {
 export const transferDocumentBlockToLibraryOutputSchema = updateBlockPropertyOutputSchema;
 
 const transferDocumentBlockToLibrarySchema = {
-  documentId: z.string().uuid().describe("The document that holds the block"),
+  documentId: z.guid().describe("The document that holds the block"),
   propertyAlias: z.string().min(1).describe("Document property alias of the BlockList, BlockGrid, or RichText property"),
   culture: z.string().nullish().describe("Culture, only for culture-variant document properties"),
   segment: z.string().nullish().describe("Segment, only for segment-variant document properties"),
-  contentKey: z.string().uuid().describe("contentKey (or layout key) of the local block to transfer"),
+  contentKey: z.guid().describe("contentKey (or layout key) of the local block to transfer"),
   name: z.string().min(1).describe("Name of the new Library Element"),
-  parentId: z.string().uuid().nullish().describe("Library folder to create the Element in (default: Library root)"),
+  parentId: z.guid().nullish().describe("Library folder to create the Element in (default: Library root)"),
   publish: z.boolean().optional().describe("Publish the new Element in the cultures the block is exposed in (default true, as the backoffice does). When false, the Element stays a draft and the block will not render until it is published"),
 };
 

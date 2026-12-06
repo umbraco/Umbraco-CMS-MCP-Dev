@@ -34,13 +34,13 @@ export class WebhookBuilder {
   }
 
   withContentTypeKeys(contentTypeKeys: string[]): WebhookBuilder {
-    // Validate that all keys are valid UUIDs
-    const uuidSchema = z.string().uuid();
+    // Validate that all keys are valid GUIDs
+    const guidSchema = z.guid();
     contentTypeKeys.forEach((key) => {
       try {
-        uuidSchema.parse(key);
+        guidSchema.parse(key);
       } catch (error) {
-        throw new Error(`Invalid UUID in contentTypeKeys: ${key}`);
+        throw new Error(`Invalid GUID in contentTypeKeys: ${key}`);
       }
     });
     this.model.contentTypeKeys = contentTypeKeys;

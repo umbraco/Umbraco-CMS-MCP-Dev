@@ -18,8 +18,8 @@ export const createAndPublishOutputSchema = z.object({
 });
 
 const createAndPublishElementSchema = z.object({
-  documentTypeId: z.string().uuid("Must be a valid document type UUID"),
-  parentId: z.string().uuid("Must be a valid element UUID").optional(),
+  documentTypeId: z.guid("Must be a valid document type GUID"),
+  parentId: z.guid("Must be a valid element GUID").optional(),
   name: z.string(),
   cultures: z.array(z.string()).optional().describe("Array of culture codes. If not provided or empty array, will create single variant with null culture."),
   culturesToPublish: z

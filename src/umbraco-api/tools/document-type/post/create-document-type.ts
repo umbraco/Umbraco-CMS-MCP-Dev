@@ -20,16 +20,15 @@ const createDocumentTypeSchema = z.object({
   description: z.string().optional(),
   icon: z.string().min(1, "Icon is required"),
   allowedAsRoot: z.boolean().default(false),
-  parentId: z.string().uuid().optional(),
+  parentId: z.guid().optional(),
   compositions: z
-    .array(z.string().uuid("Must be a valid document type UUID"))
+    .array(z.guid("Must be a valid document type GUID"))
     .default([]),
   allowedDocumentTypes: z
-    .array(z.string().uuid("Must be a valid document type UUID"))
+    .array(z.guid("Must be a valid document type GUID"))
     .default([]),
   collection: z
-    .string()
-    .uuid("Must be a valid collection data type UUID")
+    .guid("Must be a valid collection data type GUID")
     .optional(),
   variesByCulture: z.boolean().optional(),
   variesBySegment: z.boolean().optional(),
@@ -38,7 +37,7 @@ const createDocumentTypeSchema = z.object({
       z.object({
         name: z.string().min(1, "Property name is required"),
         alias: z.string().min(1, "Property alias is required"),
-        dataTypeId: z.string().uuid("Must be a valid data type UUID"),
+        dataTypeId: z.guid("Must be a valid data type GUID"),
         tab: z.string().optional(),
         group: z.string().optional(),
         description: z.string().optional(),
