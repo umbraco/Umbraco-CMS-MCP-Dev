@@ -12,4 +12,5 @@ export interface ServerInformationResponseModel {
   assemblyVersion: string;
   baseUtcOffset: string;
   runtimeMode: RuntimeModeModel;
+  isDebugMode: boolean;
 }

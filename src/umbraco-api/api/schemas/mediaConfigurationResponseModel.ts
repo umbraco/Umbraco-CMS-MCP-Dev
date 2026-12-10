@@ -8,5 +8,4 @@
 
 export interface MediaConfigurationResponseModel {
   disableDeleteWhenReferenced: boolean;
-  disableUnpublishWhenReferenced: boolean;
 }

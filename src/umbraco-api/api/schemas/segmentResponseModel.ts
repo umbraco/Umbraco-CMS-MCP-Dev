@@ -9,6 +9,4 @@
 export interface SegmentResponseModel {
   name: string;
   alias: string;
-  /** @nullable */
-  cultures?: string[] | null;
 }

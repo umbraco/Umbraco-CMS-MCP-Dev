@@ -153,7 +153,7 @@ describe("validate-document-update - permission enforcement", () => {
       {
         values: [],
         variants: [
-          { name: "_Test ValidateDocumentUpdate Permissions Child", culture: null, segment: null },
+          { name: "_Test ValidateDocumentUpdate Permissions Child", culture: null },
         ],
         documentType: { id: ROOT_DOCUMENT_TYPE_ID },
         parent: { id: documentId },
@@ -172,7 +172,7 @@ describe("validate-document-update - permission enforcement", () => {
       documentId,
       {
         values: [],
-        variants: [{ name: TEST_DOCUMENT_NAME, culture: null, segment: null }],
+        variants: [{ name: TEST_DOCUMENT_NAME, culture: null }],
         template: null,
       },
       {

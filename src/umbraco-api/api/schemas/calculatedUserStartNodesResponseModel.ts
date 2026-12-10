@@ -15,4 +15,6 @@ export interface CalculatedUserStartNodesResponseModel {
   hasMediaRootAccess: boolean;
   elementStartNodeIds: ReferenceByIdModel[];
   hasElementRootAccess: boolean;
+  documentBlueprintStartNodeIds: ReferenceByIdModel[];
+  hasDocumentBlueprintRootAccess: boolean;
 }

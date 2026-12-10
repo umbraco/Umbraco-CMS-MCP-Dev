@@ -21,7 +21,7 @@ export interface DocumentCollectionResponseModel {
   /** @nullable */
   creator?: string | null;
   sortOrder: number;
-  hasChildren?: boolean;
+  hasChildren: boolean;
   id: string;
   flags: FlagModel[];
   values: DocumentValueResponseModel[];

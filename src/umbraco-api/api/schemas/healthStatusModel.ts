@@ -11,7 +11,8 @@ export type HealthStatusModel = typeof HealthStatusModel[keyof typeof HealthStat
 
 export const HealthStatusModel = {
   Healthy: 'Healthy',
-  Unhealthy: 'Unhealthy',
   Rebuilding: 'Rebuilding',
-  Corrupt: 'Corrupt',
+  Corrupted: 'Corrupted',
+  Empty: 'Empty',
+  Unknown: 'Unknown',
 } as const;

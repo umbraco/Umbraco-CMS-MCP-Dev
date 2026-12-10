@@ -11,4 +11,5 @@ export interface DatatypeConfigurationResponseModel {
   canBeChanged: DataTypeChangeModeModel;
   documentListViewId: string;
   mediaListViewId: string;
+  offerDeprecatedPropertyEditors: boolean;
 }

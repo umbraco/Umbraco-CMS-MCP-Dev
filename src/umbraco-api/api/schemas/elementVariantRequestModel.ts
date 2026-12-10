@@ -9,7 +9,5 @@
 export interface ElementVariantRequestModel {
   /** @nullable */
   culture?: string | null;
-  /** @nullable */
-  segment?: string | null;
   name: string;
 }

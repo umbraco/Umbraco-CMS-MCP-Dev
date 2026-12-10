@@ -82,7 +82,6 @@ const MoveElementBlockTool = {
       }));
       const variants: ElementVariantRequestModel[] = element.variants.map(v => ({
         culture: v.culture,
-        segment: v.segment,
         name: v.name
       }));
       const payload: UpdateElementRequestModel = { values, variants };

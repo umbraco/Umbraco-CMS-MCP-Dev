@@ -19,6 +19,8 @@ export interface UserResponseModel {
   hasMediaRootAccess: boolean;
   elementStartNodeIds: ReferenceByIdModel[];
   hasElementRootAccess: boolean;
+  documentBlueprintStartNodeIds: ReferenceByIdModel[];
+  hasDocumentBlueprintRootAccess: boolean;
   avatarUrls: string[];
   state: UserStateModel;
   failedLoginAttempts: number;

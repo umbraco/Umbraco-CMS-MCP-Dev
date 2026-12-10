@@ -5,11 +5,9 @@
  * This shows all APIs available in this version of Umbraco - including all the legacy apis that are available for backward compatibility
  * OpenAPI spec version: Latest
  */
-import type { FieldPresentationModel } from './fieldPresentationModel.js';
+import type { SearchDocumentResponseModel } from './searchDocumentResponseModel.js';
 
 export interface SearchResultResponseModel {
-  id: string;
-  score: number;
-  fieldCount: number;
-  fields: FieldPresentationModel[];
+  total: number;
+  documents: SearchDocumentResponseModel[];
 }
