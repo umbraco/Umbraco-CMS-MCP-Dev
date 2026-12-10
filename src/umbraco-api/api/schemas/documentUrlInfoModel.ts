@@ -10,7 +10,7 @@ export interface DocumentUrlInfoModel {
   /** @nullable */
   message: string | null;
   provider: string;
-  isExternal?: boolean;
+  isExternal: boolean;
   /** @nullable */
   culture: string | null;
   /** @nullable */

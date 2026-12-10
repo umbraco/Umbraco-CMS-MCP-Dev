@@ -11,6 +11,5 @@ export interface UpgradeSettingsResponseModel {
   newState: string;
   newVersion: string;
   oldVersion: string;
-  /** @nullable */
-  reportUrl: string | null;
+  reportUrl: string;
 }

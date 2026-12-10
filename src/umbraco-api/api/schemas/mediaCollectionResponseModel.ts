@@ -17,7 +17,7 @@ export interface MediaCollectionResponseModel {
   /** @nullable */
   creator?: string | null;
   sortOrder: number;
-  hasChildren?: boolean;
+  hasChildren: boolean;
   id: string;
   flags: FlagModel[];
   values: MediaValueResponseModel[];

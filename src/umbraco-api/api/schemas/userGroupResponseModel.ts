@@ -21,12 +21,15 @@ export interface UserGroupResponseModel {
   sections: string[];
   languages: string[];
   hasAccessToAllLanguages: boolean;
+  hasAccessToInvariantForVariant: boolean;
   documentStartNode?: null | ReferenceByIdModel;
   documentRootAccess: boolean;
   mediaStartNode?: null | ReferenceByIdModel;
   mediaRootAccess: boolean;
   elementStartNode?: null | ReferenceByIdModel;
   elementRootAccess: boolean;
+  documentBlueprintStartNode?: null | ReferenceByIdModel;
+  documentBlueprintRootAccess: boolean;
   fallbackPermissions: string[];
   permissions: IPermissionPresentationModel[];
 }
