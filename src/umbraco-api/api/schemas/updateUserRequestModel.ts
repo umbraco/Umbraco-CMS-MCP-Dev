@@ -15,6 +15,8 @@ export interface UpdateUserRequestModel {
   hasMediaRootAccess: boolean;
   elementStartNodeIds: ReferenceByIdModel[];
   hasElementRootAccess: boolean;
+  documentBlueprintStartNodeIds: ReferenceByIdModel[];
+  hasDocumentBlueprintRootAccess: boolean;
   email: string;
   userName: string;
   name: string;

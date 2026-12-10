@@ -18,7 +18,6 @@ import GetItemDocumentTool from "./get/get-item-document.js";
 import GetDocumentAreReferencedTool from "./get/get-document-are-referenced.js";
 import GetDocumentByIdReferencedByTool from "./get/get-document-by-id-referenced-by.js";
 import GetDocumentByIdReferencedDescendantsTool from "./get/get-document-by-id-referenced-descendants.js";
-import GetDocumentAvailableSegmentOptionsTool from "./get/get-document-available-segment-options.js";
 import GetRecycleBinDocumentOriginalParentTool from "./get/get-recycle-bin-document-original-parent.js";
 import GetRecycleBinDocumentReferencedByTool from "./get/get-recycle-bin-document-referenced-by.js";
 import PostDocumentPublicAccessTool from "./post/post-document-public-access.js";
@@ -48,6 +47,8 @@ import UpdateBlockPropertyTool from "./put/update-block-property.js";
 import CreateDocumentBlockTool from "./put/create-document-block.js";
 import DeleteDocumentBlockTool from "./put/delete-document-block.js";
 import MoveDocumentBlockTool from "./put/move-document-block.js";
+import TransferDocumentBlockToLibraryTool from "./put/transfer-document-block-to-library.js";
+import DisconnectDocumentBlockFromLibraryTool from "./put/disconnect-document-block-from-library.js";
 import GetDocumentRootTool from "./items/get/get-root.js";
 import GetDocumentChildrenTool from "./items/get/get-children.js";
 import GetDocumentAncestorsTool from "./items/get/get-ancestors.js";
@@ -62,7 +63,6 @@ import {
   type ToolCollectionExport,
   type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
-import { isUmbracoAtLeast } from "../../runtime-context.js";
 
 export const DocumentCollection: ToolCollectionExport = {
   metadata: {
@@ -71,7 +71,7 @@ export const DocumentCollection: ToolCollectionExport = {
     description: 'Document content management and publishing',
     dependencies: []
   },
-  tools: (user: CurrentUserResponseModel, options?: { umbracoVersion?: string }) => {
+  tools: (user: CurrentUserResponseModel) => {
   const tools: ToolDefinition<any, any>[] = [];
 
   if (AuthorizationPolicies.TreeAccessDocuments(user)) {
@@ -82,10 +82,7 @@ export const DocumentCollection: ToolCollectionExport = {
     tools.push(GetDocumentTypeSchemaTool);
     tools.push(CopyDocumentTool);
     tools.push(CreateDocumentTool);
-    // create-and-publish endpoint introduced in Umbraco 18.1; omit on older versions.
-    if (isUmbracoAtLeast(18, 1, options?.umbracoVersion)) {
-      tools.push(CreateAndPublishDocumentTool);
-    }
+    tools.push(CreateAndPublishDocumentTool);
     tools.push(PostDocumentPublicAccessTool);
     tools.push(DeleteDocumentTool);
     tools.push(DeleteDocumentPublicAccessTool);
@@ -100,23 +97,22 @@ export const DocumentCollection: ToolCollectionExport = {
     tools.push(PublishDocumentTool);
     tools.push(PublishDocumentWithDescendantsTool);
     tools.push(SortDocumentTool);
-    // sort-children endpoints introduced in Umbraco 18.1; omit on older versions.
-    if (isUmbracoAtLeast(18, 1, options?.umbracoVersion)) {
-      tools.push(SortDocumentChildrenTool);
-      tools.push(SortDocumentRootChildrenTool);
-    }
+    tools.push(SortDocumentChildrenTool);
+    tools.push(SortDocumentRootChildrenTool);
     tools.push(UnpublishDocumentTool);
     tools.push(UpdateDocumentTool);
-    // update-and-publish endpoint introduced in Umbraco 18.1; omit on older versions.
-    if (isUmbracoAtLeast(18, 1, options?.umbracoVersion)) {
-      tools.push(UpdateAndPublishDocumentTool);
-    }
+    tools.push(UpdateAndPublishDocumentTool);
     tools.push(UpdateDocumentPropertiesTool);
     tools.push(UpdateDocumentNameTool);
     tools.push(UpdateBlockPropertyTool);
     tools.push(CreateDocumentBlockTool);
     tools.push(DeleteDocumentBlockTool);
     tools.push(MoveDocumentBlockTool);
+    // Library (reusable content) block tools read or create Elements, so need Library access too.
+    if (AuthorizationPolicies.TreeAccessElements(user)) {
+      tools.push(TransferDocumentBlockToLibraryTool);
+      tools.push(DisconnectDocumentBlockFromLibraryTool);
+    }
     tools.push(PutDocumentDomainsTool);
     tools.push(PutDocumentNotificationsTool);
     tools.push(PutDocumentPublicAccessTool);
@@ -133,7 +129,6 @@ export const DocumentCollection: ToolCollectionExport = {
     tools.push(GetDocumentAreReferencedTool);
     tools.push(GetDocumentByIdReferencedByTool);
     tools.push(GetDocumentByIdReferencedDescendantsTool);
-    tools.push(GetDocumentAvailableSegmentOptionsTool);
     tools.push(GetRecycleBinDocumentOriginalParentTool);
     tools.push(GetRecycleBinDocumentReferencedByTool);
   }

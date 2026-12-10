@@ -16,7 +16,7 @@ import { WebhookBuilder } from "../webhook/__tests__/helpers/webhook-builder.js"
  * have non-RFC variant/version nibbles (e.g. 42d9a83d-5d30-5407-d6d2-be57b1161476).
  * Zod's uuid() enforces RFC 4122 version/variant bits and rejects these.
  *
- * 1) The Orval afterAllFilesWrite hook `relaxUuidToGuid` replaces zod.uuid()
+ * 1) The Orval afterAllFilesWrite hook `postProcessZodFiles` replaces zod.uuid()
  *    with zod.guid() in generated files.
  * 2) Hand-written tool schemas must use z.guid() (not z.string().uuid())
  *    for any field holding an Umbraco key.

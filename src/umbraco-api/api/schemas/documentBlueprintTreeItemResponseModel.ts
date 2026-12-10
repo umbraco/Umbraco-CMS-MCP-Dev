@@ -12,7 +12,7 @@ import type { ReferenceByIdModel } from './referenceByIdModel.js';
 
 export interface DocumentBlueprintTreeItemResponseModel {
   documentType?: null | DocumentTypeReferenceResponseModel;
-  variants?: DocumentVariantItemResponseModel[];
+  variants: DocumentVariantItemResponseModel[];
   isFolder: boolean;
   noAccess: boolean;
   name: string;

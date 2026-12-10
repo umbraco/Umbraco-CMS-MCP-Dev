@@ -1,4 +1,5 @@
 import GetElementByIdTool from "./get/get-element-by-id.js";
+import GetElementBatchTool from "./get/get-element-batch.js";
 import GetElementPublishedTool from "./get/get-element-published.js";
 import GetElementConfigurationTool from "./get/get-element-configuration.js";
 import GetElementAuditLogTool from "./get/get-element-audit-log.js";
@@ -55,7 +56,6 @@ import {
   type ToolCollectionExport,
   type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
-import { isUmbracoAtLeast } from "../../runtime-context.js";
 
 export const ElementCollection: ToolCollectionExport = {
   metadata: {
@@ -64,16 +64,14 @@ export const ElementCollection: ToolCollectionExport = {
     description: 'Element content management and publishing',
     dependencies: []
   },
-  tools: (user: CurrentUserResponseModel, options?: { umbracoVersion?: string }) => {
+  tools: (user: CurrentUserResponseModel) => {
     const tools: ToolDefinition<any, any>[] = [];
 
     if (AuthorizationPolicies.TreeAccessElements(user)) {
       // Read
       tools.push(GetElementByIdTool);
-      // published endpoint introduced in Umbraco 18.1; omit on older versions.
-      if (isUmbracoAtLeast(18, 1, options?.umbracoVersion)) {
-        tools.push(GetElementPublishedTool);
-      }
+      tools.push(GetElementBatchTool);
+      tools.push(GetElementPublishedTool);
       tools.push(GetElementConfigurationTool);
       tools.push(GetElementAuditLogTool);
       tools.push(GetElementAreReferencedTool);
@@ -97,18 +95,12 @@ export const ElementCollection: ToolCollectionExport = {
       tools.push(GetRecycleBinElementSiblingsTool);
       // Create / actions
       tools.push(CreateElementTool);
-      // create-and-publish endpoint introduced in Umbraco 18.1; omit on older versions.
-      if (isUmbracoAtLeast(18, 1, options?.umbracoVersion)) {
-        tools.push(CreateAndPublishElementTool);
-      }
+      tools.push(CreateAndPublishElementTool);
       tools.push(CopyElementTool);
       tools.push(ValidateElementTool);
       tools.push(RollbackElementVersionTool);
       tools.push(UpdateElementTool);
-      // update-and-publish endpoint introduced in Umbraco 18.1; omit on older versions.
-      if (isUmbracoAtLeast(18, 1, options?.umbracoVersion)) {
-        tools.push(UpdateAndPublishElementTool);
-      }
+      tools.push(UpdateAndPublishElementTool);
       tools.push(UpdateElementPropertiesTool);
       tools.push(UpdateElementBlockPropertyTool);
       tools.push(MoveElementBlockTool);

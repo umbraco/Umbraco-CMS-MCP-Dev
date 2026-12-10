@@ -9,6 +9,8 @@ import type { PasswordConfigurationResponseModel } from './passwordConfiguration
 
 export interface CurrentUserConfigurationResponseModel {
   keepUserLoggedIn: boolean;
+  /** @nullable */
+  timeoutUtc?: string | null;
   passwordConfiguration: PasswordConfigurationResponseModel;
   allowChangePassword: boolean;
   allowTwoFactor: boolean;

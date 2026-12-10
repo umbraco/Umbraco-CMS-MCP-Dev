@@ -154,7 +154,7 @@ export class ElementBlockTestHelper {
           .map(v => ({ alias: v.alias, culture: v.culture, segment: v.segment, value: v.value })),
         { alias, culture: null, segment: null, value }
       ],
-      variants: element.variants.map(v => ({ culture: v.culture, segment: v.segment, name: v.name })),
+      variants: element.variants.map(v => ({ culture: v.culture, name: v.name })),
     });
     return elementId;
   }

@@ -9,7 +9,5 @@
 export interface MediaVariantRequestModel {
   /** @nullable */
   culture?: string | null;
-  /** @nullable */
-  segment?: string | null;
   name: string;
 }

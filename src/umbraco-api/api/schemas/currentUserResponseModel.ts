@@ -18,9 +18,12 @@ export interface CurrentUserResponseModel {
   hasMediaRootAccess: boolean;
   elementStartNodeIds: ReferenceByIdModel[];
   hasElementRootAccess: boolean;
+  documentBlueprintStartNodeIds: ReferenceByIdModel[];
+  hasDocumentBlueprintRootAccess: boolean;
   avatarUrls: string[];
   languages: string[];
   hasAccessToAllLanguages: boolean;
+  hasAccessToInvariantForVariant: boolean;
   hasAccessToSensitiveData: boolean;
   fallbackPermissions: string[];
   permissions: IPermissionPresentationModel[];

@@ -9,6 +9,4 @@
 export interface DocumentConfigurationResponseModel {
   disableDeleteWhenReferenced: boolean;
   disableUnpublishWhenReferenced: boolean;
-  allowEditInvariantFromNonDefault: boolean;
-  allowNonExistingSegmentsCreation: boolean;
 }

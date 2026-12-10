@@ -318,7 +318,8 @@ export const getDataTypeBatchResponse = zod.object({
 export const getDataTypeConfigurationResponse = zod.object({
   "canBeChanged": zod.enum(['True', 'False', 'FalseWithHelpText']),
   "documentListViewId": zod.guid(),
-  "mediaListViewId": zod.guid()
+  "mediaListViewId": zod.guid(),
+  "offerDeprecatedPropertyEditors": zod.boolean()
 })
 
 
@@ -376,6 +377,23 @@ export const putDataTypeFolderByIdBody = zod.object({
 })
 
 export const putDataTypeFolderByIdResponse = zod.unknown()
+
+
+/**
+ * Moves a data type folder identified by the provided Id to a different location.
+ * @summary Moves a data type folder.
+ */
+export const putDataTypeFolderByIdMoveParams = zod.object({
+  "id": zod.guid()
+})
+
+export const putDataTypeFolderByIdMoveBody = zod.object({
+  "target": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional()
+})
+
+export const putDataTypeFolderByIdMoveResponse = zod.unknown()
 
 
 export const getDataTypeSchemasBatchQueryParams = zod.object({
@@ -916,7 +934,6 @@ export const putDocumentByIdValidateBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -965,7 +982,7 @@ export const getCollectionDocumentByIdResponse = zod.object({
   "updater": zod.string().nullish(),
   "creator": zod.string().nullish(),
   "sortOrder": zod.int(),
-  "hasChildren": zod.boolean().optional(),
+  "hasChildren": zod.boolean(),
   "id": zod.guid(),
   "flags": zod.array(zod.object({
   "alias": zod.string()
@@ -989,7 +1006,6 @@ export const getCollectionDocumentByIdResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 }))
@@ -1019,7 +1035,6 @@ export const postDocumentBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -1070,7 +1085,6 @@ export const getDocumentByIdResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -1107,7 +1121,6 @@ export const putDocumentByIdBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -1143,32 +1156,6 @@ export const getDocumentByIdAuditLogResponse = zod.object({
   "logType": zod.enum(['New', 'Save', 'SaveVariant', 'Open', 'Delete', 'Publish', 'PublishVariant', 'SendToPublish', 'SendToPublishVariant', 'Unpublish', 'UnpublishVariant', 'Move', 'Copy', 'AssignDomain', 'PublicAccess', 'Sort', 'Notify', 'System', 'RollBack', 'PackagerInstall', 'PackagerUninstall', 'Custom', 'ContentVersionPreventCleanup', 'ContentVersionEnableCleanup']),
   "comment": zod.string().nullish(),
   "parameters": zod.string().nullish()
-}))
-})
-
-
-/**
- * Gets a collection of available content segments for the system.
- * @summary Gets available segments.
- */
-export const getDocumentByIdAvailableSegmentOptionsParams = zod.object({
-  "id": zod.guid()
-})
-
-export const getDocumentByIdAvailableSegmentOptionsQuerySkipDefault = 0;
-export const getDocumentByIdAvailableSegmentOptionsQueryTakeDefault = 100;
-
-export const getDocumentByIdAvailableSegmentOptionsQueryParams = zod.object({
-  "skip": zod.coerce.number().int().optional(),
-  "take": zod.coerce.number().int().default(getDocumentByIdAvailableSegmentOptionsQueryTakeDefault)
-})
-
-export const getDocumentByIdAvailableSegmentOptionsResponse = zod.object({
-  "total": zod.int(),
-  "items": zod.array(zod.object({
-  "name": zod.string(),
-  "alias": zod.string(),
-  "cultures": zod.array(zod.string()).nullish()
 }))
 })
 
@@ -1325,7 +1312,7 @@ export const getDocumentByIdPreviewUrlQueryParams = zod.object({
 export const getDocumentByIdPreviewUrlResponse = zod.object({
   "message": zod.string().nullable(),
   "provider": zod.string(),
-  "isExternal": zod.boolean().optional(),
+  "isExternal": zod.boolean(),
   "culture": zod.string().nullable(),
   "url": zod.string().nullable()
 })
@@ -1534,7 +1521,6 @@ export const getDocumentByIdPublishedResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -1742,7 +1728,6 @@ export const putDocumentByIdUpdateAndPublishBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -1777,9 +1762,7 @@ export const getDocumentAreReferencedResponse = zod.object({
  */
 export const getDocumentConfigurationResponse = zod.object({
   "disableDeleteWhenReferenced": zod.boolean(),
-  "disableUnpublishWhenReferenced": zod.boolean(),
-  "allowEditInvariantFromNonDefault": zod.boolean(),
-  "allowNonExistingSegmentsCreation": zod.boolean()
+  "disableUnpublishWhenReferenced": zod.boolean()
 })
 
 
@@ -1807,7 +1790,6 @@ export const postDocumentCreateAndPublishBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -1859,7 +1841,7 @@ export const getDocumentUrlsResponseItem = zod.object({
   "urlInfos": zod.array(zod.object({
   "message": zod.string().nullable(),
   "provider": zod.string(),
-  "isExternal": zod.boolean().optional(),
+  "isExternal": zod.boolean(),
   "culture": zod.string().nullable(),
   "url": zod.string().nullable()
 }))
@@ -1890,7 +1872,6 @@ export const postDocumentValidateBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -2540,7 +2521,6 @@ export const postDocumentBlueprintBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -2587,7 +2567,6 @@ export const getDocumentBlueprintByIdResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -2621,7 +2600,6 @@ export const putDocumentBlueprintByIdBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -2717,7 +2695,6 @@ export const getDocumentBlueprintByIdScaffoldResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -2780,6 +2757,23 @@ export const putDocumentBlueprintFolderByIdResponse = zod.unknown()
 
 
 /**
+ * Moves a document blueprint folder identified by the provided Id to a different location.
+ * @summary Moves a document blueprint folder.
+ */
+export const putDocumentBlueprintFolderByIdMoveParams = zod.object({
+  "id": zod.guid()
+})
+
+export const putDocumentBlueprintFolderByIdMoveBody = zod.object({
+  "target": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional()
+})
+
+export const putDocumentBlueprintFolderByIdMoveResponse = zod.unknown()
+
+
+/**
  * Creates a new document blueprint based on an existing document identified by the provided Id.
  * @summary Creates a document blueprint from an existing document.
  */
@@ -2823,6 +2817,24 @@ export const getItemDocumentBlueprintResponse = zod.array(getItemDocumentBluepri
 
 
 /**
+ * Gets a collection of document blueprint folder items identified by the provided Ids.
+ * @summary Gets a collection of document blueprint folder items.
+ */
+export const getItemDocumentBlueprintFolderQueryParams = zod.object({
+  "id": zod.array(zod.guid()).optional()
+})
+
+export const getItemDocumentBlueprintFolderResponseItem = zod.object({
+  "name": zod.string(),
+  "id": zod.guid(),
+  "flags": zod.array(zod.object({
+  "alias": zod.string()
+}))
+})
+export const getItemDocumentBlueprintFolderResponse = zod.array(getItemDocumentBlueprintFolderResponseItem)
+
+
+/**
  * Gets a collection of document blueprint items that are ancestors to the provided Id.
  * @summary Gets a collection of ancestor document blueprint items.
  */
@@ -2846,7 +2858,7 @@ export const getTreeDocumentBlueprintAncestorsResponseItem = zod.object({
   "state": zod.enum(['NotCreated', 'Draft', 'Published', 'PublishedPendingChanges', 'Trashed']),
   "name": zod.string(),
   "culture": zod.string().nullish()
-})).optional(),
+})),
   "isFolder": zod.boolean(),
   "noAccess": zod.boolean(),
   "name": zod.string(),
@@ -2895,7 +2907,7 @@ export const getTreeDocumentBlueprintChildrenResponse = zod.object({
   "state": zod.enum(['NotCreated', 'Draft', 'Published', 'PublishedPendingChanges', 'Trashed']),
   "name": zod.string(),
   "culture": zod.string().nullish()
-})).optional(),
+})),
   "isFolder": zod.boolean(),
   "noAccess": zod.boolean(),
   "name": zod.string(),
@@ -2943,7 +2955,7 @@ export const getTreeDocumentBlueprintRootResponse = zod.object({
   "state": zod.enum(['NotCreated', 'Draft', 'Published', 'PublishedPendingChanges', 'Trashed']),
   "name": zod.string(),
   "culture": zod.string().nullish()
-})).optional(),
+})),
   "isFolder": zod.boolean(),
   "noAccess": zod.boolean(),
   "name": zod.string(),
@@ -2991,7 +3003,7 @@ export const getTreeDocumentBlueprintSiblingsResponse = zod.object({
   "state": zod.enum(['NotCreated', 'Draft', 'Published', 'PublishedPendingChanges', 'Trashed']),
   "name": zod.string(),
   "culture": zod.string().nullish()
-})).optional(),
+})),
   "isFolder": zod.boolean(),
   "noAccess": zod.boolean(),
   "name": zod.string(),
@@ -3462,6 +3474,30 @@ export const getDocumentTypeAllowedAtRootResponse = zod.object({
 
 
 /**
+ * Gets a collection of document types that a document blueprint can be created for.
+ * @summary Gets document types allowed for document blueprints.
+ */
+export const getDocumentTypeAllowedForBlueprintQuerySkipDefault = 0;
+export const getDocumentTypeAllowedForBlueprintQueryTakeDefault = 100;
+
+export const getDocumentTypeAllowedForBlueprintQueryParams = zod.object({
+  "parentKey": zod.guid().optional(),
+  "skip": zod.coerce.number().int().optional(),
+  "take": zod.coerce.number().int().default(getDocumentTypeAllowedForBlueprintQueryTakeDefault)
+})
+
+export const getDocumentTypeAllowedForBlueprintResponse = zod.object({
+  "total": zod.int(),
+  "items": zod.array(zod.object({
+  "id": zod.guid(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "icon": zod.string().nullish()
+}))
+})
+
+
+/**
  * Gets a collection of document types that are allowed in the library.
  * @summary Gets document types allowed in library.
  */
@@ -3656,6 +3692,23 @@ export const putDocumentTypeFolderByIdBody = zod.object({
 })
 
 export const putDocumentTypeFolderByIdResponse = zod.unknown()
+
+
+/**
+ * Moves a document type folder identified by the provided Id to a different location.
+ * @summary Moves a document type folder.
+ */
+export const putDocumentTypeFolderByIdMoveParams = zod.object({
+  "id": zod.guid()
+})
+
+export const putDocumentTypeFolderByIdMoveBody = zod.object({
+  "target": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional()
+})
+
+export const putDocumentTypeFolderByIdMoveResponse = zod.unknown()
 
 
 /**
@@ -3980,7 +4033,6 @@ export const getDocumentVersionByIdResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -4074,7 +4126,6 @@ export const postElementBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -4122,7 +4173,6 @@ export const getElementByIdResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -4156,7 +4206,6 @@ export const putElementByIdBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -4302,7 +4351,6 @@ export const getElementByIdPublishedResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -4466,7 +4514,6 @@ export const putElementByIdUpdateAndPublishBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -4492,7 +4539,6 @@ export const putElementByIdValidateBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -4522,14 +4568,60 @@ export const getElementAreReferencedResponse = zod.object({
 
 
 /**
+ * Gets multiple elements identified by the provided Ids. Ids the current user is not authorized to browse are omitted from the result.
+ * @summary Gets multiple elements.
+ */
+export const getElementBatchQueryParams = zod.object({
+  "id": zod.array(zod.guid()).optional()
+})
+
+export const getElementBatchResponse = zod.object({
+  "total": zod.int(),
+  "items": zod.array(zod.object({
+  "isTrashed": zod.boolean(),
+  "documentType": zod.object({
+  "id": zod.guid(),
+  "icon": zod.string(),
+  "collection": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional()
+}),
+  "id": zod.guid(),
+  "flags": zod.array(zod.object({
+  "alias": zod.string()
+})),
+  "values": zod.array(zod.object({
+  "editorAlias": zod.string(),
+  "culture": zod.string().nullish(),
+  "segment": zod.string().nullish(),
+  "alias": zod.string(),
+  "value": zod.unknown().optional()
+})),
+  "variants": zod.array(zod.object({
+  "id": zod.guid(),
+  "flags": zod.array(zod.object({
+  "alias": zod.string()
+})),
+  "state": zod.enum(['NotCreated', 'Draft', 'Published', 'PublishedPendingChanges', 'Trashed']),
+  "publishDate": zod.iso.datetime({"local":true,"offset":true}).nullish(),
+  "scheduledPublishDate": zod.iso.datetime({"local":true,"offset":true}).nullish(),
+  "scheduledUnpublishDate": zod.iso.datetime({"local":true,"offset":true}).nullish(),
+  "createDate": zod.iso.datetime({"local":true,"offset":true}),
+  "updateDate": zod.iso.datetime({"local":true,"offset":true}),
+  "culture": zod.string().nullish(),
+  "name": zod.string()
+}))
+}))
+})
+
+
+/**
  * Gets the configuration settings for elements.
  * @summary Gets the element configuration.
  */
 export const getElementConfigurationResponse = zod.object({
   "disableDeleteWhenReferenced": zod.boolean(),
-  "disableUnpublishWhenReferenced": zod.boolean(),
-  "allowEditInvariantFromNonDefault": zod.boolean(),
-  "allowNonExistingSegmentsCreation": zod.boolean()
+  "disableUnpublishWhenReferenced": zod.boolean()
 })
 
 
@@ -4554,7 +4646,6 @@ export const postElementCreateAndPublishBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -4690,7 +4781,6 @@ export const postElementValidateBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -4784,8 +4874,12 @@ export const getItemElementSearchQueryTakeDefault = 100;
 
 export const getItemElementSearchQueryParams = zod.object({
   "query": zod.string().optional(),
+  "trashed": zod.coerce.boolean().optional(),
+  "culture": zod.string().optional(),
   "skip": zod.coerce.number().int().optional(),
-  "take": zod.coerce.number().int().default(getItemElementSearchQueryTakeDefault)
+  "take": zod.coerce.number().int().default(getItemElementSearchQueryTakeDefault),
+  "parentId": zod.guid().optional(),
+  "allowedElementTypes": zod.array(zod.guid()).optional()
 })
 
 export const getItemElementSearchResponse = zod.object({
@@ -5429,7 +5523,6 @@ export const getElementVersionByIdResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -5581,32 +5674,6 @@ export const postHealthCheckExecuteActionResponse = zod.object({
 
 
 /**
- * Gets help information and documentation resources for the Umbraco back office.
- * @summary Gets help information.
- */
-export const getHelpQuerySkipDefault = 0;
-export const getHelpQueryTakeDefault = 100;
-
-export const getHelpQueryParams = zod.object({
-  "section": zod.string().optional(),
-  "tree": zod.string().optional(),
-  "skip": zod.coerce.number().int().optional(),
-  "take": zod.coerce.number().int().default(getHelpQueryTakeDefault),
-  "baseUrl": zod.string().optional()
-})
-
-export const getHelpResponse = zod.object({
-  "total": zod.int(),
-  "items": zod.array(zod.object({
-  "name": zod.string().nullish(),
-  "description": zod.string().nullish(),
-  "url": zod.string().nullish(),
-  "type": zod.string().nullish()
-}))
-})
-
-
-/**
  * Gets a collection of URLs for resizing images with the provided dimensions and options.
  * @summary Gets URLs for image resizing.
  */
@@ -5618,7 +5685,7 @@ export const getImagingResizeUrlsQueryParams = zod.object({
   "dataTypeId": zod.guid().optional(),
   "height": zod.coerce.number().int().default(getImagingResizeUrlsQueryHeightDefault),
   "width": zod.coerce.number().int().default(getImagingResizeUrlsQueryWidthDefault),
-  "mode": zod.union([zod.literal('Crop'),zod.literal('Max'),zod.literal('Stretch'),zod.literal('Pad'),zod.literal('BoxPad'),zod.literal('Min'),zod.literal(null)]).optional(),
+  "mode": zod.enum(['Crop', 'Max', 'Stretch', 'Pad', 'BoxPad', 'Min']).optional(),
   "format": zod.string().optional()
 })
 
@@ -5645,74 +5712,6 @@ export const getImportAnalyzeResponse = zod.object({
   "alias": zod.string().nullish(),
   "key": zod.guid().nullish()
 })
-
-
-/**
- * Gets a collection of configured search indexers in the Umbraco installation.
- * @summary Gets a collection of indexers.
- */
-export const getIndexerQuerySkipDefault = 0;
-export const getIndexerQueryTakeDefault = 100;
-
-export const getIndexerQueryParams = zod.object({
-  "skip": zod.coerce.number().int().optional(),
-  "take": zod.coerce.number().int().default(getIndexerQueryTakeDefault)
-})
-
-export const getIndexerResponse = zod.object({
-  "total": zod.int(),
-  "items": zod.array(zod.object({
-  "name": zod.string(),
-  "healthStatus": zod.object({
-  "status": zod.enum(['Healthy', 'Unhealthy', 'Rebuilding', 'Corrupt']),
-  "message": zod.string().nullish()
-}),
-  "canRebuild": zod.boolean(),
-  "searcherName": zod.string(),
-  "documentCount": zod.int(),
-  "fieldCount": zod.int(),
-  "providerProperties": zod.looseObject({
-
-}).nullish(),
-  "uniqueKeyFieldName": zod.string().nullish()
-}))
-})
-
-
-/**
- * Gets detailed information about the indexer identified by the provided name.
- * @summary Gets indexer details.
- */
-export const getIndexerByIndexNameParams = zod.object({
-  "indexName": zod.string()
-})
-
-export const getIndexerByIndexNameResponse = zod.object({
-  "name": zod.string(),
-  "healthStatus": zod.object({
-  "status": zod.enum(['Healthy', 'Unhealthy', 'Rebuilding', 'Corrupt']),
-  "message": zod.string().nullish()
-}),
-  "canRebuild": zod.boolean(),
-  "searcherName": zod.string(),
-  "documentCount": zod.int(),
-  "fieldCount": zod.int(),
-  "providerProperties": zod.looseObject({
-
-}).nullish(),
-  "uniqueKeyFieldName": zod.string().nullish()
-})
-
-
-/**
- * Rebuilds the search index for the indexer identified by the provided name.
- * @summary Rebuilds an indexer.
- */
-export const postIndexerByIndexNameRebuildParams = zod.object({
-  "indexName": zod.string()
-})
-
-export const postIndexerByIndexNameRebuildResponse = zod.unknown()
 
 
 /**
@@ -6146,7 +6145,7 @@ export const getCollectionMediaResponse = zod.object({
   "extension": zod.string().nullish(),
   "creator": zod.string().nullish(),
   "sortOrder": zod.int(),
-  "hasChildren": zod.boolean().optional(),
+  "hasChildren": zod.boolean(),
   "id": zod.guid(),
   "flags": zod.array(zod.object({
   "alias": zod.string()
@@ -6162,7 +6161,6 @@ export const getCollectionMediaResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 }))
@@ -6306,7 +6304,6 @@ export const postMediaBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -6346,7 +6343,6 @@ export const getMediaByIdResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -6380,7 +6376,6 @@ export const putMediaByIdBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -6630,7 +6625,6 @@ export const putMediaByIdValidateBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -6664,8 +6658,7 @@ export const getMediaAreReferencedResponse = zod.object({
  * @summary Gets the media configuration.
  */
 export const getMediaConfigurationResponse = zod.object({
-  "disableDeleteWhenReferenced": zod.boolean(),
-  "disableUnpublishWhenReferenced": zod.boolean()
+  "disableDeleteWhenReferenced": zod.boolean()
 })
 
 
@@ -6737,7 +6730,6 @@ export const postMediaValidateBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -7845,6 +7837,23 @@ export const putMediaTypeFolderByIdResponse = zod.unknown()
 
 
 /**
+ * Moves a media type folder identified by the provided Id to a different location.
+ * @summary Moves a media type folder.
+ */
+export const putMediaTypeFolderByIdMoveParams = zod.object({
+  "id": zod.guid()
+})
+
+export const putMediaTypeFolderByIdMoveBody = zod.object({
+  "target": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional()
+})
+
+export const putMediaTypeFolderByIdMoveResponse = zod.unknown()
+
+
+/**
  * Imports a media type from the provided file upload.
  * @summary Imports a media type.
  */
@@ -8043,7 +8052,6 @@ export const getFilterMemberResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 }))
@@ -8170,7 +8178,6 @@ export const postMemberBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -8221,7 +8228,6 @@ export const getMemberByIdResponse = zod.object({
   "createDate": zod.iso.datetime({"local":true,"offset":true}),
   "updateDate": zod.iso.datetime({"local":true,"offset":true}),
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -8263,7 +8269,6 @@ export const putMemberByIdBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -8445,7 +8450,6 @@ export const putMemberByIdValidateBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -8496,7 +8500,6 @@ export const postMemberValidateBody = zod.object({
 })),
   "variants": zod.array(zod.object({
   "culture": zod.string().nullish(),
-  "segment": zod.string().nullish(),
   "name": zod.string()
 }))
 })
@@ -9174,6 +9177,23 @@ export const putMemberTypeFolderByIdBody = zod.object({
 })
 
 export const putMemberTypeFolderByIdResponse = zod.unknown()
+
+
+/**
+ * Moves a member type folder identified by the provided Id to a different location.
+ * @summary Moves a member type folder.
+ */
+export const putMemberTypeFolderByIdMoveParams = zod.object({
+  "id": zod.guid()
+})
+
+export const putMemberTypeFolderByIdMoveBody = zod.object({
+  "target": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional()
+})
+
+export const putMemberTypeFolderByIdMoveResponse = zod.unknown()
 
 
 /**
@@ -9994,17 +10014,6 @@ export const getRedirectManagementStatusResponse = zod.object({
 
 
 /**
- * This endpoint is deprecated and no longer modifies the configuration. To toggle redirect URL tracking, set the Umbraco:CMS:WebRouting:DisableRedirectUrlTracking configuration key instead.
- * @summary Deprecated. No longer changes the redirect URL tracking status.
- */
-export const postRedirectManagementStatusQueryParams = zod.object({
-  "status": zod.enum(['Enabled', 'Disabled']).optional()
-})
-
-export const postRedirectManagementStatusResponse = zod.unknown()
-
-
-/**
  * Gets a collection of relations filtered by the specified relation type key.
  * @summary Gets relations by relation type.
  */
@@ -10350,53 +10359,58 @@ export const getTreeScriptSiblingsResponse = zod.object({
 })
 
 
-/**
- * Gets a collection of configured searchers in the Umbraco installation.
- * @summary Gets a collection of searchers.
- */
-export const getSearcherQuerySkipDefault = 0;
-export const getSearcherQueryTakeDefault = 100;
-
-export const getSearcherQueryParams = zod.object({
-  "skip": zod.coerce.number().int().optional(),
-  "take": zod.coerce.number().int().default(getSearcherQueryTakeDefault)
-})
-
-export const getSearcherResponse = zod.object({
+export const getSearchIndexesResponse = zod.object({
   "total": zod.int(),
   "items": zod.array(zod.object({
-  "name": zod.string()
+  "indexAlias": zod.string(),
+  "providerName": zod.string(),
+  "documentCount": zod.int(),
+  "healthStatus": zod.enum(['Healthy', 'Rebuilding', 'Corrupted', 'Empty', 'Unknown'])
 }))
 })
 
 
-/**
- * Queries a named searcher with the provided search term and returns a paginated collection of search results.
- * @summary Queries a searcher.
- */
-export const getSearcherBySearcherNameQueryParams = zod.object({
-  "searcherName": zod.string()
+export const getSearchIndexesByIndexAliasParams = zod.object({
+  "indexAlias": zod.string()
 })
 
-export const getSearcherBySearcherNameQueryQuerySkipDefault = 0;
-export const getSearcherBySearcherNameQueryQueryTakeDefault = 100;
+export const getSearchIndexesByIndexAliasResponse = zod.object({
+  "indexAlias": zod.string(),
+  "providerName": zod.string(),
+  "documentCount": zod.int(),
+  "healthStatus": zod.enum(['Healthy', 'Rebuilding', 'Corrupted', 'Empty', 'Unknown'])
+})
 
-export const getSearcherBySearcherNameQueryQueryParams = zod.object({
-  "term": zod.string().optional(),
+
+export const putSearchRebuildQueryParams = zod.object({
+  "indexAlias": zod.string().optional()
+})
+
+export const putSearchRebuildResponse = zod.unknown()
+
+
+export const postSearchSearchQuerySkipDefault = 0;
+export const postSearchSearchQueryTakeDefault = 100;
+
+export const postSearchSearchQueryParams = zod.object({
   "skip": zod.coerce.number().int().optional(),
-  "take": zod.coerce.number().int().default(getSearcherBySearcherNameQueryQueryTakeDefault)
+  "take": zod.coerce.number().int().default(postSearchSearchQueryTakeDefault)
 })
 
-export const getSearcherBySearcherNameQueryResponse = zod.object({
+export const postSearchSearchBody = zod.object({
+  "indexAlias": zod.string(),
+  "query": zod.string().nullish(),
+  "culture": zod.string().nullish(),
+  "segment": zod.string().nullish()
+})
+
+export const postSearchSearchResponse = zod.object({
   "total": zod.int(),
-  "items": zod.array(zod.object({
-  "id": zod.string(),
-  "score": zod.number(),
-  "fieldCount": zod.int(),
-  "fields": zod.array(zod.object({
-  "name": zod.string(),
-  "values": zod.array(zod.string())
-}))
+  "documents": zod.array(zod.object({
+  "id": zod.guid(),
+  "objectType": zod.enum(['Unknown', 'ROOT', 'Document', 'Media', 'Template', 'DocumentType', 'MediaType', 'MemberType', 'MemberGroup', 'RecycleBin', 'Member', 'DataType', 'DocumentTypeContainer', 'MediaTypeContainer', 'MemberTypeContainer', 'DataTypeContainer', 'DocumentBlueprintContainer', 'RelationType', 'FormsForm', 'FormsPreValue', 'FormsDataSource', 'Language', 'DocumentBlueprint', 'IdReservation', 'Element', 'ElementContainer', 'ElementRecycleBin']),
+  "name": zod.string().nullish(),
+  "icon": zod.string().nullish()
 }))
 })
 
@@ -10480,8 +10494,7 @@ export const getSegmentResponse = zod.object({
   "total": zod.int(),
   "items": zod.array(zod.object({
   "name": zod.string(),
-  "alias": zod.string(),
-  "cultures": zod.array(zod.string()).nullish()
+  "alias": zod.string()
 }))
 })
 
@@ -10509,7 +10522,8 @@ export const getServerInformationResponse = zod.object({
   "version": zod.string(),
   "assemblyVersion": zod.string(),
   "baseUtcOffset": zod.string(),
-  "runtimeMode": zod.enum(['BackofficeDevelopment', 'Development', 'Production'])
+  "runtimeMode": zod.enum(['BackofficeDevelopment', 'Development', 'Production']),
+  "isDebugMode": zod.boolean()
 })
 
 
@@ -10531,17 +10545,6 @@ export const getServerTroubleshootingResponse = zod.object({
   "name": zod.string(),
   "data": zod.string()
 }))
-})
-
-
-/**
- * Checks if there are any available upgrades for the Umbraco installation.
- * @summary Checks for available upgrades.
- */
-export const getServerUpgradeCheckResponse = zod.object({
-  "type": zod.string(),
-  "comment": zod.string(),
-  "url": zod.string()
 })
 
 
@@ -11247,7 +11250,7 @@ export const getUpgradeSettingsResponse = zod.object({
   "newState": zod.string(),
   "newVersion": zod.string(),
   "oldVersion": zod.string(),
-  "reportUrl": zod.string().nullable()
+  "reportUrl": zod.string()
 })
 
 
@@ -11287,6 +11290,10 @@ export const getFilterUserResponse = zod.object({
   "id": zod.guid()
 })),
   "hasElementRootAccess": zod.boolean(),
+  "documentBlueprintStartNodeIds": zod.array(zod.object({
+  "id": zod.guid()
+})),
+  "hasDocumentBlueprintRootAccess": zod.boolean(),
   "avatarUrls": zod.array(zod.string()),
   "state": zod.enum(['Active', 'Disabled', 'LockedOut', 'Invited', 'Inactive', 'All']),
   "failedLoginAttempts": zod.int(),
@@ -11387,6 +11394,10 @@ export const getUserResponse = zod.object({
   "id": zod.guid()
 })),
   "hasElementRootAccess": zod.boolean(),
+  "documentBlueprintStartNodeIds": zod.array(zod.object({
+  "id": zod.guid()
+})),
+  "hasDocumentBlueprintRootAccess": zod.boolean(),
   "avatarUrls": zod.array(zod.string()),
   "state": zod.enum(['Active', 'Disabled', 'LockedOut', 'Invited', 'Inactive', 'All']),
   "failedLoginAttempts": zod.int(),
@@ -11430,6 +11441,10 @@ export const getUserByIdResponse = zod.object({
   "id": zod.guid()
 })),
   "hasElementRootAccess": zod.boolean(),
+  "documentBlueprintStartNodeIds": zod.array(zod.object({
+  "id": zod.guid()
+})),
+  "hasDocumentBlueprintRootAccess": zod.boolean(),
   "avatarUrls": zod.array(zod.string()),
   "state": zod.enum(['Active', 'Disabled', 'LockedOut', 'Invited', 'Inactive', 'All']),
   "failedLoginAttempts": zod.int(),
@@ -11482,6 +11497,10 @@ export const putUserByIdBody = zod.object({
   "id": zod.guid()
 })),
   "hasElementRootAccess": zod.boolean(),
+  "documentBlueprintStartNodeIds": zod.array(zod.object({
+  "id": zod.guid()
+})),
+  "hasDocumentBlueprintRootAccess": zod.boolean(),
   "email": zod.string(),
   "userName": zod.string(),
   "name": zod.string(),
@@ -11541,7 +11560,11 @@ export const getUserByIdCalculateStartNodesResponse = zod.object({
   "elementStartNodeIds": zod.array(zod.object({
   "id": zod.guid()
 })),
-  "hasElementRootAccess": zod.boolean()
+  "hasElementRootAccess": zod.boolean(),
+  "documentBlueprintStartNodeIds": zod.array(zod.object({
+  "id": zod.guid()
+})),
+  "hasDocumentBlueprintRootAccess": zod.boolean()
 })
 
 
@@ -11666,6 +11689,10 @@ export const getUserBatchResponse = zod.object({
   "id": zod.guid()
 })),
   "hasElementRootAccess": zod.boolean(),
+  "documentBlueprintStartNodeIds": zod.array(zod.object({
+  "id": zod.guid()
+})),
+  "hasDocumentBlueprintRootAccess": zod.boolean(),
   "avatarUrls": zod.array(zod.string()),
   "state": zod.enum(['Active', 'Disabled', 'LockedOut', 'Invited', 'Inactive', 'All']),
   "failedLoginAttempts": zod.int(),
@@ -11724,9 +11751,14 @@ export const getUserCurrentResponse = zod.object({
   "id": zod.guid()
 })),
   "hasElementRootAccess": zod.boolean(),
+  "documentBlueprintStartNodeIds": zod.array(zod.object({
+  "id": zod.guid()
+})),
+  "hasDocumentBlueprintRootAccess": zod.boolean(),
   "avatarUrls": zod.array(zod.string()),
   "languages": zod.array(zod.string()),
   "hasAccessToAllLanguages": zod.boolean(),
+  "hasAccessToInvariantForVariant": zod.boolean(),
   "hasAccessToSensitiveData": zod.boolean(),
   "fallbackPermissions": zod.array(zod.string()),
   "permissions": zod.array(zod.union([zod.object({
@@ -11861,6 +11893,7 @@ export const postUserCurrentChangePasswordResponse = zod.unknown()
  */
 export const getUserCurrentConfigurationResponse = zod.object({
   "keepUserLoggedIn": zod.boolean(),
+  "timeoutUtc": zod.iso.datetime({"local":true,"offset":true}).nullish(),
   "passwordConfiguration": zod.object({
   "minimumPasswordLength": zod.int(),
   "requireNonLetterOrDigit": zod.boolean(),
@@ -12191,6 +12224,7 @@ export const getFilterUserGroupResponse = zod.object({
   "sections": zod.array(zod.string()),
   "languages": zod.array(zod.string()),
   "hasAccessToAllLanguages": zod.boolean(),
+  "hasAccessToInvariantForVariant": zod.boolean(),
   "documentStartNode": zod.union([zod.null(),zod.object({
   "id": zod.guid()
 })]).optional(),
@@ -12203,6 +12237,10 @@ export const getFilterUserGroupResponse = zod.object({
   "id": zod.guid()
 })]).optional(),
   "elementRootAccess": zod.boolean(),
+  "documentBlueprintStartNode": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional(),
+  "documentBlueprintRootAccess": zod.boolean(),
   "fallbackPermissions": zod.array(zod.string()),
   "permissions": zod.array(zod.union([zod.object({
   "$type": zod.enum(['DocumentPermissionPresentationModel']),
@@ -12280,6 +12318,7 @@ export const postUserGroupBody = zod.object({
   "sections": zod.array(zod.string()),
   "languages": zod.array(zod.string()),
   "hasAccessToAllLanguages": zod.boolean(),
+  "hasAccessToInvariantForVariant": zod.boolean(),
   "documentStartNode": zod.union([zod.null(),zod.object({
   "id": zod.guid()
 })]).optional(),
@@ -12292,6 +12331,10 @@ export const postUserGroupBody = zod.object({
   "id": zod.guid()
 })]).optional(),
   "elementRootAccess": zod.boolean(),
+  "documentBlueprintStartNode": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional(),
+  "documentBlueprintRootAccess": zod.boolean(),
   "fallbackPermissions": zod.array(zod.string()),
   "permissions": zod.array(zod.union([zod.object({
   "$type": zod.enum(['DocumentPermissionPresentationModel']),
@@ -12349,6 +12392,7 @@ export const getUserGroupResponse = zod.object({
   "sections": zod.array(zod.string()),
   "languages": zod.array(zod.string()),
   "hasAccessToAllLanguages": zod.boolean(),
+  "hasAccessToInvariantForVariant": zod.boolean(),
   "documentStartNode": zod.union([zod.null(),zod.object({
   "id": zod.guid()
 })]).optional(),
@@ -12361,6 +12405,10 @@ export const getUserGroupResponse = zod.object({
   "id": zod.guid()
 })]).optional(),
   "elementRootAccess": zod.boolean(),
+  "documentBlueprintStartNode": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional(),
+  "documentBlueprintRootAccess": zod.boolean(),
   "fallbackPermissions": zod.array(zod.string()),
   "permissions": zod.array(zod.union([zod.object({
   "$type": zod.enum(['DocumentPermissionPresentationModel']),
@@ -12411,6 +12459,7 @@ export const getUserGroupByIdResponse = zod.object({
   "sections": zod.array(zod.string()),
   "languages": zod.array(zod.string()),
   "hasAccessToAllLanguages": zod.boolean(),
+  "hasAccessToInvariantForVariant": zod.boolean(),
   "documentStartNode": zod.union([zod.null(),zod.object({
   "id": zod.guid()
 })]).optional(),
@@ -12423,6 +12472,10 @@ export const getUserGroupByIdResponse = zod.object({
   "id": zod.guid()
 })]).optional(),
   "elementRootAccess": zod.boolean(),
+  "documentBlueprintStartNode": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional(),
+  "documentBlueprintRootAccess": zod.boolean(),
   "fallbackPermissions": zod.array(zod.string()),
   "permissions": zod.array(zod.union([zod.object({
   "$type": zod.enum(['DocumentPermissionPresentationModel']),
@@ -12480,6 +12533,7 @@ export const putUserGroupByIdBody = zod.object({
   "sections": zod.array(zod.string()),
   "languages": zod.array(zod.string()),
   "hasAccessToAllLanguages": zod.boolean(),
+  "hasAccessToInvariantForVariant": zod.boolean(),
   "documentStartNode": zod.union([zod.null(),zod.object({
   "id": zod.guid()
 })]).optional(),
@@ -12492,6 +12546,10 @@ export const putUserGroupByIdBody = zod.object({
   "id": zod.guid()
 })]).optional(),
   "elementRootAccess": zod.boolean(),
+  "documentBlueprintStartNode": zod.union([zod.null(),zod.object({
+  "id": zod.guid()
+})]).optional(),
+  "documentBlueprintRootAccess": zod.boolean(),
   "fallbackPermissions": zod.array(zod.string()),
   "permissions": zod.array(zod.union([zod.object({
   "$type": zod.enum(['DocumentPermissionPresentationModel']),

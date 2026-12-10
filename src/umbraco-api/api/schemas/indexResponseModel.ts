@@ -5,18 +5,11 @@
  * This shows all APIs available in this version of Umbraco - including all the legacy apis that are available for backward compatibility
  * OpenAPI spec version: Latest
  */
-import type { HealthStatusResponseModel } from './healthStatusResponseModel.js';
-import type { IndexResponseModelProviderProperties } from './indexResponseModelProviderProperties.js';
+import type { HealthStatusModel } from './healthStatusModel.js';
 
 export interface IndexResponseModel {
-  name: string;
-  healthStatus: HealthStatusResponseModel;
-  canRebuild: boolean;
-  searcherName: string;
+  indexAlias: string;
+  providerName: string;
   documentCount: number;
-  fieldCount: number;
-  /** @nullable */
-  providerProperties?: IndexResponseModelProviderProperties;
-  /** @nullable */
-  uniqueKeyFieldName?: string | null;
+  healthStatus: HealthStatusModel;
 }

@@ -8,6 +8,10 @@
 
 export type GetItemElementSearchParams = {
 query?: string;
+trashed?: boolean;
+culture?: string;
 skip?: number;
 take?: number;
+parentId?: string;
+allowedElementTypes?: string[];
 };

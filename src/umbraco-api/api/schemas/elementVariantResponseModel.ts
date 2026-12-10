@@ -22,7 +22,5 @@ export interface ElementVariantResponseModel {
   updateDate: string;
   /** @nullable */
   culture?: string | null;
-  /** @nullable */
-  segment?: string | null;
   name: string;
 }
