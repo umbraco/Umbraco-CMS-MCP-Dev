@@ -148,13 +148,13 @@ stages:
               channel="latest"
             fi
 
-            # Map channel to dist-tag, scoping the v18 line to lts-18* so an 18.x
+            # Map channel to dist-tag, scoping the v18 line to sts-18* so an 18.x
             # release never moves the npm `latest` tag (which belongs to v19+)
             if [[ "${BUILD_SOURCEBRANCH}" == "refs/heads/v18/main" ]]; then
               if [ "$channel" = "latest" ]; then
-                tag="lts-18"
+                tag="sts-18"
               else
-                tag="lts-18-${channel}"
+                tag="sts-18-${channel}"
               fi
             else
               tag="$channel"
