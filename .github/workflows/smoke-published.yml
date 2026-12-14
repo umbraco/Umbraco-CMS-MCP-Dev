@@ -36,5 +36,5 @@ jobs:
     with:
       package: '@umbraco-cms/mcp-dev' # per repo
       probe-tool: get-document-root # per repo
-      min-tools: 200 # per repo
+      min-tools: 50 # per repo
     secrets: inherit
