@@ -1,0 +1,40 @@
+# LOCKED template: the per-repo caller for Umbraco-MCP-Base's reusable
+# smoke-published-mcp.yml. Copy it to each MCP repo as
+# `.github/workflows/smoke-published.yml` and change only the three `with:` values
+# marked "per repo". All the logic lives in Base.
+#
+# It smoke-tests this repo's published npm package (`npx -y <package>@<version>`
+# over stdio, then one read-only call against an Umbraco Cloud test site):
+#   - after each release: when release-tag finishes, it tests the version that
+#     push released, once Azure DevOps has published it to npm;
+#   - daily: it tests every lts-N / sts-N dist-tag, plus latest, plus rc/beta
+#     while it's ahead of latest;
+#   - on demand, from the Actions tab.
+#
+# `schedule` and `workflow_run` only fire from the copy of this file on the
+# repo's default branch.
+#
+# Secrets come through `secrets: inherit` (same org as Base). The reusable workflow
+# reads, per Umbraco major: SMOKE_BASE_URL_<major>, SMOKE_CLIENT_ID_<major>,
+# SMOKE_CLIENT_SECRET_<major>. A major without them is skipped, with a warning.
+name: smoke-published
+
+on:
+  workflow_run:
+    workflows: [release-tag]
+    types: [completed]
+  schedule:
+    - cron: '30 6 * * *' # 06:30 UTC, after the 06:00 hosted health check has woken the Cloud test sites
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    uses: umbraco/Umbraco-MCP-Base/.github/workflows/smoke-published-mcp.yml@main
+    with:
+      package: '@umbraco-cms/mcp-dev' # per repo
+      probe-tool: get-document-root # per repo
+      min-tools: 200 # per repo
+    secrets: inherit
