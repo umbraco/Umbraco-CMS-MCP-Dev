@@ -13,7 +13,7 @@ expect.addSnapshotSerializer({
     /\/demo-site(-template)?\//i.test(val)
   ),
   serialize: (val: string, config, indentation, depth, refs, printer) => {
-    let normalized = val
+    const normalized = val
       .replace(CWD_REGEX, '<CWD>')
       .replace(/\/(Users|users)\/[^\s"',)]+/g, '<NORMALIZED_PATH>')
       .replace(/\/home\/[^\s"',)]+/g, '<NORMALIZED_PATH>')

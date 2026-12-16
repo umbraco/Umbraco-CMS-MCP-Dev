@@ -57,7 +57,7 @@ export const CollectionResolver = {
     const allCollectionNames = collections.map(c => c.metadata.name);
 
     // Apply collection filtering logic (same as tool filtering)
-    let enabledNames = allCollectionNames.filter(name => {
+    const enabledNames = allCollectionNames.filter(name => {
       // Always exclude collections in the disabled list
       if (config.disabledCollections.includes(name)) return false;
 
