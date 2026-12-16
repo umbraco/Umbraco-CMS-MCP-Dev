@@ -27,11 +27,12 @@ describe("create-partial-view", () => {
     // Arrange
     const params = {
       name: TEST_PARTIAL_VIEW_NAME,
-      content: TEST_CONTENT
+      content: TEST_CONTENT,
+      path: undefined
     };
 
     // Act
-    const result = await CreatePartialViewTool.handler(params as any, createMockRequestHandlerExtra());
+    const result = await CreatePartialViewTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert
     const data = validateToolResponse(CreatePartialViewTool, result);
@@ -50,14 +51,16 @@ describe("create-partial-view", () => {
     // Arrange - First create the partial view
     await CreatePartialViewTool.handler({
       name: EXISTING_PARTIAL_VIEW_NAME,
-      content: EXISTING_CONTENT
-    } as any, createMockRequestHandlerExtra());
+      content: EXISTING_CONTENT,
+      path: undefined
+    }, createMockRequestHandlerExtra());
 
     // Act - Try to create it again with same name
     const result = await CreatePartialViewTool.handler({
       name: EXISTING_PARTIAL_VIEW_NAME,
-      content: TEST_CONTENT
-    } as any, createMockRequestHandlerExtra());
+      content: TEST_CONTENT,
+      path: undefined
+    }, createMockRequestHandlerExtra());
 
     // Assert
     expect(result).toMatchSnapshot();
@@ -77,7 +80,7 @@ describe("create-partial-view", () => {
     };
 
     // Act
-    const result = await CreatePartialViewTool.handler(params as any, createMockRequestHandlerExtra());
+    const result = await CreatePartialViewTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert
     const data = validateToolResponse(CreatePartialViewTool, result);

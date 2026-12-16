@@ -10,7 +10,7 @@ describe("get-media-type-configuration", () => {
 
   it("should get the global media type configuration", async () => {
     const result = await GetMediaTypeConfigurationTool.handler(
-      {} as any,
+      {},
       createMockRequestHandlerExtra()
     );
 

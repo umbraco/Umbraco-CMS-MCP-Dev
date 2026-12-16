@@ -220,7 +220,8 @@ describe("StaticFileHelper", () => {
     });
 
     it("should return false for non-array input", () => {
-      const result = StaticFileHelper.verifyFileSystemStructure("not an array" as any);
+      // @ts-expect-error -- deliberately invalid input (not an array) to test the guard
+      const result = StaticFileHelper.verifyFileSystemStructure("not an array");
       expect(result).toBe(false);
     });
   });

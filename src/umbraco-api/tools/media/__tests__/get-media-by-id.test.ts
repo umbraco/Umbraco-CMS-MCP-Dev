@@ -38,7 +38,7 @@ describe("get-media-by-id", () => {
 
     // Get by ID
     const result = await GetMediaByIdTool.handler(
-      { id } as any,
+      { id },
       createMockRequestHandlerExtra()
     );
 
@@ -47,7 +47,7 @@ describe("get-media-by-id", () => {
 
   it("should return error for non-existent ID", async () => {
     const result = await GetMediaByIdTool.handler(
-      { id: BLANK_UUID } as any,
+      { id: BLANK_UUID },
       createMockRequestHandlerExtra()
     );
 

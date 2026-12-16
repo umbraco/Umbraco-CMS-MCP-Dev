@@ -30,7 +30,7 @@ describe("get-document-type", () => {
     const result = await GetDocumentTypeTool.handler(
       {
         id: builder.getId(),
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Assert - Verify structured content is valid
@@ -45,7 +45,7 @@ describe("get-document-type", () => {
     const result = await GetDocumentTypeTool.handler(
       {
         id: BLANK_UUID,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Assert - Verify error response

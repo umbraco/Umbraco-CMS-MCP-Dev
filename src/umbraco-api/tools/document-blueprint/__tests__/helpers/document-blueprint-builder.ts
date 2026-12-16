@@ -2,7 +2,7 @@ import { UmbracoManagementClient } from "@umb-management-client";
 import { DocumentBlueprintTreeItemResponseModel } from "@/umbraco-api/schemas/documentBlueprintTreeItemResponseModel.js";
 import { postDocumentBlueprintBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { DocumentBlueprintTestHelper } from "./document-blueprint-test-helper.js";
-import { CreateDocumentBlueprintRequestModel } from "@/umbraco-api/schemas/index.js";
+import { CreateDocumentBlueprintRequestModel, DocumentBlueprintResponseModel } from "@/umbraco-api/schemas/index.js";
 import { ROOT_DOCUMENT_TYPE_ID } from "../../../../../constants/constants.js";
 
 export class DocumentBlueprintBuilder {
@@ -47,7 +47,7 @@ export class DocumentBlueprintBuilder {
 
   withValue(
     alias: string,
-    value: any,
+    value: unknown,
     culture: string | null = null,
     segment: string | null = null
   ): DocumentBlueprintBuilder {
@@ -73,7 +73,7 @@ export class DocumentBlueprintBuilder {
     return this;
   }
 
-  build(): any {
+  build(): CreateDocumentBlueprintRequestModel {
     return this.model;
   }
 
@@ -147,7 +147,7 @@ export class DocumentBlueprintBuilder {
     }
   }
 
-  async getScaffold(): Promise<any> {
+  async getScaffold(): Promise<DocumentBlueprintResponseModel> {
     if (!this.createdItem) {
       throw new Error("No document blueprint has been created yet");
     }

@@ -36,16 +36,16 @@ describe("get-data-type-schema (integration)", () => {
 
     setUmbracoVersion("17.3.0");
 
-    const result: any = await GetDataTypeSchemaTool.handler(
+    const result = await GetDataTypeSchemaTool.handler(
       { id: builder.getId() },
       createMockRequestHandlerExtra()
     );
 
     const parsed = dataTypeSchemaOutputSchema.safeParse(result.structuredContent);
     expect(parsed.success).toBe(true);
-    expect(result.structuredContent.valueTypeName).toBe("STRING");
-    expect((result.structuredContent.jsonSchema as any).editorAlias).toBe("Umbraco.TextBox");
-    expect((result.structuredContent.jsonSchema as any).example).toBe("some string");
+    expect(result.structuredContent!.valueTypeName).toBe("STRING");
+    expect((result.structuredContent!.jsonSchema as { editorAlias?: unknown; example?: unknown }).editorAlias).toBe("Umbraco.TextBox");
+    expect((result.structuredContent!.jsonSchema as { editorAlias?: unknown; example?: unknown }).example).toBe("some string");
   });
 
   it("live path (real server version): output parses against the shared zod", async () => {
@@ -56,13 +56,13 @@ describe("get-data-type-schema (integration)", () => {
 
     setUmbracoVersion(realVersion);
 
-    const result: any = await GetDataTypeSchemaTool.handler(
+    const result = await GetDataTypeSchemaTool.handler(
       { id: builder.getId() },
       createMockRequestHandlerExtra()
     );
 
     expect(dataTypeSchemaOutputSchema.safeParse(result.structuredContent).success).toBe(true);
-    expect(result.structuredContent.jsonSchema).toBeDefined();
-    expect(result.structuredContent.jsonSchema).not.toBeNull();
+    expect(result.structuredContent!.jsonSchema).toBeDefined();
+    expect(result.structuredContent!.jsonSchema).not.toBeNull();
   });
 });

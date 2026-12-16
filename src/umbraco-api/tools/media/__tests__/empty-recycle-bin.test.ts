@@ -36,7 +36,7 @@ describe("empty-media-recycle-bin", () => {
 
     // Empty the recycle bin
     const result = await EmptyRecycleBinTool.handler(
-      {} as any,
+      {},
       createMockRequestHandlerExtra()
     );
 

@@ -51,8 +51,9 @@ describe("media-type-tree", () => {
 
       const result = await GetMediaTypeChildrenTool.handler(
         {
+          foldersOnly: undefined,
           parentId: folderBuilder.getId(),
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
 
@@ -64,8 +65,9 @@ describe("media-type-tree", () => {
     it("should handle non-existent parent", async () => {
       const result = await GetMediaTypeChildrenTool.handler(
         {
+          foldersOnly: undefined,
           parentId: BLANK_UUID,
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
 
@@ -88,7 +90,7 @@ describe("media-type-tree", () => {
       const result = await GetMediaTypeAncestorsTool.handler(
         {
           descendantId: childBuilder.getId(),
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
 
@@ -101,7 +103,7 @@ describe("media-type-tree", () => {
       const result = await GetMediaTypeAncestorsTool.handler(
         {
           descendantId: BLANK_UUID,
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
 

@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import mime from "mime-types";
+import type { UmbracoManagementClient } from "@umb-management-client";
 import { validateFilePath } from "./validate-file-path.js";
 import {
   CAPTURE_RAW_HTTP_RESPONSE,
@@ -13,7 +14,20 @@ import {
   MEDIA_TYPE_VIDEO,
   detectFileExtensionFromBuffer,
   resolveMediaTypeId,
+  type HttpResponse,
 } from "@umbraco-cms/mcp-server-sdk";
+
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
+
+/** The client calls media uploads need (narrowed so callers can pass a partial mock). */
+export type MediaTypeSearchClient = Pick<ManagementClient, "getItemMediaTypeSearch">;
+export type MediaUploadClient = Pick<ManagementClient, "getItemMediaTypeSearch" | "postTemporaryFile" | "postMedia">;
+
+/** Shape of an HTTP error thrown by the client (fields read only when present). */
+type HttpClientError = {
+  message?: string;
+  response?: { status?: number; data?: unknown };
+};
 
 /** Hard ceiling on decoded base64 uploads. Larger files must use sourceType
  *  "url" (public direct-download URL) or "file" (host-attached chat file). */
@@ -148,7 +162,7 @@ export function formatMediaCreatedMessage(result: MediaUploadResult): string {
  * when the site doesn't have them. Custom media types are found by name.
  * Throws with a helpful message if no media type can be found.
  */
-export async function fetchMediaTypeId(client: any, mediaTypeName: string): Promise<ResolvedMediaType> {
+export async function fetchMediaTypeId(client: MediaTypeSearchClient, mediaTypeName: string): Promise<ResolvedMediaType> {
   const builtIn = BUILT_IN_MEDIA_TYPES[mediaTypeName.toLowerCase()];
 
   if (builtIn) {
@@ -175,11 +189,11 @@ export async function fetchMediaTypeId(client: any, mediaTypeName: string): Prom
   const response = await client.getItemMediaTypeSearch({ query: mediaTypeName });
 
   const mediaType = response.items.find(
-    (mt: any) => mt.name.toLowerCase() === mediaTypeName.toLowerCase()
+    (mt) => mt.name.toLowerCase() === mediaTypeName.toLowerCase()
   );
 
   if (!mediaType) {
-    const availableTypes = response.items.map((mt: any) => mt.name).join(', ');
+    const availableTypes = response.items.map((mt) => mt.name).join(', ');
     throw new Error(
       `Media type '${mediaTypeName}' not found. Available types: ${availableTypes || 'None found'}`
     );
@@ -311,7 +325,7 @@ export async function createFilePayload(
 
         return { data: buffer, filename };
       } catch (error) {
-        if ((error as any).name === 'AbortError') {
+        if ((error as { name?: string }).name === 'AbortError') {
           throw new Error(`Request timeout after 30s fetching URL: ${fileUrl}`);
         }
         throw new Error(`Failed to fetch URL: ${fileUrl} - ${(error as Error).message}`);
@@ -353,7 +367,7 @@ export async function createFilePayload(
  * Returns the media item name and ID, plus the media type actually used.
  */
 export async function uploadMediaFile(
-  client: any,
+  client: MediaUploadClient,
   params: {
     sourceType: "filePath" | "url" | "base64";
     name: string;
@@ -394,7 +408,7 @@ export async function uploadMediaFile(
       FileName: filename,
     });
   } catch (error) {
-    const err = error as any;
+    const err = error as HttpClientError;
     const errorData = err.response?.data
       ? (typeof err.response.data === 'string' ? err.response.data : JSON.stringify(err.response.data))
       : err.message;
@@ -405,9 +419,11 @@ export async function uploadMediaFile(
   const valueStructure = buildValueStructure(mediaType.name, params.temporaryFileId);
 
   // Step 6: Create media item
-  let response: any;
+  let response: HttpResponse<void>;
   try {
-    response = await client.postMedia({
+    // CAPTURE_RAW_HTTP_RESPONSE makes the client return the full HttpResponse, which the
+    // generated `Promise<void>` return type doesn't reflect (same pattern as the create-* tools).
+    response = (await client.postMedia({
       mediaType: { id: mediaType.id },
       variants: [
         {
@@ -416,11 +432,11 @@ export async function uploadMediaFile(
           name: params.name, // Use original name provided by user
         },
       ],
-      values: [valueStructure] as any,
+      values: [valueStructure],
       parent: params.parentId ? { id: params.parentId } : null,
-    }, CAPTURE_RAW_HTTP_RESPONSE);
+    }, CAPTURE_RAW_HTTP_RESPONSE)) as unknown as HttpResponse<void>;
   } catch (error) {
-    const err = error as any;
+    const err = error as HttpClientError;
     throw new Error(`Failed to create media item: ${err.response?.status || 'Unknown error'} - ${JSON.stringify(err.response?.data) || err.message}`);
   }
 

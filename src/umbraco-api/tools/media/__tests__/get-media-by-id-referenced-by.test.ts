@@ -70,7 +70,7 @@ describe("get-media-by-id-referenced-by", () => {
     const result = await GetMediaByIdReferencedByTool.handler(
       {
         id: referencedMedia.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -87,7 +87,7 @@ describe("get-media-by-id-referenced-by", () => {
     const result = await GetMediaByIdReferencedByTool.handler(
       {
         id: BLANK_UUID,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -105,7 +105,7 @@ describe("get-media-by-id-referenced-by", () => {
     const result = await GetMediaByIdReferencedByTool.handler(
       {
         id: unreferencedMedia.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

@@ -37,8 +37,9 @@ describe("get-media-urls", () => {
 
     const result = await GetMediaUrlsTool.handler(
       {
+        dataTypeId: undefined,
         id: [mediaBuilder.getId()],
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -49,8 +50,9 @@ describe("get-media-urls", () => {
   it("should handle non-existent media", async () => {
     const result = await GetMediaUrlsTool.handler(
       {
+        dataTypeId: undefined,
         id: [BLANK_UUID],
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

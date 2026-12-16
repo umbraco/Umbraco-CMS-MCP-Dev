@@ -30,8 +30,10 @@ describe("document-blueprint-folder", () => {
     it("should create a folder", async () => {
       const result = await CreateDocumentBlueprintFolderTool.handler(
         {
+          id: undefined,
+          parent: undefined,
           name: TEST_FOLDER_NAME,
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
 
@@ -54,9 +56,10 @@ describe("document-blueprint-folder", () => {
 
       const result = await CreateDocumentBlueprintFolderTool.handler(
         {
+          id: undefined,
           name: TEST_FOLDER_NAME,
           parent: { id: parentBuilder.getId() },
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
 

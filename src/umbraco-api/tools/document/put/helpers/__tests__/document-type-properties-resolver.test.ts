@@ -2,6 +2,10 @@ import { jest } from "@jest/globals";
 import { getAllDocumentTypeProperties } from "../document-type-properties-resolver.js";
 import { UmbracoManagementClient } from "@umb-management-client";
 
+// Partial client mocks stub only the methods each test exercises, so they cannot satisfy the
+// full client type and are cast via `unknown`.
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
+
 const ROOT_ID = "11111111-1111-1111-1111-111111111111";
 const COMPOSITION_ID = "22222222-2222-2222-2222-222222222222";
 
@@ -51,7 +55,7 @@ describe("getAllDocumentTypeProperties", () => {
     });
     clientSpy = jest.spyOn(UmbracoManagementClient, "getClient").mockReturnValue({
       getDocumentTypeById,
-    } as any);
+    } as unknown as ManagementClient);
 
     const properties = await getAllDocumentTypeProperties(ROOT_ID);
 
@@ -80,7 +84,7 @@ describe("getAllDocumentTypeProperties", () => {
     });
     clientSpy = jest.spyOn(UmbracoManagementClient, "getClient").mockReturnValue({
       getDocumentTypeById,
-    } as any);
+    } as unknown as ManagementClient);
 
     const properties = await getAllDocumentTypeProperties(ROOT_ID);
 
@@ -109,7 +113,7 @@ describe("getAllDocumentTypeProperties", () => {
     });
     clientSpy = jest.spyOn(UmbracoManagementClient, "getClient").mockReturnValue({
       getDocumentTypeById,
-    } as any);
+    } as unknown as ManagementClient);
 
     const properties = await getAllDocumentTypeProperties(ROOT_ID);
 
@@ -130,7 +134,7 @@ describe("getAllDocumentTypeProperties", () => {
     );
     clientSpy = jest.spyOn(UmbracoManagementClient, "getClient").mockReturnValue({
       getDocumentTypeById,
-    } as any);
+    } as unknown as ManagementClient);
 
     const properties = await getAllDocumentTypeProperties(ROOT_ID);
 
@@ -148,7 +152,7 @@ describe("getAllDocumentTypeProperties", () => {
     });
     clientSpy = jest.spyOn(UmbracoManagementClient, "getClient").mockReturnValue({
       getDocumentTypeById,
-    } as any);
+    } as unknown as ManagementClient);
 
     await getAllDocumentTypeProperties(ROOT_ID);
 

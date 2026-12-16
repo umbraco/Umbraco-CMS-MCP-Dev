@@ -31,9 +31,10 @@ describe("create-document-blueprint-from-document", () => {
     // Act: Create blueprint from document
     const result = await CreateDocumentBlueprintFromDocumentTool.handler(
       {
+        id: undefined,
         name: TEST_BLUEPRINT_NAME,
         document: { id: sourceDocument.id }
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -51,9 +52,10 @@ describe("create-document-blueprint-from-document", () => {
     // Act: Try to create blueprint from non-existent document
     const result = await CreateDocumentBlueprintFromDocumentTool.handler(
       {
+        id: undefined,
         name: TEST_BLUEPRINT_NAME,
         document: { id: "00000000-0000-0000-0000-000000000000" }
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -73,18 +75,20 @@ describe("create-document-blueprint-from-document", () => {
     // First create a blueprint
     await CreateDocumentBlueprintFromDocumentTool.handler(
       {
+        id: undefined,
         name: TEST_BLUEPRINT_NAME,
         document: { id: sourceDocument.id }
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
     // Act: Try to create another blueprint with the same name
     const result = await CreateDocumentBlueprintFromDocumentTool.handler(
       {
+        id: undefined,
         name: TEST_BLUEPRINT_NAME,
         document: { id: sourceDocument.id }
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

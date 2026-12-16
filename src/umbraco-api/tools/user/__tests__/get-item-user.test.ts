@@ -32,8 +32,8 @@ describe("get-item-user", () => {
     await userBuilder.create();
 
     // Act
-    const params = getItemUserQueryParams.parse({});
-    const result = await GetItemUserTool.handler(params as any, createMockRequestHandlerExtra());
+    const params = { id: undefined, ...getItemUserQueryParams.parse({}) };
+    const result = await GetItemUserTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert
     const normalizedResult = createSnapshotResult(result);
@@ -64,10 +64,10 @@ describe("get-item-user", () => {
     const userId = userBuilder.getId();
 
     // Act
-    const params = getItemUserQueryParams.parse({
+    const params = { id: undefined, ...getItemUserQueryParams.parse({
       id: [userId]
-    });
-    const result = await GetItemUserTool.handler(params as any, createMockRequestHandlerExtra());
+    }) };
+    const result = await GetItemUserTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert
     const data = validateToolResponse(GetItemUserTool, result);
@@ -75,17 +75,17 @@ describe("get-item-user", () => {
     const items = data.items;
 
     // Should find the specific user
-    const foundUser = items.find((user: any) => user.id === userId);
+    const foundUser = items.find((user) => user.id === userId);
     expect(foundUser).toBeDefined();
     expect(foundUser?.name).toBe(TEST_USER_NAME);
   });
 
   it("should return empty array for non-existent user IDs", async () => {
     // Act
-    const params = getItemUserQueryParams.parse({
+    const params = { id: undefined, ...getItemUserQueryParams.parse({
       id: ["00000000-0000-0000-0000-000000000000"]
-    });
-    const result = await GetItemUserTool.handler(params as any, createMockRequestHandlerExtra());
+    }) };
+    const result = await GetItemUserTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert
     const data = validateToolResponse(GetItemUserTool, result);

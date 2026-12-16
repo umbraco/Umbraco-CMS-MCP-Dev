@@ -7,6 +7,7 @@ import {
   reorderKeys
 } from "../block-move.js";
 import type { BlockLayoutItem } from "../block-builder.js";
+import type { BlockPropertyContext } from "../document-block-context.js";
 
 const KEY_A = "aaaaaaaa-0000-0000-0000-000000000001";
 const KEY_B = "bbbbbbbb-0000-0000-0000-000000000002";
@@ -229,7 +230,7 @@ describe("block-move helpers", () => {
       const propertyValue = { markup: `${rteBlock(KEY_A)}${rteBlock(KEY_B)}` };
       const layoutItems = [{ contentKey: KEY_A }, { contentKey: KEY_B }];
       const result = moveBlock(
-        { kind: "RichText", propertyValue, container: { layoutItems } as any },
+        { kind: "RichText", propertyValue, container: { layoutItems } as BlockPropertyContext["container"] },
         KEY_A,
         { position: "last" },
         PROPERTY

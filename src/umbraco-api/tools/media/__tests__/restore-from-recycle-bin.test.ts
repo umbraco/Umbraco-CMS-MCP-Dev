@@ -34,7 +34,7 @@ describe("restore-media-from-recycle-bin", () => {
     await builder.moveToRecycleBin();
 
     const result = await RestoreFromRecycleBinTool.handler(
-      { id: builder.getId() } as any,
+      { id: builder.getId() },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBeFalsy();
@@ -46,7 +46,7 @@ describe("restore-media-from-recycle-bin", () => {
 
   it("should handle non-existent media", async () => {
     const result = await RestoreFromRecycleBinTool.handler(
-      { id: BLANK_UUID } as any,
+      { id: BLANK_UUID },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBe(true);

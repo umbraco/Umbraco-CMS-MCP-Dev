@@ -26,7 +26,8 @@ describe("member-type-tree", () => {
 
       const result = await GetMemberTypeRootTool.handler(
         {
-        } as any,
+          foldersOnly: undefined,
+        },
         createMockRequestHandlerExtra()
       );
 

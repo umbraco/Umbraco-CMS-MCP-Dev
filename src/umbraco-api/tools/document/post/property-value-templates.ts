@@ -1,6 +1,6 @@
 export interface PropertyValueTemplate {
   editorAlias: string;
-  value: any;
+  value: unknown;
   _notes?: string;
 }
 

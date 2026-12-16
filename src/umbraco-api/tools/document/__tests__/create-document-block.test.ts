@@ -6,7 +6,8 @@ import {
   DOCUMENT_BLOCK_PROPERTY_ALIASES as ALIASES,
   DEFAULT_CULTURE,
   SECOND_CULTURE,
-  type DocumentBlockInfrastructure
+  type DocumentBlockInfrastructure,
+  type ToolCallArgs
 } from "./helpers/document-block-test-helper.js";
 import { z } from "zod";
 import { getUmbracoVersion, setUmbracoVersion } from "../../../runtime-context.js";
@@ -18,6 +19,8 @@ import {
   validateStructuredContent,
   validateErrorResult,
 } from "@umbraco-cms/mcp-server-sdk/testing";
+
+type CreateDocumentBlockArgs = Parameters<typeof CreateDocumentBlockTool.handler>[0];
 
 const TEST_DOCUMENT_NAME = "_Test Create Document Block";
 const TEST_VARIANT_DOCUMENT_NAME = "_Test Create Document Block Variant";
@@ -45,9 +48,9 @@ describe("create-document-block", () => {
     await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME, TEST_VARIANT_DOCUMENT_NAME]);
   });
 
-  const call = (args: Record<string, unknown>) =>
+  const call = (args: ToolCallArgs<CreateDocumentBlockArgs>) =>
     CreateDocumentBlockTool.handler(
-      { culture: null, segment: null, ...args } as any,
+      { culture: null, segment: null, ...args } as CreateDocumentBlockArgs,
       createMockRequestHandlerExtra()
     );
 
@@ -87,7 +90,7 @@ describe("create-document-block", () => {
       expect(value.layout["Umbraco.BlockList"][0]).toMatchObject({ contentKey });
       expect(value.contentData).toHaveLength(1);
       expect(value.contentData[0].key).toBe(contentKey);
-      expect(value.contentData[0].values.find((v: any) => v.alias === "title")?.value).toBe(NEW_TITLE);
+      expect(value.contentData[0].values.find((v) => v.alias === "title")?.value).toBe(NEW_TITLE);
       expect(value.expose).toEqual([{ contentKey, culture: null, segment: null }]);
     });
 
@@ -135,11 +138,11 @@ describe("create-document-block", () => {
       const contentKey = validateStructuredContent(result, createDocumentBlockOutputSchema).results[0].contentKey;
       const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
       const layout = value.layout["Umbraco.BlockList"];
-      expect(layout.map((l: any) => l.contentKey)).toEqual([contentKey, EXISTING_KEY]);
+      expect(layout.map((l) => l.contentKey)).toEqual([contentKey, EXISTING_KEY]);
       expect(value.settingsData).toHaveLength(1);
       expect(value.settingsData[0].key).toBe(layout[0].settingsKey);
       expect(value.settingsData[0].contentTypeKey).toBe(infra.settingsTypeId);
-      expect(value.expose.map((e: any) => e.contentKey)).toEqual(expect.arrayContaining([EXISTING_KEY, contentKey]));
+      expect(value.expose.map((e) => e.contentKey)).toEqual(expect.arrayContaining([EXISTING_KEY, contentKey]));
     });
 
     it("should write nothing when the sibling does not exist", async () => {
@@ -215,11 +218,11 @@ describe("create-document-block", () => {
       const root = value.layout["Umbraco.BlockGrid"];
       expect(root).toHaveLength(1);
       expect(root[0]).toMatchObject({ contentKey: parentKey, columnSpan: 12, rowSpan: 1 });
-      const area = root[0].areas.find((a: any) => a.key === DOCUMENT_BLOCK_AREA_KEY);
+      const area = root[0].areas.find((a) => a.key === DOCUMENT_BLOCK_AREA_KEY)!;
       expect(area.items).toHaveLength(1);
       expect(area.items[0]).toMatchObject({ contentKey: childKey, columnSpan: 6, rowSpan: 1 });
-      expect(value.contentData.map((b: any) => b.key)).toEqual([parentKey, childKey]);
-      expect(value.expose.map((e: any) => e.contentKey)).toEqual([parentKey, childKey]);
+      expect(value.contentData.map((b) => b.key)).toEqual([parentKey, childKey]);
+      expect(value.expose.map((e) => e.contentKey)).toEqual([parentKey, childKey]);
     });
 
     it("should reject an element type the area does not allow", async () => {
@@ -296,7 +299,7 @@ describe("create-document-block", () => {
       expect(result.isError).toBe(true);
       expect(JSON.stringify(validateErrorResult(result))).toContain("Area is full");
       const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid);
-      const area = value.layout["Umbraco.BlockGrid"][0].areas.find((a: any) => a.key === DOCUMENT_BLOCK_AREA_KEY);
+      const area = value.layout["Umbraco.BlockGrid"][0].areas.find((a) => a.key === DOCUMENT_BLOCK_AREA_KEY)!;
       expect(area.items).toHaveLength(maxAllowed);
       expect(value.contentData).toHaveLength(1 + maxAllowed);
       expect(value.expose).toHaveLength(1 + maxAllowed);
@@ -393,7 +396,7 @@ describe("create-document-block", () => {
         { contentKey, culture: SECOND_CULTURE, segment: null }
       ]));
       expect(value.expose).toHaveLength(2);
-      const titles = value.contentData[0].values.filter((v: any) => v.alias === "title");
+      const titles = value.contentData[0].values.filter((v) => v.alias === "title");
       expect(titles).toEqual(expect.arrayContaining([
         expect.objectContaining({ culture: DEFAULT_CULTURE, value: EN_TITLE }),
         expect.objectContaining({ culture: SECOND_CULTURE, value: DA_TITLE })
@@ -467,7 +470,7 @@ describe("create-document-block", () => {
       const output = validateStructuredContent(result, createDocumentBlockOutputSchema);
       expect(output.kind).toBe("RichText");
       const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.richText);
-      expect(value.blocks.contentData.map((b: any) => b.key)).toEqual([output.results[0].contentKey]);
+      expect(value.blocks.contentData.map((b) => b.key)).toEqual([output.results[0].contentKey]);
     });
   });
 
@@ -526,7 +529,7 @@ describe("create-document-block", () => {
       expect(result.isError).toBeFalsy();
       const contentKey = validateStructuredContent(result, createDocumentBlockOutputSchema).results[0].contentKey;
       const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
-      expect(value.contentData.map((b: any) => b.key)).toEqual([contentKey]);
+      expect(value.contentData.map((b) => b.key)).toEqual([contentKey]);
       expect(value.settingsData).toHaveLength(1);
     });
   });

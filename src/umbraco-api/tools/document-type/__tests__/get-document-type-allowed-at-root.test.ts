@@ -32,7 +32,7 @@ describe("get-document-type-allowed-at-root", () => {
     // Get document types allowed at root
     const result = await GetDocumentTypeAllowedAtRootTool.handler(
       {
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Parse and find our test document type

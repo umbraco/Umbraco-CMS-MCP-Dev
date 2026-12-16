@@ -56,7 +56,9 @@ describe("get-partial-view-siblings", () => {
     const result = await GetPartialViewSiblingsTool.handler(
       {
         path: targetBuilder.getPath(),
-      } as any,
+        before: undefined,
+        after: undefined,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -76,7 +78,9 @@ describe("get-partial-view-siblings", () => {
     const result = await GetPartialViewSiblingsTool.handler(
       {
         path: nonExistentPath,
-      } as any,
+        before: undefined,
+        after: undefined,
+      },
       createMockRequestHandlerExtra()
     );
 

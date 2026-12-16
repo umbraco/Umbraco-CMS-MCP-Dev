@@ -39,8 +39,8 @@ describe("LogViewerTestHelper", () => {
         TEST_SAVED_SEARCH_NAME
       );
       expect(search).toBeDefined();
-      expect(search.name).toBe(TEST_SAVED_SEARCH_NAME);
-      expect(search.query).toBe(TEST_SAVED_SEARCH_QUERY);
+      expect(search!.name).toBe(TEST_SAVED_SEARCH_NAME);
+      expect(search!.query).toBe(TEST_SAVED_SEARCH_QUERY);
     });
   });
 

@@ -33,7 +33,9 @@ describe("media-type-folder", () => {
       const result = await CreateMediaTypeFolderTool.handler(
         {
           name: TEST_FOLDER_NAME,
-        } as any,
+          id: undefined,
+          parent: undefined,
+        },
         createMockRequestHandlerExtra()
       );
 
@@ -56,7 +58,8 @@ describe("media-type-folder", () => {
         {
           name: TEST_FOLDER_NAME,
           parent: { id: parentBuilder.getId() },
-        } as any,
+          id: undefined,
+        },
         createMockRequestHandlerExtra()
       );
 

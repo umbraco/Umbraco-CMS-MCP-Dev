@@ -13,7 +13,7 @@ describe("allowed-media-type", () => {
     it("should filter by file extension", async () => {
       const result = await GetAllowedMediaTypeTool.handler({
         fileExtension: 'jpg'
-      } as any, createMockRequestHandlerExtra());
+      }, createMockRequestHandlerExtra());
 
       expect(createSnapshotResult(result)).toMatchSnapshot();
 

@@ -120,8 +120,9 @@ describe("get-references-data-type", () => {
     expect(secondPage.nextCursor).toBeFalsy();
 
     // The two pages together should cover both referencing document types, with no overlap
-    const firstAliases = (firstPage.items as any[]).map((i) => i.documentType.alias);
-    const secondAliases = (secondPage.items as any[]).map((i) => i.documentType.alias);
+    type ReferenceItem = { documentType: { alias: string } };
+    const firstAliases = (firstPage.items as ReferenceItem[]).map((i) => i.documentType.alias);
+    const secondAliases = (secondPage.items as ReferenceItem[]).map((i) => i.documentType.alias);
     expect(new Set([...firstAliases, ...secondAliases]).size).toBe(2);
   });
 

@@ -2,7 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { normalizeObjectSchema } from "@modelcontextprotocol/sdk/server/zod-compat.js";
+import {
+  normalizeObjectSchema,
+  type AnySchema,
+  type ZodRawShapeCompat,
+} from "@modelcontextprotocol/sdk/server/zod-compat.js";
 import { availableCollections } from "../collection-registry.js";
 import { sections } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/currentUserResponseModel.js";
@@ -48,15 +52,48 @@ interface KeyField {
   format: string;
 }
 
+/** Format-bearing entry in a Zod string schema's checks (shape varies across Zod versions). */
+interface LooseZodCheck {
+  format?: string;
+  def?: { format?: string };
+  _zod?: { def?: { format?: string } };
+}
+
+/**
+ * Loose view of a Zod schema definition — Zod 4 exposes it as `def`, Zod 3 as `_def`.
+ * Only the fields this walker reads are listed; which are present depends on `type`.
+ * Nested schemas are left as `unknown` because collectKeyFields re-validates them.
+ */
+interface LooseZodDef {
+  type?: string;
+  format?: string;
+  checks?: LooseZodCheck[];
+  shape?: Record<string, unknown>;
+  element?: unknown;
+  items?: unknown;
+  innerType?: unknown;
+  options?: unknown[];
+  left?: unknown;
+  right?: unknown;
+  keyType?: unknown;
+  valueType?: unknown;
+  in?: unknown;
+}
+
+function getDef(schema: object): LooseZodDef | undefined {
+  const internals = schema as { def?: LooseZodDef; _def?: LooseZodDef };
+  return internals.def ?? internals._def;
+}
+
 function getStringKeyFormat(schema: z.ZodType): string | undefined {
-  const def = (schema as any).def ?? (schema as any)._def;
+  const def = getDef(schema);
   if (!def || def.type !== "string") return undefined;
 
   if (def.format === "uuid" || def.format === "guid") {
     return def.format;
   }
 
-  const checks: any[] = def.checks ?? [];
+  const checks: LooseZodCheck[] = def.checks ?? [];
   for (const check of checks) {
     const checkFormat = check?.format ?? check?.def?.format ?? check?._zod?.def?.format;
     if (checkFormat === "uuid" || checkFormat === "guid") {
@@ -72,7 +109,7 @@ function collectKeyFields(schema: unknown, prefix: string, results: KeyField[], 
   visited.add(schema);
 
   const zodSchema = schema as z.ZodType;
-  const def = (zodSchema as any).def ?? (zodSchema as any)._def;
+  const def = getDef(zodSchema);
   if (!def) return;
 
   const keyFormat = getStringKeyFormat(zodSchema);
@@ -122,7 +159,7 @@ function collectKeyFields(schema: unknown, prefix: string, results: KeyField[], 
       break;
     }
     case "tuple": {
-      const items: unknown[] = def.items ?? [];
+      const items = (def.items ?? []) as unknown[];
       items.forEach((item, i) => {
         collectKeyFields(item, `${prefix}[${i}]`, results, visited);
       });
@@ -207,14 +244,14 @@ describe("all tool input and output schemas accept non-RFC 4122 Umbraco GUIDs", 
     let checkedFields = 0;
 
     for (const tool of allTools) {
-      const schemas: Array<["input" | "output", unknown]> = [
+      const schemas: Array<["input" | "output", AnySchema | ZodRawShapeCompat | undefined]> = [
         ["input", tool.inputSchema],
         ["output", tool.outputSchema],
       ];
 
       for (const [side, rawSchema] of schemas) {
         if (!rawSchema) continue;
-        const normalized = normalizeObjectSchema(rawSchema as any) ?? rawSchema;
+        const normalized = normalizeObjectSchema(rawSchema) ?? rawSchema;
         const fields: KeyField[] = [];
         collectKeyFields(normalized, "", fields);
 

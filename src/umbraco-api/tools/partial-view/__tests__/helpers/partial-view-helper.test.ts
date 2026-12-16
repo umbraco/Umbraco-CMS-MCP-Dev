@@ -66,7 +66,7 @@ describe("PartialViewHelper", () => {
 
     // Assert
     expect(found).toBeDefined();
-    expect(found.name).toBe(TEST_PARTIAL_VIEW_NAME + ".cshtml");
+    expect(found!.name).toBe(TEST_PARTIAL_VIEW_NAME + ".cshtml");
   });
 
   it("should find partial views with snapshot normalization", async () => {

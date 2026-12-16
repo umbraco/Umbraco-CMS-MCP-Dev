@@ -30,9 +30,7 @@ export default tseslint.config(
       globals: { ...globals.node },
     },
     rules: {
-      // The codebase predates linting and uses `any` widely; surface it
-      // without failing the build. Tighten to "error" as usage is cleaned up.
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
       // `ToolDefinition<{}, ...>` is the established type for tools with no input.
       "@typescript-eslint/no-empty-object-type": ["error", { allowObjectTypes: "always" }],
       "no-empty": ["error", { allowEmptyCatch: true }],

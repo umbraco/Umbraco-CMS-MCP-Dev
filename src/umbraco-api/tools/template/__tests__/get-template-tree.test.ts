@@ -152,7 +152,7 @@ describe("template-tree", () => {
       // Parse the response and verify our test template exists
       const data = validateToolResponse(GetTemplateSearchTool, result);
       const foundTemplate = Array.isArray(data.items)
-        ? data.items.find((item: any) => item?.name === TEST_ROOT_NAME)
+        ? data.items.find((item) => item?.name === TEST_ROOT_NAME)
         : undefined;
 
       expect(foundTemplate).toBeDefined();

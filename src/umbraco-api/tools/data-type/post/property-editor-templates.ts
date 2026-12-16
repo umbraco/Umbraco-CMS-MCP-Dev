@@ -1,7 +1,7 @@
 export interface PropertyEditorTemplate {
   editorAlias?: string;
   editorUiAlias?: string;
-  values?: Array<{ alias: string; value?: any }>;
+  values?: Array<{ alias: string; value?: unknown }>;
   _notes?: string;
 }
 
@@ -686,4 +686,4 @@ export const propertyEditorTemplates: Record<string, PropertyEditorTemplate> =
       }
     ]
   }
-} as any;
+};

@@ -16,7 +16,9 @@ describe("execute-template-query", () => {
       sort: undefined,
     };
 
-    const result = await ExecuteTemplateQueryTool.handler(queryBody as any, createMockRequestHandlerExtra());
+    // @ts-expect-error -- the test omits the schema-required take; kept as-is so the request is unchanged
+
+    const result = await ExecuteTemplateQueryTool.handler(queryBody, createMockRequestHandlerExtra());
 
     const data = validateToolResponse(ExecuteTemplateQueryTool, result);
     expect(data).toBeDefined();
@@ -32,7 +34,9 @@ describe("execute-template-query", () => {
       sort: undefined,
     };
 
-    const result = await ExecuteTemplateQueryTool.handler(queryBody as any, createMockRequestHandlerExtra());
+    // @ts-expect-error -- the test omits the schema-required take; kept as-is so the request is unchanged
+
+    const result = await ExecuteTemplateQueryTool.handler(queryBody, createMockRequestHandlerExtra());
 
     const data = validateToolResponse(ExecuteTemplateQueryTool, result);
     expect(data).toBeDefined();
@@ -57,7 +61,9 @@ describe("execute-template-query", () => {
       },
     };
 
-    const result = await ExecuteTemplateQueryTool.handler(queryBody as any, createMockRequestHandlerExtra());
+    // @ts-expect-error -- the test omits the schema-required take; kept as-is so the request is unchanged
+
+    const result = await ExecuteTemplateQueryTool.handler(queryBody, createMockRequestHandlerExtra());
 
     const data = validateToolResponse(ExecuteTemplateQueryTool, result);
     expect(data).toBeDefined();
@@ -73,7 +79,9 @@ describe("execute-template-query", () => {
       sort: undefined,
     };
 
-    const result = await ExecuteTemplateQueryTool.handler(queryBody as any, createMockRequestHandlerExtra());
+    // @ts-expect-error -- the test omits the schema-required take; kept as-is so the request is unchanged
+
+    const result = await ExecuteTemplateQueryTool.handler(queryBody, createMockRequestHandlerExtra());
 
     const data = validateToolResponse(ExecuteTemplateQueryTool, result);
     expect(data).toBeDefined();

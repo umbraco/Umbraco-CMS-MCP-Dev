@@ -28,6 +28,10 @@ jest.unstable_mockModule("fs", () => {
 // Import the functions (after mocking)
 const { createFilePayload, fetchMediaTypeId } = await import("../../post/helpers/media-upload-helpers.js");
 
+type MediaTypeSearchClient = Parameters<typeof fetchMediaTypeId>[0];
+type MediaTypeSearch = MediaTypeSearchClient["getItemMediaTypeSearch"];
+type MediaTypeSearchResult = Awaited<ReturnType<MediaTypeSearch>>;
+
 describe("media-upload-helpers", () => {
   beforeEach(() => {
     writeFileSyncCalls = 0;
@@ -202,13 +206,13 @@ describe("media-upload-helpers", () => {
     describe("custom media types", () => {
       it("should query API for custom media type", async () => {
         const customId = "custom-guid-12345";
-        const mockFn: any = jest.fn();
+        const mockFn = jest.fn<MediaTypeSearch>();
         mockFn.mockResolvedValue({
           items: [
             { name: "Custom Type", id: customId }
           ]
-        });
-        const mockClient: any = {
+        } as MediaTypeSearchResult);
+        const mockClient: MediaTypeSearchClient = {
           getItemMediaTypeSearch: mockFn
         };
 
@@ -219,11 +223,11 @@ describe("media-upload-helpers", () => {
       });
 
       it("should throw error for non-existent custom type", async () => {
-        const mockFn: any = jest.fn();
+        const mockFn = jest.fn<MediaTypeSearch>();
         mockFn.mockResolvedValue({
-          items: []
-        });
-        const mockClient: any = {
+          items: [] as MediaTypeSearchResult["items"]
+        } as MediaTypeSearchResult);
+        const mockClient: MediaTypeSearchClient = {
           getItemMediaTypeSearch: mockFn
         };
 
@@ -236,14 +240,14 @@ describe("media-upload-helpers", () => {
 
       it("should handle custom type with case-insensitive search", async () => {
         const customId = "custom-guid-67890";
-        const mockFn: any = jest.fn();
+        const mockFn = jest.fn<MediaTypeSearch>();
         mockFn.mockResolvedValue({
           items: [
             { name: "My Custom Type", id: customId },
             { name: "Other Type", id: "other-id" }
           ]
-        });
-        const mockClient: any = {
+        } as MediaTypeSearchResult);
+        const mockClient: MediaTypeSearchClient = {
           getItemMediaTypeSearch: mockFn
         };
 

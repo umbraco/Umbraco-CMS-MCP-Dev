@@ -11,6 +11,8 @@ import {
   type CursorPaginatedResult,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
+
 const TEST_WEBHOOK_NAME = "_Test Webhook Logs";
 
 describe("get-webhook-logs", () => {
@@ -104,7 +106,9 @@ describe("get-webhook-logs", () => {
     }));
     const clientSpy = jest
       .spyOn(UmbracoManagementClient, "getClient")
-      .mockReturnValue({ getWebhookByIdLogs: getWebhookByIdLogsSpy } as any);
+      // Partial test double: the spy returns a raw HTTP-style response, which doesn't
+      // overlap the typed client method signature, so a double cast is unavoidable.
+      .mockReturnValue({ getWebhookByIdLogs: getWebhookByIdLogsSpy } as unknown as ManagementClient);
 
     try {
       const id = "33333333-3333-3333-3333-333333333333";

@@ -54,7 +54,10 @@ describe("get-document-type-siblings", () => {
     const result = await GetDocumentTypeSiblingsTool.handler(
       {
         target: targetBuilder.getId(),
-      } as any, createMockRequestHandlerExtra()
+        before: undefined,
+        after: undefined,
+        foldersOnly: undefined,
+      }, createMockRequestHandlerExtra()
     );
 
     // Assert: Verify response
@@ -70,7 +73,10 @@ describe("get-document-type-siblings", () => {
     const result = await GetDocumentTypeSiblingsTool.handler(
       {
         target: nonExistentId,
-      } as any, createMockRequestHandlerExtra()
+        before: undefined,
+        after: undefined,
+        foldersOnly: undefined,
+      }, createMockRequestHandlerExtra()
     );
 
     // Assert: Verify error response

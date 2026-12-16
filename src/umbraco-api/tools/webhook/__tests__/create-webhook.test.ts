@@ -46,7 +46,8 @@ describe("create-webhook", () => {
       // Missing required URL field
     };
 
-    const result = await CreateWebhookTool.handler(invalidModel as any, createMockRequestHandlerExtra());
+    // @ts-expect-error -- deliberately invalid input (missing required url) to test the error path
+    const result = await CreateWebhookTool.handler(invalidModel, createMockRequestHandlerExtra());
 
     expect(result.isError).toBe(true);
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
