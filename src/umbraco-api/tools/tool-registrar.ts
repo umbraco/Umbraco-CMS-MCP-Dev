@@ -2,10 +2,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type CollectionConfiguration,
-  type ToolDefinition,
   createToolAnnotations,
   getRegisteredOutputSchema,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "./collection-tools.js";
 
 /**
  * Handles tool filtering and registration with the MCP server.
@@ -46,7 +46,7 @@ export const ToolRegistrar = {
   registerTools: (
     server: McpServer,
     user: CurrentUserResponseModel,
-    tools: ToolDefinition<any, any>[],
+    tools: CollectionTools,
     config: CollectionConfiguration,
     readonlyMode: boolean,
     filteredTools: string[]

@@ -24,7 +24,7 @@ const PublishElementTool = {
   annotations: {},
   slices: ['publish'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoElementPermissions.Publish),
-  handler: (async (model: { id: string; data: any }) => {
+  handler: (async (model: z.infer<z.ZodObject<typeof inputSchema>>) => {
     // If no publish schedules are provided, set the default to publish to all cultures
     if (!model.data.publishSchedules) {
       model.data.publishSchedules = [{ culture: null }];

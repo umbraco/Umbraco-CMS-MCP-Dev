@@ -23,7 +23,7 @@ const SortMediaChildrenTool = {
   inputSchema: inputSchema,
   annotations: {},
   slices: ['sort'],
-  handler: (async (model: { id: string; data: any }) => {
+  handler: (async (model: z.infer<z.ZodObject<typeof inputSchema>>) => {
     return executeVoidApiCall((client) =>
       client.putMediaByIdSortChildren(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );

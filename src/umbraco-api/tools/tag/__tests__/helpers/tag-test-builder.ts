@@ -1,5 +1,9 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import { getTagResponse } from "@/umbraco-api/umbracoManagementAPI.zod.js";
+import type { GetTagParams } from "@/umbraco-api/schemas/index.js";
+import { z } from "zod";
+
+type TagItem = z.infer<typeof getTagResponse>["items"][number];
 
 export interface TagSearchModel {
   query?: string;
@@ -23,7 +27,7 @@ export class TagTestBuilder {
     return this.model as TagSearchModel;
   }
 
-  async findTag(tagText: string): Promise<any> {
+  async findTag(tagText: string): Promise<TagItem | undefined> {
     const client = UmbracoManagementClient.getClient();
     const response = await client.getTag({ query: tagText });
     const result = getTagResponse.parse(response);
@@ -32,11 +36,11 @@ export class TagTestBuilder {
     );
   }
 
-  async searchTags(): Promise<any[]> {
+  async searchTags(): Promise<TagItem[]> {
     const model = this.build();
     const client = UmbracoManagementClient.getClient();
 
-    const params: any = {};
+    const params: GetTagParams = {};
     if (model.query) params.query = model.query;
     if (model.tagGroup) params.tagGroup = model.tagGroup;
 

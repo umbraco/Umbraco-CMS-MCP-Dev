@@ -9,7 +9,8 @@ import {
   DOCUMENT_BLOCK_PROPERTY_ALIASES as ALIASES,
   DEFAULT_CULTURE,
   SECOND_CULTURE,
-  type DocumentBlockInfrastructure
+  type DocumentBlockInfrastructure,
+  type ToolCallArgs
 } from "./helpers/document-block-test-helper.js";
 import { BLANK_UUID } from "@umbraco-cms/mcp-server-sdk";
 import {
@@ -19,6 +20,8 @@ import {
   validateStructuredContent,
   validateErrorResult,
 } from "@umbraco-cms/mcp-server-sdk/testing";
+
+type DeleteDocumentBlockArgs = Parameters<typeof DeleteDocumentBlockTool.handler>[0];
 
 const TEST_DOCUMENT_NAME = "_Test Delete Document Block";
 const TEST_VARIANT_DOCUMENT_NAME = "_Test Delete Document Block Variant";
@@ -43,9 +46,9 @@ describe("delete-document-block", () => {
     await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME, TEST_VARIANT_DOCUMENT_NAME]);
   });
 
-  const call = (args: Record<string, unknown>) =>
+  const call = (args: ToolCallArgs<DeleteDocumentBlockArgs>) =>
     DeleteDocumentBlockTool.handler(
-      { culture: null, segment: null, ...args } as any,
+      { culture: null, segment: null, ...args } as DeleteDocumentBlockArgs,
       createMockRequestHandlerExtra()
     );
 
@@ -75,10 +78,10 @@ describe("delete-document-block", () => {
     expect(createSnapshotResult(result, documentId)).toMatchSnapshot();
     validateStructuredContent(result, deleteDocumentBlockOutputSchema);
     const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
-    expect(value.layout["Umbraco.BlockList"].map((l: any) => l.contentKey)).toEqual([KEY_B]);
-    expect(value.contentData.map((b: any) => b.key)).toEqual([KEY_B]);
+    expect(value.layout["Umbraco.BlockList"].map((l) => l.contentKey)).toEqual([KEY_B]);
+    expect(value.contentData.map((b) => b.key)).toEqual([KEY_B]);
     expect(value.settingsData).toEqual([]);
-    expect(value.expose.map((e: any) => e.contentKey)).toEqual([KEY_B]);
+    expect(value.expose.map((e) => e.contentKey)).toEqual([KEY_B]);
   });
 
   describe("BlockGrid", () => {
@@ -122,10 +125,10 @@ describe("delete-document-block", () => {
       validateStructuredContent(result, deleteDocumentBlockOutputSchema);
       const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid);
       const root = value.layout["Umbraco.BlockGrid"];
-      expect(root.map((l: any) => l.contentKey)).toEqual([KEY_A]);
-      expect(root[0].areas.find((a: any) => a.key === DOCUMENT_BLOCK_AREA_KEY).items).toEqual([]);
-      expect(value.contentData.map((b: any) => b.key)).toEqual([KEY_A]);
-      expect(value.expose.map((e: any) => e.contentKey)).toEqual([KEY_A]);
+      expect(root.map((l) => l.contentKey)).toEqual([KEY_A]);
+      expect(root[0].areas.find((a) => a.key === DOCUMENT_BLOCK_AREA_KEY)!.items).toEqual([]);
+      expect(value.contentData.map((b) => b.key)).toEqual([KEY_A]);
+      expect(value.expose.map((e) => e.contentKey)).toEqual([KEY_A]);
     });
   });
 
@@ -171,11 +174,16 @@ describe("delete-document-block", () => {
           culture: null,
           segment: null,
           contentTypeKey: variantElementTypeId,
+          libraryElementId: undefined,
+          settings: undefined,
+          placement: undefined,
+          grid: undefined,
+          expectedKind: undefined,
           properties: [
             { alias: "title", value: "English title", culture: DEFAULT_CULTURE },
             { alias: "title", value: "Dansk titel", culture: SECOND_CULTURE }
           ]
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
       return validateStructuredContent(created, createDocumentBlockOutputSchema).results[0].contentKey;
@@ -184,7 +192,7 @@ describe("delete-document-block", () => {
     // A second block keeps the property value from being emptied, so the remaining expose array is observable.
     const keptKey = await createTwoCultureBlock();
     const before = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.variantBlockList);
-    expect(before.expose.filter((e: any) => e.contentKey === contentKey).map((e: any) => e.culture).sort())
+    expect(before.expose.filter((e) => e.contentKey === contentKey).map((e) => e.culture).sort())
       .toEqual([DEFAULT_CULTURE, SECOND_CULTURE].sort());
 
     // Act
@@ -193,14 +201,14 @@ describe("delete-document-block", () => {
     // Assert - both cultures' expose entries for the deleted block are gone; the other block's remain
     validateStructuredContent(result, deleteDocumentBlockOutputSchema);
     const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.variantBlockList);
-    expect(value.expose.filter((e: any) => e.contentKey === contentKey)).toEqual([]);
+    expect(value.expose.filter((e) => e.contentKey === contentKey)).toEqual([]);
     expect(value.expose).toEqual(expect.arrayContaining([
       { contentKey: keptKey, culture: DEFAULT_CULTURE },
       { contentKey: keptKey, culture: SECOND_CULTURE }
     ]));
     expect(value.expose).toHaveLength(2);
-    expect(value.contentData.map((b: any) => b.key)).toEqual([keptKey]);
-    expect(value.layout["Umbraco.BlockList"].map((l: any) => l.contentKey)).toEqual([keptKey]);
+    expect(value.contentData.map((b) => b.key)).toEqual([keptKey]);
+    expect(value.layout["Umbraco.BlockList"].map((l) => l.contentKey)).toEqual([keptKey]);
   });
 
   it("should return an error when the block does not exist", async () => {
@@ -263,11 +271,11 @@ describe("delete-document-block", () => {
       // Assert
       expect(result.isError).toBeFalsy();
       const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
-      expect(value.layout["Umbraco.BlockList"].map((l: any) => l.key ?? l.contentKey)).toEqual([LAYOUT_KEY_2, expect.anything()]);
+      expect(value.layout["Umbraco.BlockList"].map((l) => l.key ?? l.contentKey)).toEqual([LAYOUT_KEY_2, expect.anything()]);
       expect(value.layout["Umbraco.BlockList"][1].contentKey).toBe(KEY_B);
       expect(value.settingsData).toEqual([]);
-      expect(value.contentData.map((b: any) => b.key)).toEqual([KEY_B]);
-      expect(value.expose.map((e: any) => e.contentKey)).toEqual([KEY_B]);
+      expect(value.contentData.map((b) => b.key)).toEqual([KEY_B]);
+      expect(value.expose.map((e) => e.contentKey)).toEqual([KEY_B]);
       // The Element itself is untouched
       expect(await ElementTestHelper.findElement(LIBRARY_ELEMENT_NAME)).toBeDefined();
     });

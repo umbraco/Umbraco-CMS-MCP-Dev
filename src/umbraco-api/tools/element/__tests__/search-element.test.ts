@@ -32,7 +32,7 @@ describe("search-element", () => {
       { trashed: undefined, culture: undefined, parentId: undefined, allowedElementTypes: undefined, query: "_Test SearchElement" },
       createMockRequestHandlerExtra()
     );
-    for (let attempt = 0; attempt < 20 && !result.isError && ((result.structuredContent as any)?.total ?? 0) === 0; attempt++) {
+    for (let attempt = 0; attempt < 20 && !result.isError && (result.structuredContent?.total ?? 0) === 0; attempt++) {
       await new Promise((resolve) => setTimeout(resolve, 500));
       result = await SearchElementTool.handler(
         { trashed: undefined, culture: undefined, parentId: undefined, allowedElementTypes: undefined, query: "_Test SearchElement" },

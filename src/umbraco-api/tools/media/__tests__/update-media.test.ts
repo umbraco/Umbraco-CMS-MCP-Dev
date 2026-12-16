@@ -40,7 +40,7 @@ describe("update-media", () => {
       .build();
 
     const result = await UpdateMediaTool.handler(
-      { id: builder.getId(), data: updateModel } as any,
+      { id: builder.getId(), data: updateModel },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBeFalsy();
@@ -59,7 +59,7 @@ describe("update-media", () => {
       .build();
 
     const result = await UpdateMediaTool.handler(
-      { id: BLANK_UUID, data: updateModel } as any,
+      { id: BLANK_UUID, data: updateModel },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBe(true);
@@ -81,7 +81,7 @@ describe("update-media", () => {
       .build();
 
     const result = await UpdateMediaTool.handler(
-      { id: builder.getId(), data: updateModel } as any,
+      { id: builder.getId(), data: updateModel },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBeFalsy();

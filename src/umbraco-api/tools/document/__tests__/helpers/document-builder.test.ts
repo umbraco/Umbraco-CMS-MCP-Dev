@@ -98,7 +98,7 @@ describe("DocumentBuilder", () => {
     );
     expect(found).toBeDefined();
     const isPublished = found?.variants.some(
-      (v: any) => v.state === "Published"
+      (v) => v.state === "Published"
     );
     expect(isPublished).toBe(true);
   });
@@ -142,7 +142,7 @@ describe("DocumentBuilder", () => {
     response.loginDocument.id = BLANK_UUID;
     response.errorDocument.id = BLANK_UUID;
     if (Array.isArray(response.groups)) {
-      response.groups.forEach((g: any) => {
+      response.groups.forEach((g) => {
         g.id = BLANK_UUID;
       });
     }

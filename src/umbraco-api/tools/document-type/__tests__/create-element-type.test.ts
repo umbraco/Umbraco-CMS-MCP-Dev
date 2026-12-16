@@ -16,6 +16,14 @@ import {
 const TEST_ELEMENT_NAME = "_Test ElementType Created";
 const EXISTING_ELEMENT_NAME = "_Existing ElementType";
 
+// Handler args are the schema's output type, where optional keys are required-but-undefined
+// and defaulted keys are required. The handler re-parses its input, so allowedInLibrary: false
+// is the same value the schema default would produce.
+const UNSET_OPTIONAL_ARGS = {
+  description: undefined,
+  allowedInLibrary: false,
+};
+
 describe("create-element-type", () => {
   setupTestEnvironment();
 
@@ -35,7 +43,7 @@ describe("create-element-type", () => {
     };
 
     // Create the element type
-    const result = await CreateElementTypeTool.handler(elementModel as any, createMockRequestHandlerExtra());
+    const result = await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());
 
     // Extract ID for normalization
     const responseData = validateToolResponse(CreateElementTypeTool, result);
@@ -63,10 +71,10 @@ describe("create-element-type", () => {
     };
 
     // First create the element type
-    const rsp = await CreateElementTypeTool.handler(elementModel as any, createMockRequestHandlerExtra());
+    const rsp = await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());
 
     // Try to create it again
-    const result = await CreateElementTypeTool.handler(elementModel as any, createMockRequestHandlerExtra());
+    const result = await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());
 
     // Verify the error response using snapshot
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
@@ -90,7 +98,7 @@ describe("create-element-type", () => {
       ],
     };
 
-    const result = await CreateElementTypeTool.handler(elementModel as any, createMockRequestHandlerExtra());
+    const result = await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());
 
     // Extract ID for normalization
     const responseData = validateToolResponse(CreateElementTypeTool, result);
@@ -134,7 +142,7 @@ describe("create-element-type", () => {
       ],
     };
 
-    const result = await CreateElementTypeTool.handler(elementModel as any, createMockRequestHandlerExtra());
+    const result = await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());
     const responseData = validateToolResponse(CreateElementTypeTool, result);
 
     const fullElementType = await DocumentTypeTestHelper.getFullDocumentType(responseData.id);
@@ -186,7 +194,7 @@ describe("create-element-type", () => {
       ],
     };
 
-    const result = await CreateElementTypeTool.handler(elementModel as any, createMockRequestHandlerExtra());
+    const result = await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());
     const responseData = validateToolResponse(CreateElementTypeTool, result);
 
     const fullElementType = await DocumentTypeTestHelper.getFullDocumentType(responseData.id);
@@ -215,13 +223,13 @@ describe("create-element-type", () => {
           name: "Bad Property",
           alias: "badProperty",
           dataTypeId: TextString_DATA_TYPE_ID,
-          // Missing both tab and group
-        } as any // Need to bypass TypeScript to test runtime validation
+          // Missing both tab and group - type-valid, rejected by the schema's runtime refine
+        }
       ]
     };
 
     // The zod schema validation should fail and return an error result
-    const result = await CreateElementTypeTool.handler(elementModel as any, createMockRequestHandlerExtra());
+    const result = await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());
     expect(result.isError).toBe(true);
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
   });
@@ -250,7 +258,7 @@ describe("create-element-type", () => {
       ]
     };
 
-    const result = await CreateElementTypeTool.handler(elementModel as any, createMockRequestHandlerExtra());
+    const result = await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());
 
     const responseData = validateToolResponse(CreateElementTypeTool, result);
     const fullElementType = await DocumentTypeTestHelper.getFullDocumentType(responseData.id);

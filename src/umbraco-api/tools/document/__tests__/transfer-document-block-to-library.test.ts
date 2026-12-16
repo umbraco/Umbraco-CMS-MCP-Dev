@@ -5,7 +5,8 @@ import {
   DocumentBlockTestHelper,
   createBlockSnapshotResult,
   DOCUMENT_BLOCK_PROPERTY_ALIASES as ALIASES,
-  type DocumentBlockInfrastructure
+  type DocumentBlockInfrastructure,
+  type ToolCallArgs
 } from "./helpers/document-block-test-helper.js";
 import { ElementTestHelper } from "../../element/__tests__/helpers/element-test-helper.js";
 import { UmbracoManagementClient } from "@umb-management-client";
@@ -16,6 +17,9 @@ import {
   validateStructuredContent,
   validateErrorResult,
 } from "@umbraco-cms/mcp-server-sdk/testing";
+
+type TransferDocumentBlockToLibraryArgs = Parameters<typeof TransferDocumentBlockToLibraryTool.handler>[0];
+type CreateDocumentBlockArgs = Parameters<typeof CreateDocumentBlockTool.handler>[0];
 
 const TEST_DOCUMENT_NAME = "_Test Transfer Block To Library";
 const TEST_ELEMENT_NAME = "_Test Transferred Library Element";
@@ -38,13 +42,13 @@ describe("transfer-document-block-to-library", () => {
     await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME]);
   });
 
-  const call = (args: Record<string, unknown>) =>
+  const call = (args: ToolCallArgs<TransferDocumentBlockToLibraryArgs>) =>
     TransferDocumentBlockToLibraryTool.handler(
-      { culture: null, segment: null, ...args } as any,
+      { culture: null, segment: null, ...args } as TransferDocumentBlockToLibraryArgs,
       createMockRequestHandlerExtra()
     );
 
-  const createDocumentWithBlock = async (propertyAlias: string, extra: Record<string, unknown> = {}) => {
+  const createDocumentWithBlock = async (propertyAlias: string, extra: Partial<CreateDocumentBlockArgs> = {}) => {
     const documentId = (await new DocumentBuilder()
       .withName(TEST_DOCUMENT_NAME)
       .withDocumentType(infra.docTypeId)
@@ -57,8 +61,13 @@ describe("transfer-document-block-to-library", () => {
         propertyAlias,
         contentTypeKey: infra.elementTypeId,
         properties: [{ alias: "title", value: BLOCK_TITLE }],
+        libraryElementId: undefined,
+        settings: undefined,
+        placement: undefined,
+        grid: undefined,
+        expectedKind: undefined,
         ...extra
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
     const contentKey = validateStructuredContent(created, createDocumentBlockOutputSchema).results[0].contentKey;
@@ -85,7 +94,7 @@ describe("transfer-document-block-to-library", () => {
     ]);
     expect(value.contentData).toEqual([]);
     expect(value.expose).toEqual([]);
-    expect(value.settingsData.map((s: any) => s.key)).toEqual([settingsKey]);
+    expect(value.settingsData.map((s) => s.key)).toEqual([settingsKey]);
 
     const element = await UmbracoManagementClient.getClient().getElementById(elementId);
     expect(element.documentType.id).toBe(infra.elementTypeId);

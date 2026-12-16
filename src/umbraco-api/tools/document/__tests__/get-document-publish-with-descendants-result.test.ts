@@ -9,6 +9,10 @@ import {
   validateToolResponse,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
+// Partial client mocks stub only the methods each test exercises, so they cannot satisfy the
+// full client type and are cast via `unknown`.
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
+
 const TEST_DOCUMENT_NAME = "_Test GetDocumentPublishWithDescendantsResult";
 const UNKNOWN_TASK_ID = "11111111-1111-1111-1111-111111111111";
 
@@ -58,13 +62,13 @@ describe("get-document-publish-with-descendants-result", () => {
       .withRootDocumentType()
       .create();
 
-    const result: any = await GetDocumentPublishWithDescendantsResultTool.handler(
+    const result = await GetDocumentPublishWithDescendantsResultTool.handler(
       { id: builder.getId(), taskId: UNKNOWN_TASK_ID },
       createMockRequestHandlerExtra()
     );
 
     expect(result.isError).toBe(true);
-    expect(JSON.parse(result.content[0].text).status).toBe(404);
+    expect(JSON.parse((result.content[0] as { text: string }).text).status).toBe(404);
   });
 
   it("should return the failed branch items when the publish finished with failures", async () => {
@@ -84,16 +88,16 @@ describe("get-document-publish-with-descendants-result", () => {
         statusText: "Bad Request",
         data: failedBranchProblem,
       })),
-    } as any);
+    } as unknown as ManagementClient);
 
     try {
-      const result: any = await GetDocumentPublishWithDescendantsResultTool.handler(
+      const result = await GetDocumentPublishWithDescendantsResultTool.handler(
         { id: "22222222-2222-2222-2222-222222222222", taskId: UNKNOWN_TASK_ID },
         createMockRequestHandlerExtra()
       );
 
       expect(result.isError).toBe(true);
-      expect(JSON.parse(result.content[0].text).failedBranchItems).toEqual(
+      expect(JSON.parse((result.content[0] as { text: string }).text).failedBranchItems).toEqual(
         failedBranchProblem.failedBranchItems
       );
     } finally {

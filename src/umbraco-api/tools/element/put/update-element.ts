@@ -35,7 +35,7 @@ const UpdateElementTool = {
   },
   slices: ['update'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoElementPermissions.Update),
-  handler: (async (model: { id: string; data: any }) => {
+  handler: (async (model: z.infer<z.ZodObject<typeof inputSchema>>) => {
     return executeVoidApiCall((client) =>
       client.putElementById(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );

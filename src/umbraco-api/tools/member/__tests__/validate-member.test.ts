@@ -57,7 +57,8 @@ describe("validate-member", () => {
       username: "",
     };
     const result = await ValidateMemberTool.handler(
-      invalidModel as any,
+      // @ts-expect-error -- deliberately invalid input (missing/invalid required fields) to test the error path
+      invalidModel,
       createMockRequestHandlerExtra()
     );
     expect(normalizeErrorResponse(result)).toMatchSnapshot();

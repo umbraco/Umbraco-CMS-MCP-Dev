@@ -29,7 +29,7 @@ describe("get-document-type-composition-references", () => {
     // Get the composition references
     const result = await GetDocumentTypeCompositionReferencesTool.handler({
       id: compositionBuilder.getId()
-    } as any, createMockRequestHandlerExtra());
+    }, createMockRequestHandlerExtra());
 
     // Verify the handler response using snapshot
     const normalizedResult = createSnapshotResult(result);
@@ -46,7 +46,7 @@ describe("get-document-type-composition-references", () => {
     // Get the composition references
     const result = await GetDocumentTypeCompositionReferencesTool.handler({
       id: docTypeBuilder.getId()
-    } as any, createMockRequestHandlerExtra());
+    }, createMockRequestHandlerExtra());
 
     // Verify the handler response using snapshot
     const normalizedResult = createSnapshotResult(result);

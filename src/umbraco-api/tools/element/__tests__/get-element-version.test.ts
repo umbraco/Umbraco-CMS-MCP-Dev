@@ -15,10 +15,10 @@ const TEST_ELEMENT_NAME = "_Test Element for Versions";
  * The element version response includes `element.id` which is the element's UUID.
  * Since `element` is not in SDK's ID_REFERENCE_FIELDS, we normalize it manually.
  */
-function normalizeElementVersionResult(result: any, elementId: string): any {
+function normalizeElementVersionResult(result: unknown, elementId: string): unknown {
   const normalized = createSnapshotResult(result);
   if (normalized?.structuredContent?.items) {
-    normalized.structuredContent.items = normalized.structuredContent.items.map((item: any) => ({
+    normalized.structuredContent.items = normalized.structuredContent.items.map((item: { element?: Record<string, unknown> | null }) => ({
       ...item,
       element: item.element ? { ...item.element, id: BLANK_UUID } : item.element,
     }));
@@ -48,13 +48,13 @@ describe("get-element-version", () => {
     const client = UmbracoManagementClient.getClient();
 
     // Fetch the full element to get values/variants for update
-    const fullElement = await client.getElementById(elementId) as any;
+    const fullElement = await client.getElementById(elementId);
 
     // Update the element to create a new version
     await client.putElementById(elementId, {
       values: fullElement.values || [],
       variants: fullElement.variants || [],
-    } as any);
+    });
 
     // Act
     const result = await GetElementVersionTool.handler(

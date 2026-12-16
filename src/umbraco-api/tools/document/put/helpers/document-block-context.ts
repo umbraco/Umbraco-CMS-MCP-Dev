@@ -19,6 +19,7 @@ import {
   getTopLevelBlockContainer,
   normaliseRichTextBlockValue,
   type BlockEditorKind,
+  type BlockEditorValue,
   type BlockTypeConfiguration
 } from "./block-builder.js";
 
@@ -37,7 +38,7 @@ export interface BlockPropertyContext {
   propertyDefinition: ResolvedProperty;
   kind: BlockEditorKind;
   /** The property value object (mutable; part of the owner's `values`). */
-  propertyValue: Record<string, any>;
+  propertyValue: BlockEditorValue;
   container: NonNullable<ReturnType<typeof getTopLevelBlockContainer>>;
   blockConfigs: BlockTypeConfiguration[];
 }
@@ -108,10 +109,11 @@ export async function resolveBlockPropertyContext(
     valueEntry.value = createEmptyBlockValue(kind);
   } else if (kind === "RichText" && typeof valueEntry.value === "object") {
     // Initialises missing fields; throws on present-but-malformed ones rather than overwriting them.
-    normaliseRichTextBlockValue(valueEntry.value as Record<string, any>);
+    normaliseRichTextBlockValue(valueEntry.value as Record<string, unknown>);
   }
 
-  const propertyValue = valueEntry.value as Record<string, any>;
+  // Now an initialised (or caller-supplied) block editor value; getTopLevelBlockContainer verifies its structure.
+  const propertyValue = valueEntry.value as BlockEditorValue;
   const container = getTopLevelBlockContainer(propertyValue, kind);
   if (!container) {
     throw new ToolValidationError({

@@ -140,7 +140,7 @@ describe("update-document-properties", () => {
 
     // Verify the error content structure (ProblemDetails format)
     expect(result.isError).toBe(true);
-    const responseData = validateErrorResult(result) as { title: string; invalidAliases: string[]; availableProperties: any[] };
+    const responseData = validateErrorResult(result) as { title: string; invalidAliases: string[]; availableProperties: unknown[] };
     expect(responseData.title).toBe("Invalid property aliases");
     expect(responseData.invalidAliases).toContain(INVALID_ALIAS);
     expect(Array.isArray(responseData.availableProperties)).toBe(true);

@@ -15,8 +15,8 @@ describe("get-user-current-permissions-document", () => {
 
   it("should get current user document permissions", async () => {
     // Act
-    const params = getUserCurrentPermissionsDocumentQueryParams.parse({});
-    const result = await GetUserCurrentPermissionsDocumentTool.handler(params as any, createMockRequestHandlerExtra());
+    const params = { id: undefined, ...getUserCurrentPermissionsDocumentQueryParams.parse({}) };
+    const result = await GetUserCurrentPermissionsDocumentTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert
     // The MCP server rejects results that don't match the outputSchema (#548)
@@ -27,10 +27,10 @@ describe("get-user-current-permissions-document", () => {
 
   it("should handle non-existent document ID", async () => {
     // Act
-    const params = getUserCurrentPermissionsDocumentQueryParams.parse({
+    const params = { id: undefined, ...getUserCurrentPermissionsDocumentQueryParams.parse({
       id: [BLANK_UUID]
-    });
-    const result = await GetUserCurrentPermissionsDocumentTool.handler(params as any, createMockRequestHandlerExtra());
+    }) };
+    const result = await GetUserCurrentPermissionsDocumentTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert - This may return empty results or error depending on API behavior
     const normalizedResult = createSnapshotResult(result);

@@ -33,7 +33,7 @@ describe("create-data-type", () => {
       .build();
 
     // Act - Create the data type
-    const result = await CreateDataTypeTool.handler(dataTypeModel as any, createMockRequestHandlerExtra());
+    const result = await CreateDataTypeTool.handler({ ...dataTypeModel, parentId: undefined }, createMockRequestHandlerExtra());
 
     // Assert - Verify the handler response
     const responseData = validateToolResponse(CreateDataTypeTool, result);

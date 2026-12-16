@@ -32,7 +32,7 @@ describe("data-type-folder", () => {
     it("should create a folder", async () => {
       // Act - Create the folder
       const result = await CreateDataTypeFolderTool.handler(
-        { name: TEST_FOLDER_NAME } as any,
+        { name: TEST_FOLDER_NAME, id: undefined, parent: undefined },
         createMockRequestHandlerExtra()
       );
 
@@ -53,7 +53,7 @@ describe("data-type-folder", () => {
 
       // Act - Create child folder
       const result = await CreateDataTypeFolderTool.handler(
-        { name: TEST_FOLDER_NAME, parent: { id: parentBuilder.getId() } } as any,
+        { name: TEST_FOLDER_NAME, id: undefined, parent: { id: parentBuilder.getId() } },
         createMockRequestHandlerExtra()
       );
 

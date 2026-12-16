@@ -3,6 +3,7 @@ import {
   CreateDocumentTypeRequestModel,
   CompositionTypeModel,
   CreateDocumentTypePropertyTypeRequestModel,
+  DocumentTypeTreeItemResponseModel,
 } from "@/umbraco-api/schemas/index.js";
 import { postDocumentTypeBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { DocumentTypeTestHelper } from "./document-type-test-helper.js";
@@ -27,7 +28,7 @@ export class DocumentTypeBuilder {
     compositions: [],
   };
 
-  private createdItem: any = null;
+  private createdItem: DocumentTypeTreeItemResponseModel | null = null;
 
   withName(name: string): DocumentTypeBuilder {
     this.model.name = name;
@@ -200,7 +201,7 @@ export class DocumentTypeBuilder {
     return this.createdItem.id;
   }
 
-  getCreatedItem(): any {
+  getCreatedItem(): DocumentTypeTreeItemResponseModel {
     if (!this.createdItem) {
       throw new Error("No document type has been created yet");
     }

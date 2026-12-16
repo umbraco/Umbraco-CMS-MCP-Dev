@@ -4,6 +4,7 @@ import GetTemplateConfigurationTool from "./get/get-template-configuration.js";
 import GetTemplatesByIdArrayTool from "./get/get-template-by-id-array.js";
 import UpdateTemplateTool from "./put/update-template.js";
 import DeleteTemplateTool from "./delete/delete-template.js";
+import type { CollectionTools } from "../collection-tools.js";
 
 // Query operations
 import ExecuteTemplateQueryTool from "./post/execute-template-query.js";
@@ -21,7 +22,6 @@ import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
 
 export const TemplateCollection: ToolCollectionExport = {
@@ -32,7 +32,7 @@ export const TemplateCollection: ToolCollectionExport = {
     dependencies: []
   },
   tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     if (AuthorizationPolicies.TreeAccessTemplates(user)) {
       tools.push(GetTemplateTool);

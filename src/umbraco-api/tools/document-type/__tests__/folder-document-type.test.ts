@@ -32,7 +32,9 @@ describe("document-type-folder", () => {
       const result = await CreateDocumentTypeFolderTool.handler(
         {
           name: TEST_FOLDER_NAME,
-        } as any, createMockRequestHandlerExtra()
+          id: undefined,
+          parent: undefined,
+        }, createMockRequestHandlerExtra()
       );
 
       expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -55,8 +57,9 @@ describe("document-type-folder", () => {
       const result = await CreateDocumentTypeFolderTool.handler(
         {
           name: TEST_FOLDER_NAME,
+          id: undefined,
           parent: { id: parentBuilder.getId() },
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
 
@@ -125,7 +128,7 @@ describe("document-type-folder", () => {
       const result = await DeleteDocumentTypeFolderTool.handler(
         {
           id: builder.getId(),
-        } as any, createMockRequestHandlerExtra()
+        }, createMockRequestHandlerExtra()
       );
 
       expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -141,7 +144,7 @@ describe("document-type-folder", () => {
       const result = await DeleteDocumentTypeFolderTool.handler(
         {
           id: BLANK_UUID,
-        } as any, createMockRequestHandlerExtra()
+        }, createMockRequestHandlerExtra()
       );
 
       expect(result).toMatchSnapshot();

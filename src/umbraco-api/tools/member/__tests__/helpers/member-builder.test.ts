@@ -36,7 +36,7 @@ describe("MemberBuilder", () => {
 
     const found = await MemberTestHelper.findMember(TEST_MEMBER_EMAIL);
     expect(found).toBeDefined();
-    expect(found.username).toBe(TEST_MEMBER_EMAIL);
+    expect(found!.username).toBe(TEST_MEMBER_EMAIL);
   });
 
   it("should return the created member's id and item", async () => {
@@ -76,7 +76,7 @@ describe("MemberBuilder", () => {
 
     const found = await MemberTestHelper.findMember(TEST_MEMBER_EMAIL);
     expect(found).toBeDefined();
-    expect(found.values).toEqual(
+    expect(found!.values).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           alias: "customfield",

@@ -7,6 +7,8 @@ import { createReadStream } from "fs";
 import { basename, join } from "path";
 import { EXAMPLE_IMAGE_PATH } from "@/constants/constants.js";
 
+type HttpErrorLike = { response?: { status?: number } };
+
 export class TemporaryFileBuilder {
   private model: Partial<PostTemporaryFileBody> = {
     Id: uuidv4(),
@@ -73,10 +75,10 @@ export class TemporaryFileBuilder {
       try {
         const client = UmbracoManagementClient.getClient();
         await client.deleteTemporaryFileById(this.id);
-      } catch (error: any) {
+      } catch (error) {
         // Silently ignore 404 errors - the temporary file may have already been consumed
         // (e.g., when used for avatar uploads, the file is deleted after use)
-        if (error?.response?.status !== 404) {
+        if ((error as HttpErrorLike | null | undefined)?.response?.status !== 404) {
           console.error("Error cleaning up temporary file:", error);
         }
       }

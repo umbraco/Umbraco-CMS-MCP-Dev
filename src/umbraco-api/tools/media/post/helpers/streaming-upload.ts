@@ -5,6 +5,7 @@ import {
   createToolResult,
   createToolResultError,
   normalizeBaseUrl,
+  type HttpResponse,
 } from "@umbraco-cms/mcp-server-sdk";
 import { UmbracoManagementClient } from "../../../../umbraco-management-client.js";
 import {
@@ -162,15 +163,17 @@ export async function streamingUploadFromUrl(
     }
 
     const valueStructure = buildValueStructure(mediaType.name, temporaryFileId);
+    // CAPTURE_RAW_HTTP_RESPONSE makes the client return the full HttpResponse, which the
+    // generated `Promise<void>` return type doesn't reflect (same pattern as the create-* tools).
     const response = (await client.postMedia(
       {
         mediaType: { id: mediaType.id },
         variants: [{ culture: null, name: params.name }],
-        values: [valueStructure] as any,
+        values: [valueStructure],
         parent: params.parentId ? { id: params.parentId } : null,
       },
       CAPTURE_RAW_HTTP_RESPONSE,
-    )) as any;
+    )) as unknown as HttpResponse<void>;
 
     if (response.status < 200 || response.status >= 300) {
       throw new Error(`postMedia failed with status ${response.status}`);

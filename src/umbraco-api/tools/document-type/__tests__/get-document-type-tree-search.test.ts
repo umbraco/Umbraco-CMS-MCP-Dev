@@ -29,7 +29,7 @@ describe("get-document-type-tree-search", () => {
 
     const data = validateToolResponse(GetDocumentTypeTreeSearchTool, result);
     expect(data.total).toBeGreaterThanOrEqual(1);
-    const match = data.items.find((i: any) => i.name === TEST_DOCTYPE_NAME);
+    const match = data.items.find((i) => i.name === TEST_DOCTYPE_NAME);
     expect(match?.hasChildren).toBeDefined();
     expect(createSnapshotResult(result)).toMatchSnapshot();
   });

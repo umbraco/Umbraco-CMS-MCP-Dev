@@ -78,7 +78,7 @@ describe("get-element-by-id-referenced-by", () => {
     expect(parsed.items.length).toBeGreaterThan(0);
     // The referencing document should be in the results
     const referencingDocId = referencingDoc.getId();
-    const hasReferencingDoc = parsed.items.some((item: any) => item.id === referencingDocId);
+    const hasReferencingDoc = parsed.items.some((item) => item.id === referencingDocId);
     expect(hasReferencingDoc).toBe(true);
   });
 

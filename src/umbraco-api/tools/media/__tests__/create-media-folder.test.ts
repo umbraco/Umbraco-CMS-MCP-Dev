@@ -25,7 +25,7 @@ describe("create-media-folder", () => {
 
   it("should create a folder at root level", async () => {
     const result = await CreateMediaFolderTool.handler(
-      { name: TEST_FOLDER_NAME } as any,
+      { parentId: undefined, name: TEST_FOLDER_NAME },
       createMockRequestHandlerExtra()
     );
     // Normalize the dynamic ID before snapshot
@@ -42,7 +42,7 @@ describe("create-media-folder", () => {
       .create();
 
     const result = await CreateMediaFolderTool.handler(
-      { name: TEST_NESTED_FOLDER_NAME, parentId: parentBuilder.getId() } as any,
+      { name: TEST_NESTED_FOLDER_NAME, parentId: parentBuilder.getId() },
       createMockRequestHandlerExtra()
     );
     // Normalize the dynamic ID before snapshot
@@ -56,7 +56,7 @@ describe("create-media-folder", () => {
 
   it("should handle non-existent parent ID", async () => {
     const result = await CreateMediaFolderTool.handler(
-      { name: TEST_FOLDER_NAME, parentId: BLANK_UUID } as any,
+      { name: TEST_FOLDER_NAME, parentId: BLANK_UUID },
       createMockRequestHandlerExtra()
     );
     expect(result).toMatchSnapshot();

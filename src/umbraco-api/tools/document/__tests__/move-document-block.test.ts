@@ -6,7 +6,9 @@ import {
   DOCUMENT_BLOCK_PROPERTY_ALIASES as ALIASES,
   DEFAULT_CULTURE,
   SECOND_CULTURE,
-  type DocumentBlockInfrastructure
+  type DocumentBlockInfrastructure,
+  type TestBlockLayoutItem,
+  type ToolCallArgs
 } from "./helpers/document-block-test-helper.js";
 import { BLANK_UUID } from "@umbraco-cms/mcp-server-sdk";
 import {
@@ -16,6 +18,8 @@ import {
   validateStructuredContent,
   validateErrorResult,
 } from "@umbraco-cms/mcp-server-sdk/testing";
+
+type MoveDocumentBlockArgs = Parameters<typeof MoveDocumentBlockTool.handler>[0];
 
 const TEST_DOCUMENT_NAME = "_Test Move Document Block";
 const TEST_VARIANT_DOCUMENT_NAME = "_Test Move Document Block Variant";
@@ -44,9 +48,9 @@ describe("move-document-block", () => {
     await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME, TEST_VARIANT_DOCUMENT_NAME]);
   });
 
-  const call = (args: Record<string, unknown>) =>
+  const call = (args: ToolCallArgs<MoveDocumentBlockArgs>) =>
     MoveDocumentBlockTool.handler(
-      { culture: null, segment: null, ...args } as any,
+      { culture: null, segment: null, ...args } as MoveDocumentBlockArgs,
       createMockRequestHandlerExtra()
     );
 
@@ -83,10 +87,10 @@ describe("move-document-block", () => {
       expect(output.blockOrder).toEqual([KEY_B, KEY_C, KEY_A]);
       const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
       const layout = value.layout["Umbraco.BlockList"];
-      expect(layout.map((l: any) => l.contentKey)).toEqual([KEY_B, KEY_C, KEY_A]);
-      expect(layout.find((l: any) => l.contentKey === KEY_A).settingsKey).toBe(SETTINGS_KEY_A);
-      expect(value.contentData.map((b: any) => b.key).sort()).toEqual([KEY_A, KEY_B, KEY_C].sort());
-      expect(value.settingsData.map((b: any) => b.key)).toEqual([SETTINGS_KEY_A]);
+      expect(layout.map((l) => l.contentKey)).toEqual([KEY_B, KEY_C, KEY_A]);
+      expect(layout.find((l) => l.contentKey === KEY_A)!.settingsKey).toBe(SETTINGS_KEY_A);
+      expect(value.contentData.map((b) => b.key).sort()).toEqual([KEY_A, KEY_B, KEY_C].sort());
+      expect(value.settingsData.map((b) => b.key)).toEqual([SETTINGS_KEY_A]);
     });
 
     it("should move a block before another block", async () => {
@@ -107,7 +111,7 @@ describe("move-document-block", () => {
       expect(output.parentContentKey).toBeNull();
       expect(output.areaKey).toBeNull();
       const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
-      expect(value.layout["Umbraco.BlockList"].map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_C, KEY_B]);
+      expect(value.layout["Umbraco.BlockList"].map((l) => l.contentKey)).toEqual([KEY_A, KEY_C, KEY_B]);
     });
 
     it("should do nothing and succeed when the block is already at the requested position", async () => {
@@ -134,7 +138,7 @@ describe("move-document-block", () => {
   });
 
   describe("BlockGrid", () => {
-    const gridLayoutItem = (contentKey: string, columnSpan: number, areas: any[] = []) =>
+    const gridLayoutItem = (contentKey: string, columnSpan: number, areas: TestBlockLayoutItem["areas"] = []): TestBlockLayoutItem =>
       ({ contentKey, columnSpan, rowSpan: 1, areas });
 
     // Root: [A (container, area: [C, D]), B]
@@ -167,10 +171,10 @@ describe("move-document-block", () => {
       const output = validateStructuredContent(result, moveBlockOutputSchema);
       expect(output.blockOrder).toEqual([KEY_B, KEY_A]);
       const root = (await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid)).layout["Umbraco.BlockGrid"];
-      expect(root.map((l: any) => l.contentKey)).toEqual([KEY_B, KEY_A]);
+      expect(root.map((l) => l.contentKey)).toEqual([KEY_B, KEY_A]);
       expect(root[0].columnSpan).toBe(6);
       expect(root[1].columnSpan).toBe(12);
-      expect(root[1].areas[0].items.map((l: any) => l.contentKey)).toEqual([KEY_C, KEY_D]);
+      expect(root[1].areas[0].items.map((l) => l.contentKey)).toEqual([KEY_C, KEY_D]);
     });
 
     it("should move a block within one area", async () => {
@@ -192,10 +196,10 @@ describe("move-document-block", () => {
       expect(output.parentContentKey).toBe(KEY_A);
       expect(output.areaKey).toBe(DOCUMENT_BLOCK_AREA_KEY);
       const root = (await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid)).layout["Umbraco.BlockGrid"];
-      expect(root.map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_B]);
+      expect(root.map((l) => l.contentKey)).toEqual([KEY_A, KEY_B]);
       const areaItems = root[0].areas[0].items;
-      expect(areaItems.map((l: any) => l.contentKey)).toEqual([KEY_D, KEY_C]);
-      expect(areaItems.map((l: any) => l.columnSpan)).toEqual([4, 6]);
+      expect(areaItems.map((l) => l.contentKey)).toEqual([KEY_D, KEY_C]);
+      expect(areaItems.map((l) => l.columnSpan)).toEqual([4, 6]);
     });
 
     it("should refuse a relative block in a different container", async () => {
@@ -214,8 +218,8 @@ describe("move-document-block", () => {
       expect(createSnapshotResult(result, documentId)).toMatchSnapshot();
       expect(result.isError).toBe(true);
       const root = (await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid)).layout["Umbraco.BlockGrid"];
-      expect(root.map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_B]);
-      expect(root[0].areas[0].items.map((l: any) => l.contentKey)).toEqual([KEY_C, KEY_D]);
+      expect(root.map((l) => l.contentKey)).toEqual([KEY_A, KEY_B]);
+      expect(root[0].areas[0].items.map((l) => l.contentKey)).toEqual([KEY_C, KEY_D]);
     });
   });
 
@@ -249,7 +253,7 @@ describe("move-document-block", () => {
       expect(value.markup.indexOf(KEY_B)).toBeLessThan(value.markup.indexOf(KEY_A));
       expect(value.markup.indexOf("Intro")).toBeLessThan(value.markup.indexOf(KEY_B));
       expect(value.markup.indexOf(KEY_A)).toBeLessThan(value.markup.indexOf("Middle"));
-      expect(value.blocks.layout["Umbraco.RichText"].map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_B]);
+      expect(value.blocks.layout["Umbraco.RichText"].map((l) => l.contentKey)).toEqual([KEY_A, KEY_B]);
     });
 
     it("should move a block to the start of the markup", async () => {
@@ -287,7 +291,7 @@ describe("move-document-block", () => {
         .create()).getId();
       const layoutOrder = async (culture: string) =>
         (await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.cultureVariantBlockList, culture))
-          .layout["Umbraco.BlockList"].map((l: any) => l.contentKey);
+          .layout["Umbraco.BlockList"].map((l) => l.contentKey);
       expect(await layoutOrder(DEFAULT_CULTURE)).toEqual([KEY_A, KEY_B, KEY_C]);
       expect(await layoutOrder(SECOND_CULTURE)).toEqual([KEY_A, KEY_B, KEY_C]);
 

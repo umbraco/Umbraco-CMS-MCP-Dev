@@ -40,7 +40,7 @@ describe("get-recycle-bin-media-root", () => {
     // Get root items
     const result = await GetRecycleBinMediaRootTool.handler(
       {
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

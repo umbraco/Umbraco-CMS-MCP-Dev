@@ -60,7 +60,7 @@ describe("get-media-type-batch", () => {
     const data = validateToolResponse(GetMediaTypeBatchTool, result);
     expect(data.total).toBe(2);
     expect(data.items).toHaveLength(2);
-    const names = data.items.map((i: any) => i.name).sort();
+    const names = data.items.map((i) => i.name).sort();
     expect(names).toEqual([TEST_MEDIATYPE_NAME, TEST_MEDIATYPE_NAME_2].sort());
     expect(createSnapshotResult(result)).toMatchSnapshot();
   });

@@ -32,10 +32,17 @@ describe("find-user", () => {
     await userBuilder.create();
 
     // Act
-    const params = getFilterUserQueryParams.parse({
+    const params = {
+      orderBy: undefined,
+      orderDirection: undefined,
+      userGroupIds: undefined,
+      userStates: undefined,
+      userKinds: undefined,
+      filter: undefined,
+      ...getFilterUserQueryParams.parse({
       filter: TEST_USER_NAME,
-    });
-    const result = await FindUserTool.handler(params as any, createMockRequestHandlerExtra());
+    }) };
+    const result = await FindUserTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert
     const normalizedResult = createSnapshotResult(result);
@@ -48,16 +55,23 @@ describe("find-user", () => {
     expect(Array.isArray(parsed.items)).toBe(true);
 
     // Should find our created user
-    const foundUser = parsed.items.find((user: any) => user.name === TEST_USER_NAME);
+    const foundUser = parsed.items.find((user) => user.name === TEST_USER_NAME);
     expect(foundUser).toBeDefined();
   });
 
   it("should return empty results for non-existent user", async () => {
     // Act
-    const params = getFilterUserQueryParams.parse({
+    const params = {
+      orderBy: undefined,
+      orderDirection: undefined,
+      userGroupIds: undefined,
+      userStates: undefined,
+      userKinds: undefined,
+      filter: undefined,
+      ...getFilterUserQueryParams.parse({
       filter: "NonExistentUser123",
-    });
-    const result = await FindUserTool.handler(params as any, createMockRequestHandlerExtra());
+    }) };
+    const result = await FindUserTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert
     const normalizedResult = createSnapshotResult(result);

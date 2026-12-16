@@ -1,5 +1,5 @@
 import { UmbracoManagementClient } from "@umb-management-client";
-import { SavedLogSearchRequestModel } from "@/umbraco-api/schemas/index.js";
+import { SavedLogSearchRequestModel, SavedLogSearchResponseModel } from "@/umbraco-api/schemas/index.js";
 import { postLogViewerSavedSearchBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 
 export class LogViewerSavedSearchBuilder {
@@ -8,7 +8,7 @@ export class LogViewerSavedSearchBuilder {
     query: "",
   };
 
-  private createdItem: any = null;
+  private createdItem: SavedLogSearchResponseModel | null = null;
 
   withName(name: string): LogViewerSavedSearchBuilder {
     this.model.name = name;
@@ -46,10 +46,10 @@ export class LogViewerSavedSearchBuilder {
     return this;
   }
 
-  private async findSavedSearch(name: string): Promise<any> {
+  private async findSavedSearch(name: string): Promise<SavedLogSearchResponseModel | undefined> {
     const client = UmbracoManagementClient.getClient();
     const response = await client.getLogViewerSavedSearch({ take: 100 });
-    return response.items.find((item: any) => item.name === name);
+    return response.items.find((item) => item.name === name);
   }
 
   getId(): string {
@@ -59,7 +59,7 @@ export class LogViewerSavedSearchBuilder {
     return this.createdItem.name;
   }
 
-  getCreatedItem(): any {
+  getCreatedItem(): SavedLogSearchResponseModel {
     if (!this.createdItem) {
       throw new Error("No saved search has been created yet");
     }

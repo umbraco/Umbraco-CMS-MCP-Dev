@@ -45,7 +45,8 @@ describe("document-type-tree", () => {
       const result = await GetDocumentTypeChildrenTool.handler(
         {
           parentId: folderBuilder.getId(),
-        } as any, createMockRequestHandlerExtra()
+          foldersOnly: undefined,
+        }, createMockRequestHandlerExtra()
       );
 
       // Assert - Verify the children are returned
@@ -57,7 +58,8 @@ describe("document-type-tree", () => {
       const result = await GetDocumentTypeChildrenTool.handler(
         {
           parentId: BLANK_UUID,
-        } as any, createMockRequestHandlerExtra()
+          foldersOnly: undefined,
+        }, createMockRequestHandlerExtra()
       );
 
       // Assert
@@ -82,7 +84,7 @@ describe("document-type-tree", () => {
       const result = await GetDocumentTypeAncestorsTool.handler(
         {
           descendantId: childBuilder.getId(),
-        } as any, createMockRequestHandlerExtra()
+        }, createMockRequestHandlerExtra()
       );
 
       // Assert - Verify the ancestors are returned
@@ -94,7 +96,7 @@ describe("document-type-tree", () => {
       const result = await GetDocumentTypeAncestorsTool.handler(
         {
           descendantId: BLANK_UUID,
-        } as any, createMockRequestHandlerExtra()
+        }, createMockRequestHandlerExtra()
       );
 
       // Assert
@@ -124,7 +126,7 @@ describe("document-type-tree", () => {
 
       // Act - Get all document types
       const result = await GetAllDocumentTypesTool.handler(
-        {} as any, createMockRequestHandlerExtra()
+        {}, createMockRequestHandlerExtra()
       );
 
       // Assert - Verify our test structure exists
