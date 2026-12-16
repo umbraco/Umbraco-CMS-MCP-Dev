@@ -14,6 +14,7 @@ import {
   MEDIA_TYPE_VIDEO,
   runWithRequestContext,
   setCustomTransport,
+  type CustomTransport,
 } from "@umbraco-cms/mcp-server-sdk";
 import { setupTestEnvironment } from "@umbraco-cms/mcp-server-sdk/testing";
 
@@ -43,7 +44,10 @@ const sessionContext = {
   umbracoAuth: async () => ({ baseUrl: BASE_URL, accessToken: "test-token" }),
 };
 
-let postedMedia: any[] = [];
+// The media body the upload helpers POST (includes editorAlias on each value).
+type PostedMedia = { mediaType: { id: string }; values: Array<{ editorAlias?: string; value?: unknown }> };
+
+let postedMedia: PostedMedia[] = [];
 let fetchedUrls: string[] = [];
 const originalFetch = globalThis.fetch;
 
@@ -62,7 +66,7 @@ describe("streamingUploadFromUrl media type", () => {
     fetchMediaTypeIdMock.mockReset();
     buildValueStructureSpy.mockClear();
 
-    globalThis.fetch = (async (input: any, init?: any) => {
+    globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
       const url = String(input);
       fetchedUrls.push(url);
       if (url === SOURCE_URL) {
@@ -70,15 +74,15 @@ describe("streamingUploadFromUrl media type", () => {
       }
       if (url === `${BASE_URL}${API}/temporary-file`) {
         // Drain the multipart body so the source stream is fully read.
-        await new Response(init.body).arrayBuffer();
+        await new Response(init!.body).arrayBuffer();
         return new Response("", { status: 201 });
       }
       throw new Error(`Unexpected fetch: ${url}`);
     }) as typeof fetch;
 
-    setCustomTransport((async (config: any) => {
+    setCustomTransport((async (config: Parameters<CustomTransport>[0]) => {
       if (config.method === "POST" && config.url === `${API}/media`) {
-        postedMedia.push(config.data);
+        postedMedia.push(config.data as PostedMedia);
         return {
           status: 201,
           statusText: "Created",
@@ -87,7 +91,7 @@ describe("streamingUploadFromUrl media type", () => {
         };
       }
       throw new Error(`Unexpected request: ${config.method} ${config.url}`);
-    }) as any);
+    }) as CustomTransport);
   });
 
   afterEach(() => {

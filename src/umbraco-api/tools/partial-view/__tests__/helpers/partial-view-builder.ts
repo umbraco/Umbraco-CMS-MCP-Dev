@@ -1,12 +1,12 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import { CreatePartialViewRequestModel } from "@/umbraco-api/schemas/index.js";
 import { postPartialViewBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
-import { DEFAULT_PARTIAL_VIEW_CONTENT } from "./partial-view-helper.js";
+import { type PartialViewTreeItem, DEFAULT_PARTIAL_VIEW_CONTENT } from "./partial-view-helper.js";
 
 export class PartialViewBuilder {
   private model: Partial<CreatePartialViewRequestModel> = {};
   private createdPath: string | null = null;
-  private createdItem: any | null = null;
+  private createdItem: PartialViewTreeItem | null = null;
 
   withName(name: string): PartialViewBuilder {
     // Ensure the name ends with .cshtml extension
@@ -81,7 +81,7 @@ export class PartialViewBuilder {
     return this.createdPath;
   }
 
-  getItem(): any {
+  getItem(): PartialViewTreeItem {
     if (!this.createdItem) {
       throw new Error("No partial view has been created yet");
     }

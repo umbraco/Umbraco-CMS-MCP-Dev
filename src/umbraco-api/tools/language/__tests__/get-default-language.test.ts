@@ -6,6 +6,8 @@ import {
   validateToolResponse,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
+
 describe("get-default-language", () => {
   setupTestEnvironment();
 
@@ -36,7 +38,7 @@ describe("get-default-language", () => {
         getItemLanguageDefault: () => {
           throw new Error("Simulated error");
         },
-      } as any);
+      } as Partial<ManagementClient> as ManagementClient);
     const result = await GetDefaultLanguageTool.handler(
       {},
       createMockRequestHandlerExtra()

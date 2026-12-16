@@ -21,7 +21,7 @@ const MoveElementFolderTool = {
   annotations: {},
   slices: ['move', 'folders'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoElementPermissions.Move),
-  handler: (async (model: { id: string; data: any }) => {
+  handler: (async (model: z.infer<z.ZodObject<typeof inputSchema>>) => {
     return executeVoidApiCall((client) =>
       client.putElementFolderByIdMove(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );

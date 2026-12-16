@@ -63,7 +63,7 @@ describe("get-element-are-referenced", () => {
 
     // Act - check if the element is referenced
     const result = await GetElementAreReferencedTool.handler(
-      { id: [elementId] } as any,
+      { id: [elementId] },
       createMockRequestHandlerExtra()
     );
 
@@ -81,7 +81,7 @@ describe("get-element-are-referenced", () => {
   it("should return empty result for non-referenced element id", async () => {
     // Act
     const result = await GetElementAreReferencedTool.handler(
-      { id: ["00000000-0000-0000-0000-000000000000"] } as any,
+      { id: ["00000000-0000-0000-0000-000000000000"] },
       createMockRequestHandlerExtra()
     );
 

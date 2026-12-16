@@ -84,6 +84,6 @@ describe("create-stylesheet", () => {
     // Verify that the helper can now find stylesheets in folders
     const foundItem = await StylesheetHelper.findStylesheet(TEST_STYLESHEET_NAME);
     expect(foundItem).toBeDefined();
-    expect(foundItem.path).toBe(`${folderBuilder.getPath()}/${TEST_STYLESHEET_NAME}`);
+    expect(foundItem!.path).toBe(`${folderBuilder.getPath()}/${TEST_STYLESHEET_NAME}`);
   });
 });

@@ -46,7 +46,7 @@ describe("sort-media", () => {
     const folderOrder = await folderBuilder.getChildren();
 
     const result = await SortMediaTool.handler(
-      { parent: { id: folderBuilder.getId() }, sorting: [{ id: media2Builder.getId(), sortOrder: 0 }] } as any,
+      { parent: { id: folderBuilder.getId() }, sorting: [{ id: media2Builder.getId(), sortOrder: 0 }] },
       createMockRequestHandlerExtra()
     );
 
@@ -57,7 +57,7 @@ describe("sort-media", () => {
 
   it("should handle non-existent parent", async () => {
     const result = await SortMediaTool.handler(
-      { parent: { id: BLANK_UUID }, sorting: [] } as any,
+      { parent: { id: BLANK_UUID }, sorting: [] },
       createMockRequestHandlerExtra()
     );
     expect(result).toBeDefined();

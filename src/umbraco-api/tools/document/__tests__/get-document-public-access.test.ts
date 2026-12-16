@@ -50,7 +50,7 @@ describe("get-document-public-access", () => {
       loginDocument: { ...data.loginDocument, id: BLANK_UUID },
       errorDocument: { ...data.errorDocument, id: BLANK_UUID },
       groups: Array.isArray(data.groups)
-        ? data.groups.map((g: any) => ({ ...g, id: BLANK_UUID }))
+        ? data.groups.map((g) => ({ ...g, id: BLANK_UUID }))
         : data.groups
     };
     expect(normalized).toMatchSnapshot();

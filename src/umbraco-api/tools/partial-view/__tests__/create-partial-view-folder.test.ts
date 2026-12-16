@@ -1,5 +1,5 @@
 import CreatePartialViewFolderTool from "../post/create-partial-view-folder.js";
-import { PartialViewHelper } from "./helpers/partial-view-helper.js";
+import { PartialViewHelper, type PartialViewTreeItem } from "./helpers/partial-view-helper.js";
 import {
   BLANK_UUID,
 } from "@umbraco-cms/mcp-server-sdk";
@@ -24,11 +24,12 @@ describe("create-partial-view-folder", () => {
   it("should create a partial view folder", async () => {
     // Arrange
     const params = {
-      name: TEST_FOLDER_NAME
+      name: TEST_FOLDER_NAME,
+      parent: undefined
     };
 
     // Act
-    const result = await CreatePartialViewFolderTool.handler(params as any, createMockRequestHandlerExtra());
+    const result = await CreatePartialViewFolderTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert
     const data = validateToolResponse(CreatePartialViewFolderTool, result);
@@ -40,7 +41,9 @@ describe("create-partial-view-folder", () => {
 
     // Verify the created folder exists
     const searchResult = await PartialViewHelper.findPartialViews(TEST_FOLDER_NAME);
-    const normalizedSearchResult = searchResult.map(item => ({
+    // Tree items carry no id fields; the normalisation below is defensive.
+    type MaybeIdentified = { id?: string; parent?: { path?: string; id?: string } | null };
+    const normalizedSearchResult = searchResult.map((item: PartialViewTreeItem & MaybeIdentified) => ({
       ...item,
       id: item.id ? BLANK_UUID : item.id,
       parent: item.parent?.id ? { ...item.parent, id: BLANK_UUID } : item.parent
@@ -51,13 +54,15 @@ describe("create-partial-view-folder", () => {
   it("should handle existing folder name", async () => {
     // Arrange - First create the folder
     await CreatePartialViewFolderTool.handler({
-      name: EXISTING_FOLDER_NAME
-    } as any, createMockRequestHandlerExtra());
+      name: EXISTING_FOLDER_NAME,
+      parent: undefined
+    }, createMockRequestHandlerExtra());
 
     // Act - Try to create it again
     const result = await CreatePartialViewFolderTool.handler({
-      name: EXISTING_FOLDER_NAME
-    } as any, createMockRequestHandlerExtra());
+      name: EXISTING_FOLDER_NAME,
+      parent: undefined
+    }, createMockRequestHandlerExtra());
 
     // Assert
     expect(result).toMatchSnapshot();

@@ -36,7 +36,7 @@ describe("get-member-group-root", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberGroupRootTool, result);
-    const names = data.items ? data.items.map((item: any) => item.name) : [];
+    const names = data.items ? data.items.map((item) => item.name) : [];
     expect(names).toEqual(expect.arrayContaining([TEST_GROUP_NAME_1, TEST_GROUP_NAME_2]));
   });
 }); 

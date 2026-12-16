@@ -162,7 +162,7 @@ export class ElementBlockTestHelper {
   /**
    * Reads an invariant property value straight from the element (bypassing the tools under test).
    */
-  static async getPropertyValue(elementId: string, alias: string): Promise<any> {
+  static async getPropertyValue(elementId: string, alias: string): Promise<unknown> {
     const client = UmbracoManagementClient.getClient();
     const element = await client.getElementById(elementId);
     return element.values.find(v => v.alias === alias && (v.culture ?? null) === null)?.value;

@@ -49,7 +49,7 @@ describe("update-and-publish-document", () => {
     const found = await DocumentTestHelper.findDocument(UPDATED_DOCUMENT_NAME);
     expect(found).toBeDefined();
     expect(found!.id).toBe(builder.getId());
-    const isPublished = found!.variants.some((v: any) => v.state === "Published");
+    const isPublished = found!.variants.some((v) => v.state === "Published");
     expect(isPublished).toBe(true);
   });
 

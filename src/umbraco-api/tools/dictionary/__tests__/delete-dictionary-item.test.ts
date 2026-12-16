@@ -33,7 +33,7 @@ describe("delete-dictionary-item", () => {
     const result = await DeleteDictionaryItemTool.handler(
       {
         id: builder.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -52,7 +52,7 @@ describe("delete-dictionary-item", () => {
     const result = await DeleteDictionaryItemTool.handler(
       {
         id: BLANK_UUID,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

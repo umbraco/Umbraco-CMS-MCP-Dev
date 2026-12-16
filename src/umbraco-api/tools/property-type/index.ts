@@ -2,8 +2,8 @@ import GetPropertyTypeIsUsedTool from "./get/get-property-type-is-used.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const PropertyTypeCollection: ToolCollectionExport = {
   metadata: {
@@ -13,7 +13,7 @@ export const PropertyTypeCollection: ToolCollectionExport = {
     dependencies: []
   },
   tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [GetPropertyTypeIsUsedTool];
+    const tools: CollectionTools = [GetPropertyTypeIsUsedTool];
     return tools
   }
 };

@@ -47,7 +47,7 @@ describe("copy-document-type", () => {
             id: folderBuilder.getId(),
           },
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -77,7 +77,7 @@ describe("copy-document-type", () => {
         data: {
           target: null,
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -101,7 +101,7 @@ describe("copy-document-type", () => {
         data: {
           target: null,
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

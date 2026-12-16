@@ -10,8 +10,9 @@ jest.retryTimes(2, { logErrorsBeforeRetry: true });
  * Imported directly by each eval test file for self-contained setup.
  * Guard prevents duplicate configuration when also loaded via setupFilesAfterEnv.
  */
-if (!(globalThis as any).__evalConfigured) {
-  (globalThis as any).__evalConfigured = true;
+const evalGlobal = globalThis as typeof globalThis & { __evalConfigured?: boolean };
+if (!evalGlobal.__evalConfigured) {
+  evalGlobal.__evalConfigured = true;
 
   configureEvals({
     mcpServerPath: path.resolve(process.cwd(), "dist/index.js"),

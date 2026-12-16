@@ -5,6 +5,10 @@ import {
   getPartialViewByPathResponse,
   getPartialViewFolderByPathResponse,
 } from "@/umbraco-api/umbracoManagementAPI.zod.js";
+import { z } from "zod";
+
+export type PartialViewTreeItem = z.infer<typeof getTreePartialViewRootResponse>["items"][number];
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
 
 export const DEFAULT_PARTIAL_VIEW_CONTENT = "@* Default partial view content *@\n<p>Default content</p>";
 
@@ -41,11 +45,11 @@ export class PartialViewHelper {
     return getPartialViewFolderByPathResponse.parse(response);
   }
 
-  static findByName(items: any[], name: string) {
+  static findByName(items: PartialViewTreeItem[], name: string) {
     return items.find((item) => item.name === name);
   }
 
-  static async findPartialView(name: string): Promise<any | undefined> {
+  static async findPartialView(name: string): Promise<PartialViewTreeItem | undefined> {
     try {
       const client = UmbracoManagementClient.getClient();
 
@@ -58,7 +62,7 @@ export class PartialViewHelper {
       }
 
       // Recursively check children
-      const checkChildren = async (items: any[]): Promise<any | undefined> => {
+      const checkChildren = async (items: PartialViewTreeItem[]): Promise<PartialViewTreeItem | undefined> => {
         for (const item of items) {
           if (item.hasChildren) {
             try {
@@ -141,7 +145,7 @@ export class PartialViewHelper {
     }
   }
 
-  private static async cleanupFolderRecursively(folderPath: string, client: any): Promise<void> {
+  private static async cleanupFolderRecursively(folderPath: string, client: ManagementClient): Promise<void> {
     try {
       // Get all children of this folder
       const childrenResponse = await client.getTreePartialViewChildren({

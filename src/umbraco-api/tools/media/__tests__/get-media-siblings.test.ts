@@ -57,8 +57,11 @@ describe("get-media-siblings", () => {
     // Act: Get siblings of the first child
     const result = await GetMediaSiblingsTool.handler(
       {
+        before: undefined,
+        after: undefined,
+        dataTypeId: undefined,
         target: sibling1Builder.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -71,8 +74,11 @@ describe("get-media-siblings", () => {
     // Act: Try to get siblings for non-existent media item
     const result = await GetMediaSiblingsTool.handler(
       {
+        before: undefined,
+        after: undefined,
+        dataTypeId: undefined,
         target: BLANK_UUID,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

@@ -32,7 +32,7 @@ describe("move-media-to-recycle-bin", () => {
       .create();
 
     const result = await MoveMediaToRecycleBinTool.handler(
-      { id: builder.getId() } as any,
+      { id: builder.getId() },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBeFalsy();
@@ -43,7 +43,7 @@ describe("move-media-to-recycle-bin", () => {
 
   it("should handle non-existent media", async () => {
     const result = await MoveMediaToRecycleBinTool.handler(
-      { id: BLANK_UUID } as any,
+      { id: BLANK_UUID },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBe(true);

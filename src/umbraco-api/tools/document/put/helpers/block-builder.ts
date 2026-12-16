@@ -14,7 +14,10 @@ import {
   isRichTextValue,
   type BlockDataItem,
   type BlockExposeItem,
-  type DiscoveredBlockArrays
+  type BlockLayout,
+  type BlockStructureValue,
+  type DiscoveredBlockArrays,
+  type RichTextBlockValue
 } from "./block-discovery.js";
 
 export type BlockEditorKind = "BlockList" | "BlockGrid" | "RichText";
@@ -40,6 +43,16 @@ export interface BlockPropertyValueInput {
   value?: unknown;
   culture?: string | null;
   segment?: string | null;
+}
+
+/**
+ * A block editor property value. For a RichText value `markup` is the editor markup (guaranteed
+ * to be a string once normalised by normaliseRichTextBlockValue); BlockList/BlockGrid values
+ * don't carry it.
+ */
+export interface BlockEditorValue {
+  markup?: string;
+  [field: string]: unknown;
 }
 
 /**
@@ -117,21 +130,21 @@ export function getBlockEditorKind(editorAlias: string | null | undefined): Bloc
 /**
  * True for a BlockList/BlockGrid value (contentData/settingsData arrays at the top level).
  */
-export function isBlockListOrGridValue(value: unknown): boolean {
+export function isBlockListOrGridValue(value: unknown): value is BlockStructureValue {
   return isBlockStructure(value) && !isRichTextValue(value);
 }
 
 /**
  * True for a RichText value carrying a block structure under `blocks`.
  */
-export function isRteWithBlocks(value: unknown): boolean {
+export function isRteWithBlocks(value: unknown): value is RichTextBlockValue {
   return isRichTextValue(value);
 }
 
 /**
  * Creates an empty value for a block editor, used when the property has no value yet.
  */
-export function createEmptyBlockValue(kind: BlockEditorKind): Record<string, any> {
+export function createEmptyBlockValue(kind: BlockEditorKind): Record<string, unknown> {
   const blocks = {
     layout: { [BLOCK_EDITOR_ALIASES[kind]]: [] },
     contentData: [],
@@ -141,7 +154,7 @@ export function createEmptyBlockValue(kind: BlockEditorKind): Record<string, any
   return kind === "RichText" ? { markup: "", blocks } : blocks;
 }
 
-function isPlainObject(value: unknown): value is Record<string, any> {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -161,7 +174,7 @@ export function malformedBlockStructureError(field: string, expected: string): T
  * fails `isValid`.
  */
 function ensureField(
-  target: Record<string, any>,
+  target: Record<string, unknown>,
   key: string,
   expected: string,
   isValid: (value: unknown) => boolean,
@@ -181,11 +194,13 @@ function ensureField(
  * `markup`, `blocks`, `blocks.contentData` or `blocks.settingsData` is initialised; a present but
  * malformed one throws instead of being overwritten.
  */
-export function normaliseRichTextBlockValue(rte: Record<string, any>): void {
+export function normaliseRichTextBlockValue(rte: Record<string, unknown>): void {
   ensureField(rte, "markup", "a string", v => typeof v === "string", () => "");
   ensureField(rte, "blocks", "an object", isPlainObject, () => createEmptyBlockValue("RichText").blocks);
-  ensureField(rte.blocks, "contentData", "an array", Array.isArray, () => [], "blocks.contentData");
-  ensureField(rte.blocks, "settingsData", "an array", Array.isArray, () => [], "blocks.settingsData");
+  // ensureField guarantees `blocks` is now a plain object.
+  const blocks = rte.blocks as Record<string, unknown>;
+  ensureField(blocks, "contentData", "an array", Array.isArray, () => [], "blocks.contentData");
+  ensureField(blocks, "settingsData", "an array", Array.isArray, () => [], "blocks.settingsData");
 }
 
 /**
@@ -197,27 +212,36 @@ export function normaliseRichTextBlockValue(rte: Record<string, any>): void {
  * @throws ToolValidationError when `layout`, its editor array, or `expose` is present but malformed.
  */
 export function getTopLevelBlockContainer(
-  value: any,
+  value: unknown,
   kind: BlockEditorKind
-): (DiscoveredBlockArrays & { layout: Record<string, any[]>; expose: BlockExposeItem[]; layoutItems: BlockLayoutItem[] }) | null {
-  const matches = kind === "RichText" ? isRteWithBlocks(value) : isBlockListOrGridValue(value);
-  if (!matches) {
-    return null;
+): (DiscoveredBlockArrays & { layout: BlockLayout; expose: BlockExposeItem[]; layoutItems: BlockLayoutItem[] }) | null {
+  let raw: BlockStructureValue;
+  if (kind === "RichText") {
+    if (!isRteWithBlocks(value)) {
+      return null;
+    }
+    raw = value.blocks;
+  } else {
+    if (!isBlockListOrGridValue(value)) {
+      return null;
+    }
+    raw = value;
   }
 
-  const raw = kind === "RichText" ? value.blocks : value;
   const layoutAlias = BLOCK_EDITOR_ALIASES[kind];
   ensureField(raw, "layout", "an object", isPlainObject, () => ({}));
-  ensureField(raw.layout, layoutAlias, "an array", Array.isArray, () => [], `layout['${layoutAlias}']`);
+  // ensureField guarantees `layout` is a plain object, its editor entry an array, and `expose` an array.
+  const layout = raw.layout as BlockLayout;
+  ensureField(layout, layoutAlias, "an array", Array.isArray, () => [], `layout['${layoutAlias}']`);
   ensureField(raw, "expose", "an array", Array.isArray, () => []);
 
   // The first discovered entry is always the top-level container (discovery pushes it before recursing).
   const [topLevel] = discoverAllBlockArrays(value, "root");
   return {
     ...topLevel,
-    layout: raw.layout,
-    expose: raw.expose,
-    layoutItems: raw.layout[layoutAlias],
+    layout,
+    expose: raw.expose as BlockExposeItem[],
+    layoutItems: layout[layoutAlias],
   };
 }
 

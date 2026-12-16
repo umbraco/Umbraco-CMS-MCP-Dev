@@ -35,7 +35,7 @@ describe("validate-media", () => {
 
   it("should validate a valid media", async () => {
     const model = await buildValidationModel();
-    const result = await ValidateMediaTool.handler(model as any, createMockRequestHandlerExtra());
+    const result = await ValidateMediaTool.handler(model, createMockRequestHandlerExtra());
     expect(result).toMatchSnapshot();
   });
 
@@ -45,7 +45,8 @@ describe("validate-media", () => {
       variants: [{ name: "", culture: null, segment: null }],
       mediaType: undefined,
     };
-    const result = await ValidateMediaTool.handler(invalidModel as any, createMockRequestHandlerExtra());
+    // @ts-expect-error -- deliberately invalid input (missing mediaType) to test validation errors
+    const result = await ValidateMediaTool.handler(invalidModel, createMockRequestHandlerExtra());
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
   });
 });

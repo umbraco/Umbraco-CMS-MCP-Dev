@@ -40,7 +40,7 @@ describe("get-static-file-root", () => {
       expect(isValidStructure).toBe(true);
 
       // Verify items at root level (parent should be root "/")
-      response.items.forEach((item: any) => {
+      response.items.forEach((item) => {
         if (item.parent) {
           expect(item.parent.path).toBe("/");
         }
@@ -84,10 +84,10 @@ describe("get-static-file-root", () => {
     const totalItems = initialResponse.total || 0;
 
     // Only test cursor if there are items and a next page
-    if (totalItems > 1 && (initialResponse as any).nextCursor) {
+    if (totalItems > 1 && (initialResponse as CursorPaginatedResult).nextCursor) {
       // Act
       const result = await GetStaticFileRootTool.handler(
-        { cursor: (initialResponse as any).nextCursor },
+        { cursor: (initialResponse as CursorPaginatedResult).nextCursor },
         createMockRequestHandlerExtra()
       );
 

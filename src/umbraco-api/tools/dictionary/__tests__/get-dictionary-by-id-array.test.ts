@@ -24,7 +24,7 @@ describe("get-item-dictionary", () => {
   it("should get no dictionary items for empty request", async () => {
     // Get all dictionary items
     const result = await GetDictionaryByIdArrayTool.handler(
-      {} as any,
+      { id: undefined },
       createMockRequestHandlerExtra()
     );
     // Access structured content
@@ -41,7 +41,7 @@ describe("get-item-dictionary", () => {
 
     // Get by ID
     const result = await GetDictionaryByIdArrayTool.handler(
-      { id: [builder.getId()] } as any,
+      { id: [builder.getId()] },
       createMockRequestHandlerExtra()
     );
 
@@ -71,7 +71,7 @@ describe("get-item-dictionary", () => {
     const result = await GetDictionaryByIdArrayTool.handler(
       {
         id: [builder1.getId(), builder2.getId()],
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

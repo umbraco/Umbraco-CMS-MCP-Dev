@@ -43,7 +43,8 @@ describe("get-document-type-allowed-children", () => {
     const result = await GetDocumentTypeAllowedChildrenTool.handler(
       {
         id: parentBuilder.getId(),
-      } as any, createMockRequestHandlerExtra()
+        parentContentKey: undefined,
+      }, createMockRequestHandlerExtra()
     );
 
     // Parse the response
@@ -51,7 +52,7 @@ describe("get-document-type-allowed-children", () => {
 
     // Verify the response contains our child document type
     const foundChild = response.items.find(
-      (item: any) => item.name === TEST_CHILD_NAME
+      (item) => item.name === TEST_CHILD_NAME
     );
     expect(foundChild).toBeDefined();
     expect(foundChild!.name).toBe(TEST_CHILD_NAME);
@@ -68,7 +69,8 @@ describe("get-document-type-allowed-children", () => {
     const result = await GetDocumentTypeAllowedChildrenTool.handler(
       {
         id: BLANK_UUID,
-      } as any, createMockRequestHandlerExtra()
+        parentContentKey: undefined,
+      }, createMockRequestHandlerExtra()
     );
 
     expect(result).toMatchSnapshot();
@@ -84,7 +86,8 @@ describe("get-document-type-allowed-children", () => {
     const result = await GetDocumentTypeAllowedChildrenTool.handler(
       {
         id: parentBuilder.getId(),
-      } as any, createMockRequestHandlerExtra()
+        parentContentKey: undefined,
+      }, createMockRequestHandlerExtra()
     );
 
     // Parse and verify empty response

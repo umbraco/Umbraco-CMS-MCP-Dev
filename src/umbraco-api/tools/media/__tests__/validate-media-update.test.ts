@@ -38,7 +38,7 @@ describe("validate-media-update", () => {
       .build();
 
     const result = await ValidateMediaUpdateTool.handler(
-      { id: builder.getId(), data: updateModel } as any,
+      { id: builder.getId(), data: updateModel },
       createMockRequestHandlerExtra()
     );
     expect(result).toMatchSnapshot();
@@ -53,7 +53,7 @@ describe("validate-media-update", () => {
       .build();
 
     const result = await ValidateMediaUpdateTool.handler(
-      { id: BLANK_UUID, data: updateModel } as any,
+      { id: BLANK_UUID, data: updateModel },
       createMockRequestHandlerExtra()
     );
     expect(normalizeErrorResponse(result)).toMatchSnapshot();

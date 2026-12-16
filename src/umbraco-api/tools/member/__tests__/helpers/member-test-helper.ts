@@ -1,10 +1,13 @@
 import { UmbracoManagementClient } from "@umb-management-client";
+import type { MemberResponseModel } from "@/umbraco-api/schemas/index.js";
+
+type NormalizedMember = MemberResponseModel & { createDate?: string; updateDate?: string };
 
 export class MemberTestHelper {
-  static async findMember(username: string): Promise<any> {
+  static async findMember(username: string): Promise<MemberResponseModel | undefined> {
     const client = UmbracoManagementClient.getClient();
     const response = await client.getFilterMember({ filter: username });
-    return response.items.find((item: any) => item.username === username);
+    return response.items.find((item) => item.username === username);
   }
 
   static async cleanup(username: string): Promise<void> {
@@ -30,21 +33,21 @@ export class MemberTestHelper {
     }
   }
 
-  static normalize(member: any): any {
-    const normalized = this.normaliseIds(member);
+  static normalize(member: MemberResponseModel): NormalizedMember {
+    const normalized: NormalizedMember = this.normaliseIds(member);
     normalized.createDate = "<normalized>";
     normalized.updateDate = "<normalized>";
     if (normalized.lastPasswordChangeDate) {
       normalized.lastPasswordChangeDate = "<normalized>";
     }
-    normalized.variants?.forEach((variant: any) => {
+    normalized.variants?.forEach((variant) => {
       variant.createDate = "<normalized>";
       variant.updateDate = "<normalized>";
     });
     return normalized;
   }
 
-  static normaliseIds(member: any): any {
+  static normaliseIds(member: MemberResponseModel): MemberResponseModel {
     if (!member) return member;
 
     const normalized = { ...member };
