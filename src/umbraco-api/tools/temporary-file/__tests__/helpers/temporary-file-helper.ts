@@ -27,11 +27,11 @@ export class TemporaryFileTestHelper {
   static cleanFilePaths(response: CallToolResult) {
     response.content = response.content.map((r) => {
       const textContent = r as { type: "text"; text: string };
-      let lines = textContent.text.split("\n");
+      const lines = textContent.text.split("\n");
       const text = lines.shift();
       const jsonText = lines.join("\n");
 
-      var obj = JSON.parse(jsonText);
+      const obj = JSON.parse(jsonText);
       if (obj.cause) {
         obj.cause.path = "<image path>";
       }

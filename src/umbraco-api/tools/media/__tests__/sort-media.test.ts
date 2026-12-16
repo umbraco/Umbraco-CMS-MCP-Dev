@@ -43,14 +43,14 @@ describe("sort-media", () => {
       .withParent(folderBuilder.getId())
       .create();
 
-    var folderOrder = await folderBuilder.getChildren();
+    const folderOrder = await folderBuilder.getChildren();
 
     const result = await SortMediaTool.handler(
       { parent: { id: folderBuilder.getId() }, sorting: [{ id: media2Builder.getId(), sortOrder: 0 }] } as any,
       createMockRequestHandlerExtra()
     );
 
-    var folderReOrdered = await folderBuilder.getChildren();
+    const folderReOrdered = await folderBuilder.getChildren();
     expect(folderReOrdered.items).toEqual(folderOrder.items.reverse());
     expect(result).toMatchSnapshot();
   });
