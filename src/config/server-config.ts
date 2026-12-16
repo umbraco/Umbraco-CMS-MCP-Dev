@@ -25,6 +25,7 @@ import {
  * Custom configuration specific to this MCP server.
  * Add your own fields here - they will be parsed from CLI args or env vars.
  */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- intentional extension point
 export interface CustomServerConfig {
   // Add custom fields here, e.g.:
   // experimentalFeatures?: boolean;

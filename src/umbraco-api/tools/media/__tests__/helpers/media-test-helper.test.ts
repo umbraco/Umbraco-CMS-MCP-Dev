@@ -201,7 +201,7 @@ describe("MediaTestHelper", () => {
     await MediaTestHelper.restoreFromRecycleBin(TEST_RESTORE_MEDIA_NAME);
 
     // Should be back in normal tree
-    let foundInNormalTree = await MediaTestHelper.findMedia(
+    const foundInNormalTree = await MediaTestHelper.findMedia(
       TEST_RESTORE_MEDIA_NAME
     );
     expect(foundInNormalTree).toBeDefined();
