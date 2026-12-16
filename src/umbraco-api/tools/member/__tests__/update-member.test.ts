@@ -59,9 +59,9 @@ describe("update-member", () => {
     // Verify the member is updated
     const member = await MemberTestHelper.findMember(UPDATED_MEMBER_EMAIL);
     expect(member).toBeDefined();
-    expect(member.email).toBe(UPDATED_MEMBER_EMAIL);
-    expect(member.username).toBe(UPDATED_MEMBER_EMAIL);
-    expect(member.variants[0].name).toBe("Updated Name");
+    expect(member!.email).toBe(UPDATED_MEMBER_EMAIL);
+    expect(member!.username).toBe(UPDATED_MEMBER_EMAIL);
+    expect(member!.variants[0].name).toBe("Updated Name");
   });
 
   it("should return error for non-existent ID", async () => {

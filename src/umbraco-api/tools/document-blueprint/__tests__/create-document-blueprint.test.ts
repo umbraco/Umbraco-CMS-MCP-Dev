@@ -32,7 +32,7 @@ describe("create-document-blueprint", () => {
 
     // Create the blueprint
     const result = await CreateDocumentBlueprintTool.handler(
-      blueprintModel,
+      { id: undefined, parentId: undefined, ...blueprintModel },
       createMockRequestHandlerExtra()
     );
 
@@ -55,13 +55,13 @@ describe("create-document-blueprint", () => {
 
     // First create the blueprint
     await CreateDocumentBlueprintTool.handler(
-      blueprintModel,
+      { id: undefined, parentId: undefined, ...blueprintModel },
       createMockRequestHandlerExtra()
     );
 
     // Try to create it again
     const result = await CreateDocumentBlueprintTool.handler(
-      blueprintModel,
+      { id: undefined, parentId: undefined, ...blueprintModel },
       createMockRequestHandlerExtra()
     );
 
@@ -78,6 +78,7 @@ describe("create-document-blueprint", () => {
     // Arrange: Create blueprint with flattened parentId for tool
     const result = await CreateDocumentBlueprintTool.handler(
       {
+        id: undefined,
         values: [],
         variants: [{
           culture: null,
@@ -88,7 +89,7 @@ describe("create-document-blueprint", () => {
           id: ROOT_DOCUMENT_TYPE_ID
         },
         parentId: folderBuilder.getId()  // Flattened parent ID
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

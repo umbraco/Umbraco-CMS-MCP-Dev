@@ -47,7 +47,8 @@ describe("create-member-type", () => {
     };
 
     const result = await CreateMemberTypeTool.handler(
-      invalidModel as any,
+      // @ts-expect-error -- deliberately invalid input (missing required fields) to test the error path
+      invalidModel,
       createMockRequestHandlerExtra()
     );
 

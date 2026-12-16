@@ -43,7 +43,7 @@ describe("get-document-type-available-compositions", () => {
         currentPropertyAliases: [],
         currentCompositeIds: [],
         isElement: false,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Parse and filter just our test composition

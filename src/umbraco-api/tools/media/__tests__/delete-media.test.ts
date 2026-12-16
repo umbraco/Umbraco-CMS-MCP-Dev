@@ -39,7 +39,7 @@ describe("delete-media", () => {
     const result = await DeleteMediaTool.handler(
       {
         id: builder.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -56,7 +56,7 @@ describe("delete-media", () => {
     const result = await DeleteMediaTool.handler(
       {
         id: BLANK_UUID,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

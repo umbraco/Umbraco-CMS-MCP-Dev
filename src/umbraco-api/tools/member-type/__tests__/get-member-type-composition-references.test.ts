@@ -42,7 +42,7 @@ describe("get-member-type-composition-references", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberTypeCompositionReferencesTool, result);
-    const parsed = data.items as unknown as any[];
+    const parsed = data.items;
     const idToNormalize = parsed[0]?.id;
 
     // Normalize IDs and dates for snapshot testing
@@ -68,7 +68,7 @@ describe("get-member-type-composition-references", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberTypeCompositionReferencesTool, result);
-    const parsed = data.items as unknown as any[];
+    const parsed = data.items;
     const idToNormalize = parsed[0]?.id;
 
     // Normalize IDs and dates for snapshot testing

@@ -51,7 +51,7 @@ describe("update-dictionary-item", () => {
             },
           ],
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -84,7 +84,7 @@ describe("update-dictionary-item", () => {
           name,
           translations: [{ isoCode: DEFAULT_ISO_CODE, translation }],
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -112,7 +112,7 @@ describe("update-dictionary-item", () => {
             { isoCode: DEFAULT_ISO_CODE, translation: "Bad\u0007value" },
           ],
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -139,7 +139,7 @@ describe("update-dictionary-item", () => {
             },
           ],
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

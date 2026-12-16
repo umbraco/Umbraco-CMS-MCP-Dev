@@ -10,7 +10,7 @@ describe("get-models-builder-dashboard", () => {
 
   it("should get the models builder dashboard", async () => {
     const result = await GetModelsBuilderDashboardTool.handler(
-      {} as any,
+      {},
       createMockRequestHandlerExtra()
     );
 

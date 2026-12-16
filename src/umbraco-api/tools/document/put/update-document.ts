@@ -51,7 +51,7 @@ const UpdateDocumentTool = {
   },
   slices: ['update'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoDocumentPermissions.Update),
-  handler: (async (model: { id: string; data: any; confirmClearValues?: boolean }) => {
+  handler: (async (model: z.infer<z.ZodObject<typeof inputSchema>>) => {
     const incomingValues = model.data?.values;
     if (Array.isArray(incomingValues) && incomingValues.length === 0 && !model.confirmClearValues) {
       const client = UmbracoManagementClient.getClient();

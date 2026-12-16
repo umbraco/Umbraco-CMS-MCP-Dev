@@ -6,6 +6,10 @@ import { UmbracoManagementClient } from "@umb-management-client";
 import { setUmbracoVersion } from "../../../runtime-context.js";
 import { createMockRequestHandlerExtra } from "@umbraco-cms/mcp-server-sdk/testing";
 
+// Partial client mock: only the method under test is stubbed, so it cannot satisfy the full
+// client type without going through unknown.
+type UmbracoClient = ReturnType<typeof UmbracoManagementClient.getClient>;
+
 const DATA_TYPE_ID = "33333333-3333-3333-3333-333333333333";
 
 describe("get-data-type-schema (wrapper)", () => {
@@ -28,9 +32,9 @@ describe("get-data-type-schema (wrapper)", () => {
     };
     clientSpy.mockReturnValue({
       getDataTypeByIdSchema: jest.fn(async () => ({ data: fakeResponse })),
-    } as any);
+    } as unknown as UmbracoClient);
 
-    const result: any = await GetDataTypeSchemaTool.handler(
+    const result = await GetDataTypeSchemaTool.handler(
       { id: DATA_TYPE_ID },
       createMockRequestHandlerExtra()
     );
@@ -54,16 +58,16 @@ describe("get-data-type-schema (wrapper)", () => {
         statusText: "Not Found",
         data: problemDetails,
       })),
-    } as any);
+    } as unknown as UmbracoClient);
 
-    const result: any = await GetDataTypeSchemaTool.handler(
+    const result = await GetDataTypeSchemaTool.handler(
       { id: DATA_TYPE_ID },
       createMockRequestHandlerExtra()
     );
 
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toBeUndefined();
-    expect(JSON.parse(result.content[0].text)).toEqual(problemDetails);
+    expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual(problemDetails);
   });
 
   it("on <17.4 synthesizes a schema from the data type's editor alias", async () => {
@@ -77,16 +81,16 @@ describe("get-data-type-schema (wrapper)", () => {
     };
     clientSpy.mockReturnValue({
       getDataTypeById: jest.fn(async () => dataType),
-    } as any);
+    } as unknown as UmbracoClient);
 
-    const result: any = await GetDataTypeSchemaTool.handler(
+    const result = await GetDataTypeSchemaTool.handler(
       { id: DATA_TYPE_ID },
       createMockRequestHandlerExtra()
     );
 
     expect(dataTypeSchemaOutputSchema.safeParse(result.structuredContent).success).toBe(true);
-    expect(result.structuredContent.valueTypeName).toBe("STRING");
-    const synthesized = result.structuredContent.jsonSchema as any;
+    expect(result.structuredContent!.valueTypeName).toBe("STRING");
+    const synthesized = result.structuredContent!.jsonSchema as { editorAlias?: unknown; example?: unknown };
     expect(synthesized.editorAlias).toBe("Umbraco.TextBox");
     expect(synthesized.example).toBe("some string");
   });
@@ -102,15 +106,15 @@ describe("get-data-type-schema (wrapper)", () => {
     };
     clientSpy.mockReturnValue({
       getDataTypeById: jest.fn(async () => dataType),
-    } as any);
+    } as unknown as UmbracoClient);
 
-    const result: any = await GetDataTypeSchemaTool.handler(
+    const result = await GetDataTypeSchemaTool.handler(
       { id: DATA_TYPE_ID },
       createMockRequestHandlerExtra()
     );
 
     expect(dataTypeSchemaOutputSchema.safeParse(result.structuredContent).success).toBe(true);
-    expect(result.structuredContent.valueTypeName).toBeNull();
-    expect((result.structuredContent.jsonSchema as any).example).toBeUndefined();
+    expect(result.structuredContent!.valueTypeName).toBeNull();
+    expect((result.structuredContent!.jsonSchema as { editorAlias?: unknown; example?: unknown }).example).toBeUndefined();
   });
 });

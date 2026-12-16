@@ -1,5 +1,6 @@
-import CreateMediaMultipleTool from "../post/create-media-multiple.js";
-import CreateMediaTool from "../post/create-media.js";
+import CreateMediaMultipleTool, { createMediaMultipleOutputSchema } from "../post/create-media-multiple.js";
+import CreateMediaTool, { createMediaOutputSchema } from "../post/create-media.js";
+import { z } from "zod";
 import { MediaTestHelper } from "./helpers/media-test-helper.js";
 import { UmbracoManagementClient } from "@umb-management-client";
 import { join } from "path";
@@ -28,16 +29,19 @@ const TEST_PDF_PATH = join(process.cwd(), "/src/umbraco-api/tools/media/__tests_
 // hardcoding a media path that depends on a specific Umbraco DB state.
 let testImageUrl: string;
 
+type CreateMediaOutput = z.infer<typeof createMediaOutputSchema>;
+type CreateMediaMultipleOutput = z.infer<typeof createMediaMultipleOutputSchema>;
+
 describe("create-media-multiple", () => {
   setupTestEnvironment();
 
   beforeAll(async () => {
     await MediaTestHelper.cleanup(TEST_SEED_IMAGE_NAME);
     const result = await CreateMediaTool.handler(
-      { sourceType: "filePath", name: TEST_SEED_IMAGE_NAME, mediaTypeName: "Image", filePath: TEST_IMAGE_PATH } as any,
+      { sourceType: "filePath", name: TEST_SEED_IMAGE_NAME, mediaTypeName: "Image", filePath: TEST_IMAGE_PATH, fileUrl: undefined, file: undefined, fileAsBase64: undefined, parentId: undefined },
       createMockRequestHandlerExtra(),
     );
-    const seedId = (result.structuredContent as any)?.id;
+    const seedId = (result.structuredContent as CreateMediaOutput | undefined)?.id;
     if (!seedId) {
       throw new Error(`Failed to seed URL fixture: ${JSON.stringify(result.content)}`);
     }
@@ -67,10 +71,10 @@ describe("create-media-multiple", () => {
 
   it("should create multiple images in batch", async () => {
     const result = await CreateMediaMultipleTool.handler(
-      { sourceType: "filePath", files: [
+      { sourceType: "filePath", parentId: undefined, files: [
         { name: TEST_BATCH_IMAGE_1, filePath: TEST_IMAGE_PATH, mediaTypeName: "Image" },
         { name: TEST_BATCH_IMAGE_2, filePath: TEST_IMAGE_PATH, mediaTypeName: "Image" },
-      ]} as any,
+      ]},
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -80,10 +84,10 @@ describe("create-media-multiple", () => {
 
   it("should create multiple files with mixed media types", async () => {
     const result = await CreateMediaMultipleTool.handler(
-      { sourceType: "filePath", files: [
+      { sourceType: "filePath", parentId: undefined, files: [
         { name: TEST_MIXED_IMAGE, filePath: TEST_IMAGE_PATH, mediaTypeName: "Image" },
         { name: TEST_MIXED_FILE, filePath: TEST_PDF_PATH, mediaTypeName: "File" },
-      ]} as any,
+      ]},
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -93,7 +97,7 @@ describe("create-media-multiple", () => {
 
   it("should use default File media type when not specified", async () => {
     const result = await CreateMediaMultipleTool.handler(
-      { sourceType: "filePath", files: [{ name: TEST_BATCH_FILE_1, filePath: TEST_PDF_PATH }]} as any,
+      { sourceType: "filePath", parentId: undefined, files: [{ name: TEST_BATCH_FILE_1, filePath: TEST_PDF_PATH }]},
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -105,7 +109,7 @@ describe("create-media-multiple", () => {
       name: `_Test Batch ${i}`, filePath: TEST_IMAGE_PATH, mediaTypeName: "Image",
     }));
     const result = await CreateMediaMultipleTool.handler(
-      { sourceType: "filePath", files } as any,
+      { sourceType: "filePath", parentId: undefined, files },
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -114,10 +118,10 @@ describe("create-media-multiple", () => {
 
   it("should continue processing on individual file errors", async () => {
     const result = await CreateMediaMultipleTool.handler(
-      { sourceType: "filePath", files: [
+      { sourceType: "filePath", parentId: undefined, files: [
         { name: TEST_BATCH_IMAGE_1, filePath: TEST_IMAGE_PATH, mediaTypeName: "Image" },
         { name: TEST_BATCH_IMAGE_2, filePath: "/non/existent/file.jpg", mediaTypeName: "Image" },
-      ]} as any,
+      ]},
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -127,10 +131,10 @@ describe("create-media-multiple", () => {
 
   it("should create multiple media from URLs", async () => {
     const result = await CreateMediaMultipleTool.handler(
-      { sourceType: "url", files: [
+      { sourceType: "url", parentId: undefined, files: [
         { name: TEST_URL_BATCH_IMAGE_1, fileUrl: testImageUrl, mediaTypeName: "Image" },
         { name: TEST_URL_BATCH_IMAGE_2, fileUrl: testImageUrl, mediaTypeName: "Image" },
-      ]} as any,
+      ]},
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -148,6 +152,7 @@ describe("create-media-multiple", () => {
     const result = await CreateMediaMultipleTool.handler(
       {
         sourceType: "file",
+        parentId: undefined,
         files: [
           {
             name: TEST_FILE_BATCH_IMAGE_1,
@@ -160,10 +165,10 @@ describe("create-media-multiple", () => {
             mediaTypeName: "Image",
           },
         ],
-      } as any,
+      },
       createMockRequestHandlerExtra(),
     );
-    const sc = result.structuredContent as any;
+    const sc = result.structuredContent as CreateMediaMultipleOutput;
     expect(sc?.summary).toBe("Processed 2 files: 2 succeeded, 0 failed");
     expect(sc?.results).toHaveLength(2);
     expect(sc.results[0]).toMatchObject({ success: true, name: TEST_FILE_BATCH_IMAGE_1 });
@@ -176,6 +181,7 @@ describe("create-media-multiple", () => {
     const result = await CreateMediaMultipleTool.handler(
       {
         sourceType: "file",
+        parentId: undefined,
         files: [
           {
             name: TEST_FILE_BATCH_IMAGE_1,
@@ -184,12 +190,12 @@ describe("create-media-multiple", () => {
           },
           { name: TEST_FILE_BATCH_IMAGE_2, mediaTypeName: "Image" },
         ],
-      } as any,
+      },
       createMockRequestHandlerExtra(),
     );
     // The good entry should succeed; the missing-file entry should fail
     // without preventing the batch from completing (continue-on-error).
-    const sc = result.structuredContent as any;
+    const sc = result.structuredContent as CreateMediaMultipleOutput;
     expect(sc?.summary).toBe("Processed 2 files: 1 succeeded, 1 failed");
     expect(sc.results[0]).toMatchObject({ success: true, name: TEST_FILE_BATCH_IMAGE_1 });
     expect(sc.results[1]).toMatchObject({

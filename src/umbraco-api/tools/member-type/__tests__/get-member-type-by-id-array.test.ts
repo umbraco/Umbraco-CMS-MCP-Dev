@@ -30,7 +30,7 @@ describe("get-member-types-by-id-array", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberTypesByIdArrayTool, result);
-    const items = (data.items ?? []) as any[];
+    const items = data.items ?? [];
 
     expect(items).toMatchSnapshot();
   });
@@ -49,7 +49,7 @@ describe("get-member-types-by-id-array", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberTypesByIdArrayTool, result);
-    const items = (data.items ?? []) as any[];
+    const items = data.items ?? [];
     expect(items).toHaveLength(1);
     expect(items[0].name).toBe(TEST_MEMBER_TYPE_NAME);
     // Normalize for snapshot
@@ -78,13 +78,13 @@ describe("get-member-types-by-id-array", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberTypesByIdArrayTool, result);
-    const items = (data.items ?? []) as any[];
+    const items = data.items ?? [];
     expect(items).toHaveLength(2);
     expect(items[0].name).toBe(TEST_MEMBER_TYPE_NAME);
     expect(items[1].name).toBe(TEST_MEMBER_TYPE_NAME_2);
 
     // Normalize for snapshot
-    items.forEach((item: any) => {
+    items.forEach((item) => {
       item.id = BLANK_UUID;
     });
     expect(items).toMatchSnapshot();

@@ -1,7 +1,6 @@
 import FindDataTypeTool from "../get/find-data-type.js";
 import { DataTypeBuilder } from "./helpers/data-type-builder.js";
 import { DataTypeTestHelper } from "./helpers/data-type-test-helper.js";
-import { GetFilterDataTypeParams } from "@/umbraco-api/schemas/index.js";
 import {
   createMockRequestHandlerExtra,
   setupTestEnvironment,
@@ -27,14 +26,14 @@ describe("find-data-type", () => {
       .create();
 
     // Act - Use the tool to find by name
-    const params: GetFilterDataTypeParams = { name: TEST_DATATYPE_NAME};
-    const result = await FindDataTypeTool.handler(params as any, createMockRequestHandlerExtra());
+    const params = { name: TEST_DATATYPE_NAME, editorUiAlias: undefined, editorAlias: undefined };
+    const result = await FindDataTypeTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert - Verify the data type was found
     const data = validateToolResponse(FindDataTypeTool, result);
     expect(data.total).toBeGreaterThan(0);
     const found = data.items.find(
-      (dt: any) => dt.name === TEST_DATATYPE_NAME
+      (dt) => dt.name === TEST_DATATYPE_NAME
     );
     expect(found).toBeTruthy();
     expect(found!.name).toBe(TEST_DATATYPE_NAME);
@@ -42,8 +41,8 @@ describe("find-data-type", () => {
 
   it("should return no results for a non-existent name", async () => {
     // Act - Search for non-existent data type
-    const params: GetFilterDataTypeParams = { name: "nonexistentdatatype_" + Date.now()};
-    const result = await FindDataTypeTool.handler(params as any, createMockRequestHandlerExtra());
+    const params = { name: "nonexistentdatatype_" + Date.now(), editorUiAlias: undefined, editorAlias: undefined };
+    const result = await FindDataTypeTool.handler(params, createMockRequestHandlerExtra());
 
     // Assert - Verify no results
     const data = validateToolResponse(FindDataTypeTool, result);

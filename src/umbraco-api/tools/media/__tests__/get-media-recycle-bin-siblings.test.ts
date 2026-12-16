@@ -67,8 +67,11 @@ describe("get-media-recycle-bin-siblings", () => {
     // Act: Get siblings of the first child in recycle bin
     const result = await GetMediaRecycleBinSiblingsTool.handler(
       {
+        before: undefined,
+        after: undefined,
+        dataTypeId: undefined,
         target: sibling1InRecycleBin?.id,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -81,8 +84,11 @@ describe("get-media-recycle-bin-siblings", () => {
     // Act: Try to get siblings for non-existent media item in recycle bin
     const result = await GetMediaRecycleBinSiblingsTool.handler(
       {
+        before: undefined,
+        after: undefined,
+        dataTypeId: undefined,
         target: BLANK_UUID,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

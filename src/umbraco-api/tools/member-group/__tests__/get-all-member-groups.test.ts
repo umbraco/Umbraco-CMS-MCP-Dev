@@ -39,7 +39,7 @@ describe("get-all-member-groups", () => {
 
     // Assert - Validate response against tool's output schema
     const data = validateToolResponse(GetAllMemberGroupsTool, result);
-    const names = data.items ? data.items.map((item: any) => item.name) : [];
+    const names = data.items ? data.items.map((item) => item.name) : [];
     expect(names).toEqual(expect.arrayContaining([TEST_GROUP_NAME_1, TEST_GROUP_NAME_2]));
   });
 

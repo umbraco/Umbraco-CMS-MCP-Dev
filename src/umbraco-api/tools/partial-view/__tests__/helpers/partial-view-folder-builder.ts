@@ -1,11 +1,12 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import { CreatePartialViewFolderRequestModel } from "@/umbraco-api/schemas/index.js";
 import { postPartialViewFolderBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
+import type { PartialViewTreeItem } from "./partial-view-helper.js";
 
 export class PartialViewFolderBuilder {
   private model: Partial<CreatePartialViewFolderRequestModel> = {};
   private createdPath: string | null = null;
-  private createdItem: any | null = null;
+  private createdItem: PartialViewTreeItem | null = null;
 
   withName(name: string): PartialViewFolderBuilder {
     this.model.name = name;
@@ -63,7 +64,7 @@ export class PartialViewFolderBuilder {
     return this.createdPath;
   }
 
-  getItem(): any {
+  getItem(): PartialViewTreeItem {
     if (!this.createdItem) {
       throw new Error("No partial view folder has been created yet");
     }

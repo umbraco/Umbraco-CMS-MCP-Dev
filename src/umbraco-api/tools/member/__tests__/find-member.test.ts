@@ -34,7 +34,7 @@ describe("find-member", () => {
 
     // Use the tool to find by username
     const result = await FindMemberTool.handler(
-      { filter: TEST_MEMBER_USERNAME, orderBy: "username" } as any,
+      { filter: TEST_MEMBER_USERNAME, orderBy: "username", orderDirection: undefined, memberTypeId: undefined, memberGroupName: undefined, isApproved: undefined, isLockedOut: undefined },
       createMockRequestHandlerExtra()
     );
 
@@ -42,7 +42,7 @@ describe("find-member", () => {
     const data = validateToolResponse(FindMemberTool, result);
     expect(data.total).toBeGreaterThan(0);
     const found = data.items.find(
-      (m: any) => m.username === TEST_MEMBER_USERNAME
+      (m) => m.username === TEST_MEMBER_USERNAME
     );
     expect(found).toBeTruthy();
     expect(found!.email).toBe(TEST_MEMBER_EMAIL);
@@ -53,7 +53,12 @@ describe("find-member", () => {
       {
         filter: "nonexistentuser_" + Date.now(),
         orderBy: "username",
-      } as any,
+        orderDirection: undefined,
+        memberTypeId: undefined,
+        memberGroupName: undefined,
+        isApproved: undefined,
+        isLockedOut: undefined,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -82,7 +87,7 @@ describe("find-member", () => {
 
     // Use the tool to get only one result
     const result = await FindMemberTool.handler(
-      { filter: "findmember@example.com", orderBy: "username" } as any,
+      { filter: "findmember@example.com", orderBy: "username", orderDirection: undefined, memberTypeId: undefined, memberGroupName: undefined, isApproved: undefined, isLockedOut: undefined },
       createMockRequestHandlerExtra()
     );
 

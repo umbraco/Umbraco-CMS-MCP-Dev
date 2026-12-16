@@ -1,7 +1,10 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import { CreateTemplateRequestModel } from "@/umbraco-api/schemas/index.js";
-import { postTemplateBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
+import { getItemTemplateSearchResponse, postTemplateBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
+import { z } from "zod";
 import { TemplateTestHelper } from "./template-helper.js";
+
+type TemplateSearchItem = z.infer<typeof getItemTemplateSearchResponse>["items"][number];
 
 export class TemplateBuilder {
   private model: Partial<CreateTemplateRequestModel> = {
@@ -9,7 +12,7 @@ export class TemplateBuilder {
     alias: "",
     content: null,
   };
-  private createdItem: any = null;
+  private createdItem: TemplateSearchItem | null = null;
   private masterTemplateAlias: string | null = null;
 
   withName(name: string): TemplateBuilder {
@@ -97,7 +100,7 @@ export class TemplateBuilder {
     return this.createdItem.id;
   }
 
-  getCreatedItem(): any {
+  getCreatedItem(): TemplateSearchItem {
     if (!this.createdItem) {
       throw new Error("No template has been created yet");
     }

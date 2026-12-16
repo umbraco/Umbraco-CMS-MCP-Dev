@@ -56,7 +56,7 @@ describe("get-webhook", () => {
     expect(response.items.length).toBeGreaterThanOrEqual(1);
 
     // Find our webhook in the results
-    const ourWebhook = response.items.find((item: any) => item.name === TEST_WEBHOOK_NAME);
+    const ourWebhook = response.items.find((item) => item.name === TEST_WEBHOOK_NAME);
     expect(ourWebhook).toBeDefined();
     expect(ourWebhook?.name).toBe(TEST_WEBHOOK_NAME);
 

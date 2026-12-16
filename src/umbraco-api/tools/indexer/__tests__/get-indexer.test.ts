@@ -20,7 +20,7 @@ describe("get-indexer", () => {
     // Normalize dynamic values that change based on content/schema
     const snapshot = createSnapshotResult(result);
     if (snapshot.structuredContent?.items && Array.isArray(snapshot.structuredContent.items)) {
-      snapshot.structuredContent.items = snapshot.structuredContent.items.map((item: any) => ({
+      snapshot.structuredContent.items = snapshot.structuredContent.items.map((item: Record<string, unknown>) => ({
         ...item,
         documentCount: "NORMALIZED_COUNT",
         fieldCount: "NORMALIZED_COUNT"

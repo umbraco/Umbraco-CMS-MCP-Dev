@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { getItemMemberSearchResponse } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import GetItemMemberSearchTool from "../get/get-item-member-search.js";
 import { MemberBuilder } from "./helpers/member-builder.js";
 import { MemberTestHelper } from "./helpers/member-test-helper.js";
@@ -44,7 +46,7 @@ describe("get-item-member-search", () => {
 
     // Act - Search for the member
     const result = await GetItemMemberSearchTool.handler(
-      { query: TEST_MEMBER_USERNAME } as any,
+      { query: TEST_MEMBER_USERNAME, allowedMemberTypes: undefined },
       createMockRequestHandlerExtra()
     );
 
@@ -57,7 +59,7 @@ describe("get-item-member-search", () => {
     // Act - Search for a member that doesn't exist using a very unique string
     const uniqueQuery = `xYz_NoNe_ExIsT_${Date.now()}_${Math.random().toString(36).substring(7)}@nowhere.invalid`;
     const result = await GetItemMemberSearchTool.handler(
-      { query: uniqueQuery } as any,
+      { query: uniqueQuery, allowedMemberTypes: undefined },
       createMockRequestHandlerExtra()
     );
 
@@ -104,10 +106,11 @@ describe("get-item-member-search", () => {
     // candidate avoids that entirely.
     const maxAttempts = 20;
     const pollIntervalMs = 500;
-    let data: any;
+    let data!: z.infer<typeof getItemMemberSearchResponse>;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const result = await GetItemMemberSearchTool.handler(
-        { query: "itemsearch", take: 1 } as any,
+        // @ts-expect-error -- take is not in the cursor-paginated input type; passed as-is to preserve the existing request
+        { query: "itemsearch", take: 1 },
         createMockRequestHandlerExtra()
       );
       data = validateToolResponse(GetItemMemberSearchTool, result);

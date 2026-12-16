@@ -3,6 +3,9 @@ import { CurrentUserResponseModel } from "@/umbraco-api/schemas/currentUserRespo
 import { setUmbracoVersion, setAllowFilePathUploads } from "../collections.js";
 import { getUmbracoVersion, isUmbracoAtLeast } from "../umbraco-api/runtime-context.js";
 import { MediaCollection } from "../umbraco-api/tools/media/index.js";
+import { z } from "zod";
+
+type CreateMediaInputShape = { sourceType: z.ZodEnum };
 
 // Regression test for #563: in-process consumers that import
 // "@umbraco-cms/mcp-dev/collections" instead of spawning the stdio process
@@ -45,11 +48,11 @@ describe("./collections exports the runtime setters src/index.ts uses at startup
     setAllowFilePathUploads(false);
     const createMediaWithout = MediaCollection.tools(userMock).find((t) => t.name === "create-media");
     expect(createMediaWithout).toBeDefined();
-    expect((createMediaWithout!.inputSchema as any).sourceType.options).not.toContain("filePath");
+    expect((createMediaWithout!.inputSchema as CreateMediaInputShape).sourceType.options).not.toContain("filePath");
 
     setAllowFilePathUploads(true);
     const createMediaWith = MediaCollection.tools(userMock).find((t) => t.name === "create-media");
     expect(createMediaWith).toBeDefined();
-    expect((createMediaWith!.inputSchema as any).sourceType.options).toContain("filePath");
+    expect((createMediaWith!.inputSchema as CreateMediaInputShape).sourceType.options).toContain("filePath");
   });
 });

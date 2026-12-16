@@ -10,7 +10,7 @@ describe("get-media-configuration", () => {
 
   it("should get media configuration", async () => {
     const result = await GetMediaConfigurationTool.handler(
-      {} as any,
+      {},
       createMockRequestHandlerExtra()
     );
 

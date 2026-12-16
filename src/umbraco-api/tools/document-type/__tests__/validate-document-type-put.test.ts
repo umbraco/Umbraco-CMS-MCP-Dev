@@ -26,7 +26,7 @@ describe("validate-document-type", () => {
       {
         id: builder.getId(),
         data: model,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
     expect(result).toMatchSnapshot();
   });
@@ -52,7 +52,7 @@ describe("validate-document-type", () => {
       {
         id: "00000000-0000-0000-0000-000000000000",
         data: invalidModel,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
   });

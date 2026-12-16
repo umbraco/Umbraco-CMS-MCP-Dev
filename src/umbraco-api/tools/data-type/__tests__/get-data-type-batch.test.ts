@@ -62,7 +62,7 @@ describe("get-data-type-batch", () => {
     const data = validateToolResponse(GetDataTypeBatchTool, result);
     expect(data.total).toBe(2);
     expect(data.items).toHaveLength(2);
-    const names = data.items.map((i: any) => i.name).sort();
+    const names = data.items.map((i) => i.name).sort();
     expect(names).toEqual([TEST_DATATYPE_NAME, TEST_DATATYPE_NAME_2].sort());
     expect(createSnapshotResult(result)).toMatchSnapshot();
   });

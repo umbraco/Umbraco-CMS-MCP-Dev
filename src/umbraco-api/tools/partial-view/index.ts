@@ -7,6 +7,7 @@ import UpdatePartialViewTool from "./put/update-partial-view.js";
 import RenamePartialViewTool from "./put/rename-partial-view.js";
 import DeletePartialViewTool from "./delete/delete-partial-view.js";
 import DeletePartialViewFolderTool from "./delete/delete-partial-view-folder.js";
+import type { CollectionTools } from "../collection-tools.js";
 
 // Snippet operations
 import GetPartialViewSnippetTool from "./get/get-partial-view-snippet.js";
@@ -23,7 +24,6 @@ import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
 
 export const PartialViewCollection: ToolCollectionExport = {
@@ -34,7 +34,7 @@ export const PartialViewCollection: ToolCollectionExport = {
     dependencies: []
   },
   tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     if (AuthorizationPolicies.TreeAccessPartialViews(user)) {
       // Basic CRUD operations
