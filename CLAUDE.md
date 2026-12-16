@@ -43,6 +43,8 @@ Package versions follow the Umbraco CMS release cadence, not strict semver:
 ## Build / test / tooling
 
 - `npm run compile` — tsc type-check (safe to run anytime).
+- `npm run lint` — ESLint (flat config in `eslint.config.js`; safe to run anytime). CI fails on any lint error.
+  `npm run lint:fix` applies auto-fixes. Warnings (`no-explicit-any`, unused vars) don't fail CI, but don't add new ones.
 - `npm run build` — tsup build.
 - `npm run generate` — regenerate the Orval client (requires Umbraco running, plus
   `UMBRACO_BASE_URL`/`UMBRACO_CLIENT_ID`/`UMBRACO_CLIENT_SECRET` in `.env` — the SDK's
@@ -118,7 +120,13 @@ npm run test:evals
 
 # Compile check — safe to run anytime
 npm run compile
+
+# Lint — safe to run anytime
+npm run lint
 ```
+
+**After changing any code, run `npm run compile` and `npm run lint` and fix all errors before
+committing or reporting the task done.** Both run in CI (Test Suite job) and block the PR.
 
 ### Test failure workflow
 
