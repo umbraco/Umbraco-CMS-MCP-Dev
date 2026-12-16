@@ -27,6 +27,15 @@ import {
   validateToolResponse,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
+// A block property value as navigated by the nested-update assertions: either a nested
+// BlockList value (`contentData`) or a RichText value (`blocks.contentData`). Scalar property
+// values are only compared with toBe, so the object shape is sufficient.
+type NestedBlockData = { key: string; values: Array<{ alias: string; value: NestedPropertyValue }> };
+type NestedPropertyValue = {
+  contentData: NestedBlockData[];
+  blocks: { contentData: NestedBlockData[] };
+};
+
 // Test constants
 const TEST_DOCUMENT_NAME = "_Test Block Property Document";
 const TEST_ELEMENT_TYPE_NAME = "_Test Block Element Type";
@@ -1378,7 +1387,7 @@ describe("update-block-property", () => {
           key: string;
           values: Array<{
             alias: string;
-            value: any;
+            value: NestedPropertyValue;
           }>
         }>
       };
@@ -2155,7 +2164,7 @@ describe("update-block-property", () => {
           key: string;
           values: Array<{
             alias: string;
-            value: any;
+            value: NestedPropertyValue;
           }>
         }>
       };

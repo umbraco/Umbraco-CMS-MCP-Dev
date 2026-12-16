@@ -37,7 +37,7 @@ const UpdateAndPublishElementTool = {
   },
   slices: ['update'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoElementPermissions.Publish),
-  handler: (async (model: { id: string; data: any }) => {
+  handler: (async (model: z.infer<z.ZodObject<typeof inputSchema>>) => {
     return executeVoidApiCall((client) =>
       client.putElementByIdUpdateAndPublish(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );

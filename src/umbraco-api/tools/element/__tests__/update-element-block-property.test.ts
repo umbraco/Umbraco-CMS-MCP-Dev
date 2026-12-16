@@ -1211,14 +1211,16 @@ describe("update-element-block-property", () => {
       expect(createSnapshotResult(result, elementId)).toMatchSnapshot();
 
       const updatedBlockValue = (await getBlockPropertyValue(elementId, "nestedGridBlocks")) as {
-        contentData: Array<{ key: string; values: Array<{ alias: string; value: any }> }>;
+        contentData: Array<{ key: string; values: Array<{ alias: string; value: unknown }> }>;
       };
+      type NestedBlockValue = { contentData: Array<{ key: string; values: Array<{ alias: string; value: unknown }> }> };
 
       const gridBlock = updatedBlockValue.contentData.find((b) => b.key === gridBlockKey);
       expect(gridBlock?.values.find((v) => v.alias === "gridSectionTitle")?.value).toBe("Updated Grid Section");
       const nestedBlocksProperty = gridBlock?.values.find((v) => v.alias === "nestedBlocks");
-      const innerBlock = nestedBlocksProperty?.value.contentData.find((b: { key: string }) => b.key === innerBlockKey);
-      expect(innerBlock?.values.find((v: { alias: string }) => v.alias === "innerTitle")?.value).toBe("Updated Inner Title");
+      const nestedBlocksValue = nestedBlocksProperty?.value as NestedBlockValue | undefined;
+      const innerBlock = nestedBlocksValue?.contentData.find((b) => b.key === innerBlockKey);
+      expect(innerBlock?.values.find((v) => v.alias === "innerTitle")?.value).toBe("Updated Inner Title");
     });
   });
 

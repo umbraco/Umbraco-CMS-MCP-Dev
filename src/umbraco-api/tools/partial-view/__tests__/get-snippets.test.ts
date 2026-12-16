@@ -18,7 +18,8 @@ describe("get-snippets", () => {
       const params = { take: 10 };
 
       // Act
-      const result = await GetPartialViewSnippetTool.handler(params as any, createMockRequestHandlerExtra());
+      // @ts-expect-error -- take is not in the cursor-paginated input type; passed as-is to preserve the existing request
+      const result = await GetPartialViewSnippetTool.handler(params, createMockRequestHandlerExtra());
 
       // Assert
       const normalizedResult = createSnapshotResult(result);
@@ -92,7 +93,8 @@ describe("get-snippets", () => {
   describe("GetPartialViewSnippetByIdTool", () => {
     it("should get a specific partial view snippet by ID", async () => {
       // Arrange - First get available snippets to find a valid ID
-      const listResult = await GetPartialViewSnippetTool.handler({ take: 10 } as any, createMockRequestHandlerExtra());
+      // @ts-expect-error -- take is not in the cursor-paginated input type; passed as-is to preserve the existing request
+      const listResult = await GetPartialViewSnippetTool.handler({ take: 10 }, createMockRequestHandlerExtra());
       const listResponseData = validateToolResponse(GetPartialViewSnippetTool, listResult);
 
       // Skip this test if no snippets are available

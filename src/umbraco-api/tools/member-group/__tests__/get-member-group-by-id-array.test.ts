@@ -28,7 +28,7 @@ describe("get-item-member-group", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberGroupByIdArrayTool, result);
-    const items = (data.items ?? []) as any[];
+    const items = data.items ?? [];
     expect(items).toMatchSnapshot();
   });
 
@@ -43,7 +43,7 @@ describe("get-item-member-group", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberGroupByIdArrayTool, result);
-    const items = (data.items ?? []) as any[];
+    const items = data.items ?? [];
     expect(items).toHaveLength(1);
     expect(items[0].name).toBe(TEST_GROUP_NAME_1);
     items[0].id = BLANK_UUID;
@@ -64,11 +64,11 @@ describe("get-item-member-group", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberGroupByIdArrayTool, result);
-    const items = (data.items ?? []) as any[];
+    const items = data.items ?? [];
     expect(items).toHaveLength(2);
     expect(items[0].name).toBe(TEST_GROUP_NAME_1);
     expect(items[1].name).toBe(TEST_GROUP_NAME_2);
-    items.forEach((item: any) => {
+    items.forEach((item) => {
       item.id = BLANK_UUID;
     });
     expect(items).toMatchSnapshot();

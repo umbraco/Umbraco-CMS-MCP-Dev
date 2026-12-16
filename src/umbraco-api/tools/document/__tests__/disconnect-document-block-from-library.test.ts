@@ -5,7 +5,8 @@ import {
   DocumentBlockTestHelper,
   createBlockSnapshotResult,
   DOCUMENT_BLOCK_PROPERTY_ALIASES as ALIASES,
-  type DocumentBlockInfrastructure
+  type DocumentBlockInfrastructure,
+  type ToolCallArgs
 } from "./helpers/document-block-test-helper.js";
 import { ElementBuilder } from "../../element/__tests__/helpers/element-builder.js";
 import { ElementTestHelper } from "../../element/__tests__/helpers/element-test-helper.js";
@@ -15,6 +16,8 @@ import {
   validateStructuredContent,
   validateErrorResult,
 } from "@umbraco-cms/mcp-server-sdk/testing";
+
+type DisconnectDocumentBlockFromLibraryArgs = Parameters<typeof DisconnectDocumentBlockFromLibraryTool.handler>[0];
 
 const TEST_DOCUMENT_NAME = "_Test Disconnect Block From Library";
 const TEST_ELEMENT_NAME = "_Test Disconnect Library Element";
@@ -35,9 +38,9 @@ describe("disconnect-document-block-from-library", () => {
     await DocumentBlockTestHelper.cleanup([TEST_DOCUMENT_NAME]);
   });
 
-  const call = (args: Record<string, unknown>) =>
+  const call = (args: ToolCallArgs<DisconnectDocumentBlockFromLibraryArgs>) =>
     DisconnectDocumentBlockFromLibraryTool.handler(
-      { culture: null, segment: null, ...args } as any,
+      { culture: null, segment: null, ...args } as DisconnectDocumentBlockFromLibraryArgs,
       createMockRequestHandlerExtra()
     );
 
@@ -52,7 +55,19 @@ describe("disconnect-document-block-from-library", () => {
       .withDocumentType(infra.docTypeId)
       .create()).getId();
     const inserted = await CreateDocumentBlockTool.handler(
-      { culture: null, segment: null, documentId, propertyAlias, libraryElementId: elementId } as any,
+      {
+        culture: null,
+        segment: null,
+        documentId,
+        propertyAlias,
+        libraryElementId: elementId,
+        contentTypeKey: undefined,
+        properties: undefined,
+        settings: undefined,
+        placement: undefined,
+        grid: undefined,
+        expectedKind: undefined,
+      },
       createMockRequestHandlerExtra()
     );
     expect(inserted.isError).toBeFalsy();
@@ -77,7 +92,7 @@ describe("disconnect-document-block-from-library", () => {
     expect(layout[0].isExternalContent ?? false).toBe(false);
     expect(value.contentData).toHaveLength(1);
     expect(value.contentData[0]).toMatchObject({ key: newKey, contentTypeKey: infra.elementTypeId });
-    expect(value.contentData[0].values.find((v: any) => v.alias === "title")?.value).toBe(ELEMENT_TITLE);
+    expect(value.contentData[0].values.find((v) => v.alias === "title")?.value).toBe(ELEMENT_TITLE);
     expect(value.expose).toEqual([{ contentKey: newKey, culture: null }]);
     // The Element stays in the Library
     expect(await ElementTestHelper.findElement(TEST_ELEMENT_NAME)).toBeDefined();
@@ -95,7 +110,7 @@ describe("disconnect-document-block-from-library", () => {
     const value = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.richText);
     expect(value.markup).toContain(`data-content-key="${newKey}"`);
     expect(value.markup).not.toContain(elementId);
-    expect(value.blocks.contentData.map((b: any) => b.key)).toEqual([newKey]);
+    expect(value.blocks.contentData.map((b) => b.key)).toEqual([newKey]);
   });
 
   it("should refuse a block that holds local content", async () => {
@@ -105,10 +120,22 @@ describe("disconnect-document-block-from-library", () => {
       .withDocumentType(infra.docTypeId)
       .create()).getId();
     const created = await CreateDocumentBlockTool.handler(
-      { culture: null, segment: null, documentId, propertyAlias: ALIASES.blockList, contentTypeKey: infra.elementTypeId } as any,
+      {
+        culture: null,
+        segment: null,
+        documentId,
+        propertyAlias: ALIASES.blockList,
+        contentTypeKey: infra.elementTypeId,
+        libraryElementId: undefined,
+        properties: undefined,
+        settings: undefined,
+        placement: undefined,
+        grid: undefined,
+        expectedKind: undefined,
+      },
       createMockRequestHandlerExtra()
     );
-    const contentKey = (created.structuredContent as any).results[0].contentKey;
+    const contentKey = (created.structuredContent as { results: Array<{ contentKey: string }> }).results[0].contentKey;
 
     // Act
     const result = await call({ documentId, propertyAlias: ALIASES.blockList, contentKey });

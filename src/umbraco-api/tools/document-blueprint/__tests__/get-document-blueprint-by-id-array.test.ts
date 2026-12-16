@@ -24,7 +24,7 @@ describe("get-item-document-blueprint", () => {
   it("should get no document blueprints for empty request", async () => {
     // Get all document blueprints
     const result = await GetDocumentBlueprintByIdArrayTool.handler(
-      {} as any,
+      { id: undefined },
       createMockRequestHandlerExtra()
     );
     const data = validateToolResponse(GetDocumentBlueprintByIdArrayTool, result);
@@ -75,7 +75,7 @@ describe("get-item-document-blueprint", () => {
     expect(data.items[1].name).toBe(TEST_BLUEPRINT_NAME_2);
 
     // Normalize for snapshot
-    data.items.forEach((item: any) => {
+    data.items.forEach((item) => {
       item.id = BLANK_UUID;
     });
     expect(data.items).toMatchSnapshot();

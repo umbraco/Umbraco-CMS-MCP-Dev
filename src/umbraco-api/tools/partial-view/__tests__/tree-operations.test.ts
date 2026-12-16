@@ -58,7 +58,7 @@ describe("partial-view-tree-operations", () => {
       const result = await GetPartialViewChildrenTool.handler(
         {
           parentPath: TEST_FOLDER_NAME,
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
 
@@ -75,7 +75,7 @@ describe("partial-view-tree-operations", () => {
       const result = await GetPartialViewChildrenTool.handler(
         {
           parentPath: "_NonExistentFolder",
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
 

@@ -23,7 +23,8 @@ describe("get-document-type-allowed-for-blueprint", () => {
       .create();
 
     const result = await GetDocumentTypeAllowedForBlueprintTool.handler(
-      { take: 500 } as any,
+      // @ts-expect-error -- take is not part of the cursor-paginated input schema; passed through deliberately to widen the page
+      { take: 500 },
       createMockRequestHandlerExtra()
     );
 

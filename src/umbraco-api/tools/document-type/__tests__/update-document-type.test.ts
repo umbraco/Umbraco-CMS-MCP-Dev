@@ -45,7 +45,7 @@ describe("update-document-type", () => {
       {
         id: builder.getId(),
         data: updateModel,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Verify the handler response using snapshot
@@ -83,7 +83,7 @@ describe("update-document-type", () => {
     });
 
     const result = await UpdateDocumentTypeTool.handler(
-      { id: builder.getId(), data } as any,
+      { id: builder.getId(), data },
       createMockRequestHandlerExtra()
     );
 
@@ -109,7 +109,7 @@ describe("update-document-type", () => {
     });
 
     const result = await UpdateDocumentTypeTool.handler(
-      { id: builder.getId(), data } as any,
+      { id: builder.getId(), data },
       createMockRequestHandlerExtra()
     );
 
@@ -131,7 +131,7 @@ describe("update-document-type", () => {
       {
         id: BLANK_UUID,
         data: updateModel,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Verify the error response using snapshot
@@ -159,7 +159,7 @@ describe("update-document-type", () => {
       {
         id: builder.getId(),
         data: updateModel,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Verify the handler response using snapshot

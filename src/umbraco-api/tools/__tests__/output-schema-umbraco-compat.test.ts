@@ -50,16 +50,51 @@ function sampleForFormat(format: string): string | undefined {
   }
 }
 
+/** Entry in a Zod string schema's checks (shape varies across Zod versions). */
+interface LooseZodCheck {
+  format?: string;
+  minLength?: number;
+  def?: { format?: string };
+}
+
+/**
+ * Loose view of a Zod schema definition — Zod 4 exposes it as `def`, Zod 3 as `_def`.
+ * Only the fields this generator reads are listed; which are present depends on `type`.
+ */
+interface LooseZodDef {
+  type?: string;
+  typeName?: string;
+  format?: string;
+  checks?: LooseZodCheck[];
+  shape?: Record<string, z.ZodType>;
+  element?: z.ZodType;
+  /** Array element (Zod 3) or tuple members. */
+  items?: unknown;
+  innerType?: z.ZodType;
+  options?: z.ZodType[];
+  entries?: Record<string, unknown>;
+  values?: unknown[];
+  value?: unknown;
+  valueType?: z.ZodType;
+  left?: z.ZodType;
+  right?: z.ZodType;
+}
+
+function getDef(schema: object): LooseZodDef | undefined {
+  const internals = schema as { def?: LooseZodDef; _def?: LooseZodDef };
+  return internals.def ?? internals._def;
+}
+
 /**
  * Generates a sample value for a Zod schema using Umbraco-realistic values
  * that stress-test format validators. GUIDs use non-RFC 4122 values,
  * dates use local-time format, etc.
  */
 function generateSample(schema: z.ZodType): unknown {
-  const def = (schema as any).def ?? (schema as any)._def;
+  const def = getDef(schema);
   if (!def) return undefined;
 
-  const type: string = def.type ?? def.typeName;
+  const type = def.type ?? def.typeName;
   const format: string | undefined = def.format;
 
   // Check top-level format first (Zod 4 string subtypes like ZodGUID, ZodUUID
@@ -72,7 +107,7 @@ function generateSample(schema: z.ZodType): unknown {
   switch (type) {
     case "string": {
       // Check for format constraints in checks array (e.g. zod.string().datetime())
-      const checks: any[] = def.checks ?? [];
+      const checks: LooseZodCheck[] = def.checks ?? [];
       for (const check of checks) {
         const checkFormat = check?.format ?? check?.def?.format;
         if (checkFormat) {
@@ -81,7 +116,7 @@ function generateSample(schema: z.ZodType): unknown {
         }
       }
       // Plain string — check for minLength
-      const minLen = checks.find((c: any) => c?.minLength != null)?.minLength ?? 0;
+      const minLen = checks.find((c) => c?.minLength != null)?.minLength ?? 0;
       return minLen > 0 ? "a".repeat(minLen) : "test-string";
     }
 
@@ -102,7 +137,7 @@ function generateSample(schema: z.ZodType): unknown {
     }
 
     case "array": {
-      const element = def.element ?? def.items;
+      const element = def.element ?? (def.items as z.ZodType | undefined);
       return element ? [generateSample(element)] : [];
     }
 
@@ -146,12 +181,12 @@ function generateSample(schema: z.ZodType): unknown {
       // Merge samples from both sides
       const left = def.left ? generateSample(def.left) : {};
       const right = def.right ? generateSample(def.right) : {};
-      return { ...(left as any), ...(right as any) };
+      return { ...(left as object), ...(right as object) };
     }
 
     case "tuple": {
       // Generate a sample for each item in the tuple
-      const items: any[] = def.items ?? [];
+      const items = (def.items ?? []) as z.ZodType[];
       return items.map((item: z.ZodType) => generateSample(item));
     }
 

@@ -38,7 +38,7 @@ describe("get-media-type-available-compositions", () => {
         id: mediaTypeBuilder.getId(),
         currentPropertyAliases: [],
         currentCompositeIds: [],
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

@@ -23,13 +23,13 @@ describe("get-data-type-schema (integration)", () => {
       .withTextbox()
       .create();
 
-    const result: any = await GetDataTypeSchemaTool.handler(
+    const result = await GetDataTypeSchemaTool.handler(
       { id: builder.getId() },
       createMockRequestHandlerExtra()
     );
 
     expect(dataTypeSchemaOutputSchema.safeParse(result.structuredContent).success).toBe(true);
-    expect(result.structuredContent.jsonSchema).toBeDefined();
-    expect(result.structuredContent.jsonSchema).not.toBeNull();
+    expect(result.structuredContent!.jsonSchema).toBeDefined();
+    expect(result.structuredContent!.jsonSchema).not.toBeNull();
   });
 });

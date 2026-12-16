@@ -50,7 +50,7 @@ describe("move-dictionary-item", () => {
             id: parentHelper.getId(),
           },
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -78,7 +78,7 @@ describe("move-dictionary-item", () => {
         data: {
           target: null,
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -93,7 +93,7 @@ describe("move-dictionary-item", () => {
         data: {
           target: null,
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

@@ -22,6 +22,15 @@ const KEY_D = "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e04";
 const SETTINGS_KEY_A = "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e05";
 const MISSING_KEY = "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e06";
 
+type MoveElementBlockArgs = Parameters<typeof MoveElementBlockTool.handler>[0];
+
+// Minimal shapes of the stored block values read back in the assertions.
+type LayoutItem = { contentKey: string; settingsKey?: string; areas: { items: LayoutItem[] }[] };
+type BlockStoredValue = { layout: Record<string, LayoutItem[]>; settingsData: { key: string }[] };
+type RichTextStoredValue = { markup: string; blocks: { layout: Record<string, LayoutItem[]> } };
+type GridArea = { key: string; items: GridLayoutItem[] };
+type GridLayoutItem = { contentKey: string; columnSpan: number; rowSpan: number; areas: GridArea[] };
+
 const rteBlock = (key: string) => `<umb-rte-block data-content-key="${key}"><!--Umbraco-Block--></umb-rte-block>`;
 
 describe("move-element-block", () => {
@@ -38,9 +47,9 @@ describe("move-element-block", () => {
     await ElementBlockTestHelper.cleanup([TEST_ELEMENT_NAME]);
   });
 
-  const call = (args: Record<string, unknown>) =>
+  const call = (args: Omit<MoveElementBlockArgs, "culture" | "segment">) =>
     MoveElementBlockTool.handler(
-      { culture: null, segment: null, ...args } as any,
+      { culture: null, segment: null, ...args },
       createMockRequestHandlerExtra()
     );
 
@@ -73,11 +82,11 @@ describe("move-element-block", () => {
     // Assert
     expect(createSnapshotResult(result, elementId)).toMatchSnapshot();
     expect(validateStructuredContent(result, moveElementBlockOutputSchema).blockOrder).toEqual([KEY_B, KEY_A, KEY_C]);
-    const value = await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockList);
+    const value = await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockList) as BlockStoredValue;
     const layout = value.layout["Umbraco.BlockList"];
-    expect(layout.map((l: any) => l.contentKey)).toEqual([KEY_B, KEY_A, KEY_C]);
-    expect(layout.find((l: any) => l.contentKey === KEY_A).settingsKey).toBe(SETTINGS_KEY_A);
-    expect(value.settingsData.map((b: any) => b.key)).toEqual([SETTINGS_KEY_A]);
+    expect(layout.map((l) => l.contentKey)).toEqual([KEY_B, KEY_A, KEY_C]);
+    expect(layout.find((l) => l.contentKey === KEY_A)!.settingsKey).toBe(SETTINGS_KEY_A);
+    expect(value.settingsData.map((b) => b.key)).toEqual([SETTINGS_KEY_A]);
   });
 
   it("should succeed without changes when the block is already in place", async () => {
@@ -94,7 +103,7 @@ describe("move-element-block", () => {
   });
 
   describe("BlockGrid", () => {
-    const gridLayoutItem = (contentKey: string, columnSpan: number, areas: any[] = []) =>
+    const gridLayoutItem = (contentKey: string, columnSpan: number, areas: GridArea[] = []): GridLayoutItem =>
       ({ contentKey, columnSpan, rowSpan: 1, areas });
 
     // Root: [A (container, area: [C, D]), B]
@@ -124,9 +133,9 @@ describe("move-element-block", () => {
 
       // Assert
       expect(validateStructuredContent(result, moveElementBlockOutputSchema).blockOrder).toEqual([KEY_B, KEY_A]);
-      const root = (await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockGrid)).layout["Umbraco.BlockGrid"];
-      expect(root.map((l: any) => l.contentKey)).toEqual([KEY_B, KEY_A]);
-      expect(root[1].areas[0].items.map((l: any) => l.contentKey)).toEqual([KEY_C, KEY_D]);
+      const root = (await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockGrid) as BlockStoredValue).layout["Umbraco.BlockGrid"];
+      expect(root.map((l) => l.contentKey)).toEqual([KEY_B, KEY_A]);
+      expect(root[1].areas[0].items.map((l) => l.contentKey)).toEqual([KEY_C, KEY_D]);
     });
 
     it("should move a block within one area", async () => {
@@ -141,8 +150,8 @@ describe("move-element-block", () => {
       const output = validateStructuredContent(result, moveElementBlockOutputSchema);
       expect(output.blockOrder).toEqual([KEY_D, KEY_C]);
       expect(output.areaKey).toBe(ELEMENT_BLOCK_AREA_KEY);
-      const root = (await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockGrid)).layout["Umbraco.BlockGrid"];
-      expect(root[0].areas[0].items.map((l: any) => l.contentKey)).toEqual([KEY_D, KEY_C]);
+      const root = (await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockGrid) as BlockStoredValue).layout["Umbraco.BlockGrid"];
+      expect(root[0].areas[0].items.map((l) => l.contentKey)).toEqual([KEY_D, KEY_C]);
     });
 
     it("should refuse a relative block in a different container", async () => {
@@ -181,10 +190,10 @@ describe("move-element-block", () => {
     // Assert
     expect(createSnapshotResult(result, elementId)).toMatchSnapshot();
     expect(validateStructuredContent(result, moveElementBlockOutputSchema).blockOrder).toEqual([KEY_B, KEY_A]);
-    const value = await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.richText);
+    const value = await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.richText) as RichTextStoredValue;
     expect(value.markup.indexOf("Text")).toBeLessThan(value.markup.indexOf(KEY_B));
     expect(value.markup.indexOf(KEY_B)).toBeLessThan(value.markup.indexOf(KEY_A));
-    expect(value.blocks.layout["Umbraco.RichText"].map((l: any) => l.contentKey)).toEqual([KEY_A, KEY_B]);
+    expect(value.blocks.layout["Umbraco.RichText"].map((l) => l.contentKey)).toEqual([KEY_A, KEY_B]);
   });
 
   it("should return an error for an unknown contentKey", async () => {

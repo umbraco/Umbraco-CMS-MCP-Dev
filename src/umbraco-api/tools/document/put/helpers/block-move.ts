@@ -9,6 +9,7 @@ import {
   findLayoutLocation,
   findRteBlockElement,
   type BlockEditorKind,
+  type BlockEditorValue,
   type BlockLayoutItem,
   type LayoutLocation
 } from "./block-builder.js";
@@ -221,7 +222,7 @@ function markupForLevel(unit: RteBlockUnit, blockMarkup: string, level: RteBlock
  *   targeted next to an inline block in running text.
  */
 export function moveRichTextBlock(
-  rteValue: Record<string, any>,
+  rteValue: BlockEditorValue,
   layoutItems: BlockLayoutItem[],
   contentKey: string,
   target: BlockMoveTarget,

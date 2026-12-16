@@ -23,6 +23,18 @@ import {
   type BlockLayoutItem,
   type BlockTypeConfiguration
 } from "../block-builder.js";
+import type { BlockDataItem, BlockExposeItem } from "../block-discovery.js";
+
+/** Shape of a BlockList/BlockGrid value (or RichText `blocks`) as built by createEmptyBlockValue. */
+type TestBlockValue = {
+  layout: Record<string, BlockLayoutItem[]>;
+  contentData: BlockDataItem[];
+  settingsData: BlockDataItem[];
+  expose: BlockExposeItem[];
+};
+
+/** Shape of a RichText value as built by createEmptyBlockValue("RichText"). */
+type TestRichTextValue = { markup: string; blocks: TestBlockValue };
 
 const KEY_A = "aaaaaaaa-0000-0000-0000-000000000001";
 const KEY_B = "bbbbbbbb-0000-0000-0000-000000000002";
@@ -70,16 +82,16 @@ describe("block-builder helpers", () => {
 
   describe("getTopLevelBlockContainer", () => {
     it("should normalise missing layout and expose in place", () => {
-      const value: any = { contentData: [], settingsData: [] };
+      const value: { contentData: unknown[]; settingsData: unknown[]; layout?: Record<string, unknown>; expose?: unknown } = { contentData: [], settingsData: [] };
       const container = getTopLevelBlockContainer(value, "BlockList");
       expect(container).not.toBeNull();
       expect(value.layout).toEqual({ "Umbraco.BlockList": [] });
       expect(container!.expose).toBe(value.expose);
-      expect(container!.layoutItems).toBe(value.layout["Umbraco.BlockList"]);
+      expect(container!.layoutItems).toBe(value.layout!["Umbraco.BlockList"]);
     });
 
     it("should return the top-level RichText blocks container", () => {
-      const value = createEmptyBlockValue("RichText");
+      const value = createEmptyBlockValue("RichText") as TestRichTextValue;
       const container = getTopLevelBlockContainer(value, "RichText");
       expect(container!.contentData).toBe(value.blocks.contentData);
       expect(container!.layoutItems).toBe(value.blocks.layout["Umbraco.RichText"]);
@@ -87,14 +99,14 @@ describe("block-builder helpers", () => {
 
     it("should return the top-level container, not a nested one", () => {
       const nested = createEmptyBlockValue("BlockList");
-      const value = createEmptyBlockValue("BlockGrid");
+      const value = createEmptyBlockValue("BlockGrid") as TestBlockValue;
       value.contentData.push({ key: KEY_A, contentTypeKey: TYPE_KEY, values: [{ alias: "inner", value: nested }] });
       const container = getTopLevelBlockContainer(value, "BlockGrid");
       expect(container!.contentData).toBe(value.contentData);
     });
 
     it("should normalise a null layout and expose in place", () => {
-      const value: any = { layout: null, contentData: [], settingsData: [], expose: null };
+      const value = { layout: null, contentData: [], settingsData: [], expose: null };
       getTopLevelBlockContainer(value, "BlockGrid");
       expect(value.layout).toEqual({ "Umbraco.BlockGrid": [] });
       expect(value.expose).toEqual([]);
@@ -109,14 +121,14 @@ describe("block-builder helpers", () => {
         ...overrides
       });
 
-      const layoutNotArray: any = withBlock({ layout: { "Umbraco.BlockList": { contentKey: KEY_A } } });
+      const layoutNotArray = withBlock({ layout: { "Umbraco.BlockList": { contentKey: KEY_A } } });
       expect(() => getTopLevelBlockContainer(layoutNotArray, "BlockList")).toThrow(/malformed block structure/);
       expect(layoutNotArray.layout).toEqual({ "Umbraco.BlockList": { contentKey: KEY_A } });
 
-      const layoutNotObject: any = withBlock({ layout: [{ contentKey: KEY_A }] });
+      const layoutNotObject = withBlock({ layout: [{ contentKey: KEY_A }] });
       expect(() => getTopLevelBlockContainer(layoutNotObject, "BlockList")).toThrow(/malformed block structure/);
 
-      const exposeString: any = withBlock({ expose: "broken" });
+      const exposeString = withBlock({ expose: "broken" });
       expect(() => getTopLevelBlockContainer(exposeString, "BlockList")).toThrow(/malformed block structure/);
       expect(exposeString.expose).toBe("broken");
     });
@@ -129,24 +141,24 @@ describe("block-builder helpers", () => {
 
   describe("normaliseRichTextBlockValue", () => {
     it("should initialise missing markup and blocks", () => {
-      const value: any = { markup: null };
+      const value = { markup: null };
       normaliseRichTextBlockValue(value);
       expect(value).toEqual(createEmptyBlockValue("RichText"));
 
-      const partial: any = { markup: "<p>Hi</p>", blocks: { layout: {} } };
+      const partial = { markup: "<p>Hi</p>", blocks: { layout: {} } };
       normaliseRichTextBlockValue(partial);
       expect(partial.blocks).toEqual({ layout: {}, contentData: [], settingsData: [] });
     });
 
     it("should throw instead of resetting present but malformed fields", () => {
-      const blocksNumber: any = { markup: "<p>Hi</p>", blocks: 42 };
+      const blocksNumber = { markup: "<p>Hi</p>", blocks: 42 };
       expect(() => normaliseRichTextBlockValue(blocksNumber)).toThrow(/malformed block structure/);
       expect(blocksNumber.blocks).toBe(42);
 
-      const markupObject: any = { markup: { html: "<p>Hi</p>" }, blocks: createEmptyBlockValue("RichText").blocks };
+      const markupObject = { markup: { html: "<p>Hi</p>" }, blocks: createEmptyBlockValue("RichText").blocks };
       expect(() => normaliseRichTextBlockValue(markupObject)).toThrow(/malformed block structure/);
 
-      const contentDataObject: any = { markup: "", blocks: { contentData: {}, settingsData: [] } };
+      const contentDataObject = { markup: "", blocks: { contentData: {}, settingsData: [] } };
       expect(() => normaliseRichTextBlockValue(contentDataObject)).toThrow(/malformed block structure/);
       expect(contentDataObject.blocks.contentData).toEqual({});
     });
@@ -246,7 +258,7 @@ describe("block-builder helpers", () => {
 
   describe("removeBlockFromContainer", () => {
     it("should remove layout, content, settings, and every expose entry", () => {
-      const value = createEmptyBlockValue("BlockList");
+      const value = createEmptyBlockValue("BlockList") as TestBlockValue;
       value.layout["Umbraco.BlockList"].push({ contentKey: KEY_A, settingsKey: SETTINGS_KEY }, { contentKey: KEY_B });
       value.contentData.push(buildBlockEntry(KEY_A, TYPE_KEY, []), buildBlockEntry(KEY_B, TYPE_KEY, []));
       value.settingsData.push(buildBlockEntry(SETTINGS_KEY, OTHER_TYPE_KEY, []));
@@ -257,13 +269,13 @@ describe("block-builder helpers", () => {
 
       expect(removed?.settingsKey).toBe(SETTINGS_KEY);
       expect(value.layout["Umbraco.BlockList"]).toEqual([{ contentKey: KEY_B }]);
-      expect(value.contentData.map((b: any) => b.key)).toEqual([KEY_B]);
+      expect(value.contentData.map((b) => b.key)).toEqual([KEY_B]);
       expect(value.settingsData).toEqual([]);
-      expect(value.expose.map((e: any) => e.contentKey)).toEqual([KEY_B]);
+      expect(value.expose.map((e) => e.contentKey)).toEqual([KEY_B]);
     });
 
     it("should return null when there is no contentData entry", () => {
-      const value = createEmptyBlockValue("BlockList");
+      const value = createEmptyBlockValue("BlockList") as TestBlockValue;
       value.layout["Umbraco.BlockList"].push({ contentKey: KEY_A });
       const container = getTopLevelBlockContainer(value, "BlockList")!;
       expect(removeBlockFromContainer(container, findLayoutLocation(container.layoutItems, KEY_A)!)).toBeNull();
@@ -394,7 +406,7 @@ describe("Library (external) blocks", () => {
     };
     const location = findLayoutLocation(container.layoutItems, LAYOUT_KEY)!;
 
-    const removed = removeBlockFromContainer(container as any, location);
+    const removed = removeBlockFromContainer(container, location);
 
     expect(removed).toEqual({ layoutEntry: expect.objectContaining({ contentKey: KEY_A }), settingsKey: SETTINGS_KEY });
     expect(container.layoutItems.map(i => i.contentKey)).toEqual([KEY_B]);

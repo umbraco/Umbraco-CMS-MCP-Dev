@@ -50,7 +50,7 @@ describe("get-recycle-bin-media-original-parent", () => {
     await MoveMediaToRecycleBinTool.handler(
       {
         id: childMediaBuilder.getId()
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -58,7 +58,7 @@ describe("get-recycle-bin-media-original-parent", () => {
     const result = await GetRecycleBinMediaOriginalParentTool.handler(
       {
         id: childMediaBuilder.getId()
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -85,7 +85,7 @@ describe("get-recycle-bin-media-original-parent", () => {
     await MoveMediaToRecycleBinTool.handler(
       {
         id: mediaBuilder.getId()
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -93,7 +93,7 @@ describe("get-recycle-bin-media-original-parent", () => {
     const result = await GetRecycleBinMediaOriginalParentTool.handler(
       {
         id: mediaBuilder.getId()
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -109,7 +109,7 @@ describe("get-recycle-bin-media-original-parent", () => {
     const result = await GetRecycleBinMediaOriginalParentTool.handler(
       {
         id: "00000000-0000-0000-0000-000000000000"
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

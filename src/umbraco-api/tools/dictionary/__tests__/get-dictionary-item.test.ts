@@ -36,7 +36,7 @@ describe("get-dictionary-item", () => {
     const params = getDictionaryByIdParams.parse({ id: helper.getId() });
 
     const result = await GetDictionaryItemTool.handler(
-      params as any,
+      params,
       createMockRequestHandlerExtra()
     );
 
@@ -48,7 +48,7 @@ describe("get-dictionary-item", () => {
     const params = getDictionaryByIdParams.parse({ id: nonExistentId });
 
     const result = await GetDictionaryItemTool.handler(
-      params as any,
+      params,
       createMockRequestHandlerExtra()
     );
 

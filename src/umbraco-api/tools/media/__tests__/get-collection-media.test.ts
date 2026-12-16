@@ -1,4 +1,5 @@
 import GetCollectionMediaTool from "../get/get-collection-media.js";
+import type { PagedMediaCollectionResponseModel } from "@/umbraco-api/schemas/index.js";
 import { MediaBuilder } from "./helpers/media-builder.js";
 import { MediaTestHelper } from "./helpers/media-test-helper.js";
 import { TemporaryFileBuilder } from "../../temporary-file/__tests__/helpers/temporary-file-builder.js";
@@ -49,16 +50,20 @@ describe("get-collection-media", () => {
 
     const result = await GetCollectionMediaTool.handler(
       {
+        id: undefined,
+        filter: undefined,
+        dataTypeId: undefined,
+        orderDirection: undefined,
         orderBy: "updateDate",
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
     // Don't snapshot full result as other tests may leave media items
     expect(result.isError).toBeFalsy();
-    const data = result.structuredContent as any;
-    expect(data.items.length).toBeGreaterThanOrEqual(2);
-    const names = data.items.map((item: any) => item.variants?.[0]?.name);
+    const data = result.structuredContent as PagedMediaCollectionResponseModel | undefined;
+    expect(data!.items.length).toBeGreaterThanOrEqual(2);
+    const names = data!.items.map((item) => item.variants?.[0]?.name);
     expect(names).toContain(TEST_MEDIA_NAME);
     expect(names).toContain(TEST_MEDIA_NAME_2);
   });
@@ -73,16 +78,20 @@ describe("get-collection-media", () => {
 
     const result = await GetCollectionMediaTool.handler(
       {
+        id: undefined,
+        filter: undefined,
+        dataTypeId: undefined,
+        orderDirection: undefined,
         orderBy: "name",
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
     // Don't snapshot full result as other tests may leave media items
     expect(result.isError).toBeFalsy();
-    const data = result.structuredContent as any;
-    expect(data.items.length).toBeGreaterThanOrEqual(1);
-    const names = data.items.map((item: any) => item.variants?.[0]?.name);
+    const data = result.structuredContent as PagedMediaCollectionResponseModel | undefined;
+    expect(data!.items.length).toBeGreaterThanOrEqual(1);
+    const names = data!.items.map((item) => item.variants?.[0]?.name);
     expect(names).toContain(TEST_MEDIA_NAME);
   });
 
@@ -96,15 +105,19 @@ describe("get-collection-media", () => {
 
     const result = await GetCollectionMediaTool.handler(
       {
+        id: undefined,
+        filter: undefined,
+        dataTypeId: undefined,
+        orderDirection: undefined,
         orderBy: "updateDate"
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
     expect(result.isError).toBeFalsy();
-    const data = result.structuredContent as any;
-    expect(data.items.length).toBeLessThanOrEqual(5);
-    expect(data.items.length).toBeGreaterThanOrEqual(1);
+    const data = result.structuredContent as PagedMediaCollectionResponseModel | undefined;
+    expect(data!.items.length).toBeLessThanOrEqual(5);
+    expect(data!.items.length).toBeGreaterThanOrEqual(1);
   });
 
   it("should handle ordering direction", async () => {
@@ -117,15 +130,18 @@ describe("get-collection-media", () => {
 
     const result = await GetCollectionMediaTool.handler(
       {
+        id: undefined,
+        filter: undefined,
+        dataTypeId: undefined,
         orderBy: "name",
         orderDirection: "Descending",
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
     expect(result.isError).toBeFalsy();
-    const data = result.structuredContent as any;
-    expect(data.items.length).toBeGreaterThanOrEqual(1);
+    const data = result.structuredContent as PagedMediaCollectionResponseModel | undefined;
+    expect(data!.items.length).toBeGreaterThanOrEqual(1);
   });
 
   it("should handle filtering by name", async () => {
@@ -143,13 +159,16 @@ describe("get-collection-media", () => {
     for (let attempt = 0; attempt < 20; attempt++) {
       result = await GetCollectionMediaTool.handler(
         {
+          id: undefined,
+          dataTypeId: undefined,
+          orderDirection: undefined,
           filter: "_Test Collection",
           orderBy: "name",
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
-      const data = result.structuredContent as any;
-      names = (data?.items ?? []).map((item: any) => item.variants?.[0]?.name);
+      const data = result.structuredContent as PagedMediaCollectionResponseModel | undefined;
+      names = (data?.items ?? []).map((item) => item.variants?.[0]?.name);
       if (result.isError || names.includes(TEST_MEDIA_NAME)) break;
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
@@ -161,9 +180,12 @@ describe("get-collection-media", () => {
   it("should handle non-existent data type ID", async () => {
     const result = await GetCollectionMediaTool.handler(
       {
+        id: undefined,
+        filter: undefined,
+        orderDirection: undefined,
         dataTypeId: BLANK_UUID,
         orderBy: "name",
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -173,13 +195,17 @@ describe("get-collection-media", () => {
   it("should use default values when minimal parameters provided", async () => {
     const result = await GetCollectionMediaTool.handler(
       {
+        id: undefined,
+        filter: undefined,
+        dataTypeId: undefined,
+        orderDirection: undefined,
         orderBy: "updateDate", // Using default orderBy value
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
     expect(result.isError).toBeFalsy();
-    const data = result.structuredContent as any;
+    const data = result.structuredContent as PagedMediaCollectionResponseModel | undefined;
     expect(data).toHaveProperty("items");
     expect(data).toHaveProperty("total");
   });

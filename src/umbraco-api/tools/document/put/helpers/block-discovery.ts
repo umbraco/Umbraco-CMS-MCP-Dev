@@ -4,6 +4,8 @@
  * BlockList, BlockGrid, and RichText blocks.
  */
 
+import type { BlockLayoutItem } from "./block-builder.js";
+
 /**
  * Represents a single block data item within a BlockList, BlockGrid, or RichText structure.
  */
@@ -14,7 +16,7 @@ export interface BlockDataItem {
     alias: string;
     culture?: string | null;
     segment?: string | null;
-    value?: any;
+    value?: unknown;
     editorAlias?: string;
   }>;
 }
@@ -33,7 +35,28 @@ export interface BlockExposeItem {
  * A block value's `layout` object, keyed by editor alias
  * (e.g. "Umbraco.BlockList", "Umbraco.BlockGrid", "Umbraco.RichText").
  */
-export type BlockLayout = Record<string, any[]>;
+export type BlockLayout = Record<string, BlockLayoutItem[]>;
+
+/**
+ * A BlockList/BlockGrid value, or the `blocks` part of a RichText value: an object carrying
+ * `contentData` and `settingsData` arrays. Other fields (`layout`, `expose`) are not yet verified.
+ */
+export interface BlockStructureValue {
+  contentData: BlockDataItem[];
+  settingsData: BlockDataItem[];
+  layout?: unknown;
+  expose?: unknown;
+  [extra: string]: unknown;
+}
+
+/**
+ * A RichText value carrying a block structure under `blocks`.
+ */
+export interface RichTextBlockValue {
+  markup: unknown;
+  blocks: BlockStructureValue;
+  [extra: string]: unknown;
+}
 
 /**
  * Represents a discovered set of block arrays with their location path.
@@ -65,17 +88,19 @@ export interface FoundBlock {
  * @param value - The value to check
  * @returns true if the value is a RichText structure
  */
-export function isRichTextValue(value: any): boolean {
+export function isRichTextValue(value: unknown): value is RichTextBlockValue {
   if (!value || typeof value !== "object") {
     return false;
   }
   if (!("markup" in value)) {
     return false;
   }
-  if (!value.blocks || typeof value.blocks !== "object") {
+  const blocks = (value as { blocks?: unknown }).blocks;
+  if (!blocks || typeof blocks !== "object") {
     return false;
   }
-  return Array.isArray(value.blocks.contentData) && Array.isArray(value.blocks.settingsData);
+  const { contentData, settingsData } = blocks as { contentData?: unknown; settingsData?: unknown };
+  return Array.isArray(contentData) && Array.isArray(settingsData);
 }
 
 /**
@@ -84,11 +109,12 @@ export function isRichTextValue(value: any): boolean {
  * @param value - The value to check
  * @returns true if the value has block structure
  */
-export function isBlockStructure(value: any): boolean {
+export function isBlockStructure(value: unknown): value is BlockStructureValue {
   if (!value || typeof value !== "object") {
     return false;
   }
-  return Array.isArray(value.contentData) && Array.isArray(value.settingsData);
+  const { contentData, settingsData } = value as { contentData?: unknown; settingsData?: unknown };
+  return Array.isArray(contentData) && Array.isArray(settingsData);
 }
 
 /**
@@ -99,7 +125,7 @@ export function isBlockStructure(value: any): boolean {
  * @param path - The current path (for debugging/error messages)
  * @returns Array of discovered block arrays with their paths
  */
-export function discoverAllBlockArrays(value: any, path: string = "root"): DiscoveredBlockArrays[] {
+export function discoverAllBlockArrays(value: unknown, path: string = "root"): DiscoveredBlockArrays[] {
   const results: DiscoveredBlockArrays[] = [];
 
   // Base case: null, undefined, or not an object
@@ -120,15 +146,15 @@ export function discoverAllBlockArrays(value: any, path: string = "root"): Disco
     results.push({
       contentData: value.contentData,
       settingsData: value.settingsData,
-      layout: value.layout && typeof value.layout === "object" ? value.layout : undefined,
-      expose: Array.isArray(value.expose) ? value.expose : undefined,
+      layout: value.layout && typeof value.layout === "object" ? (value.layout as BlockLayout) : undefined,
+      expose: Array.isArray(value.expose) ? (value.expose as BlockExposeItem[]) : undefined,
       path
     });
 
     // Now recursively check each block in contentData for nested structures
     value.contentData.forEach((block: BlockDataItem, index: number) => {
       if (block.values && Array.isArray(block.values)) {
-        block.values.forEach((prop: any, propIndex: number) => {
+        block.values.forEach((prop, propIndex: number) => {
           const propPath = `${path}.contentData[${index}].values[${propIndex}](${prop.alias})`;
 
           // Check for RichText blocks structure (nested RTE inside blocks)
@@ -148,7 +174,7 @@ export function discoverAllBlockArrays(value: any, path: string = "root"): Disco
     // Check settingsData blocks too
     value.settingsData.forEach((block: BlockDataItem, index: number) => {
       if (block.values && Array.isArray(block.values)) {
-        block.values.forEach((prop: any, propIndex: number) => {
+        block.values.forEach((prop, propIndex: number) => {
           const propPath = `${path}.settingsData[${index}].values[${propIndex}](${prop.alias})`;
 
           // Check for RichText blocks structure (nested RTE inside blocks)
@@ -202,7 +228,7 @@ export function findExternalLayoutReference(
   discoveredArrays: DiscoveredBlockArrays[],
   key: string
 ): { contentKey: string; settingsKey?: string | null; path: string } | null {
-  const search = (items: any[], path: string): { contentKey: string; settingsKey?: string | null; path: string } | null => {
+  const search = (items: BlockLayoutItem[], path: string): { contentKey: string; settingsKey?: string | null; path: string } | null => {
     for (const item of items ?? []) {
       if (!item || typeof item !== "object") continue;
       if (item.isExternalContent === true && (item.contentKey === key || item.key === key)) {

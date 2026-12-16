@@ -5,8 +5,8 @@ import GetTemporaryFileConfigurationTool from "./get/get-temporary-file-configur
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/currentUserResponseModel.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const TemporaryFileCollection: ToolCollectionExport = {
   metadata: {
@@ -16,7 +16,7 @@ export const TemporaryFileCollection: ToolCollectionExport = {
     dependencies: []
   },
   tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
     tools.push(CreateTemporaryFileTool);
     tools.push(GetTemporaryFileTool);
     tools.push(DeleteTemporaryFileTool);

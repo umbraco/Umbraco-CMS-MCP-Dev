@@ -36,7 +36,7 @@ describe("document-reference-tests", () => {
 
       // Act: Check if documents are referenced
       const result = await GetDocumentAreReferencedTool.handler(
-        { id: [builder1.getId(), builder2.getId()] } as any,
+        { id: [builder1.getId(), builder2.getId()] },
         createMockRequestHandlerExtra()
       );
 
@@ -54,7 +54,7 @@ describe("document-reference-tests", () => {
 
       // Act: Check if single document is referenced
       const result = await GetDocumentAreReferencedTool.handler(
-        { id: [builder.getId()] } as any,
+        { id: [builder.getId()] },
         createMockRequestHandlerExtra()
       );
 
@@ -75,7 +75,8 @@ describe("document-reference-tests", () => {
 
       // Act: Get documents that reference this document
       const result = await GetDocumentAreReferencedTool.handler(
-        { id: builder.getId() } as any,
+        // @ts-expect-error -- deliberately invalid input: id is a single string, not the string[] the schema expects
+        { id: builder.getId() },
         createMockRequestHandlerExtra()
       );
 
@@ -93,7 +94,8 @@ describe("document-reference-tests", () => {
 
       // Act: Get references with pagination
       const result = await GetDocumentAreReferencedTool.handler(
-        { id: builder.getId() } as any,
+        // @ts-expect-error -- deliberately invalid input: id is a single string, not the string[] the schema expects
+        { id: builder.getId() },
         createMockRequestHandlerExtra()
       );
 
@@ -105,7 +107,8 @@ describe("document-reference-tests", () => {
     it("should handle non-existent document", async () => {
       // Act: Try to get references for non-existent document
       const result = await GetDocumentAreReferencedTool.handler(
-        { id: "00000000-0000-0000-0000-000000000000" } as any,
+        // @ts-expect-error -- deliberately invalid input: id is a single string, not the string[] the schema expects
+        { id: "00000000-0000-0000-0000-000000000000" },
         createMockRequestHandlerExtra()
       );
 
@@ -125,7 +128,8 @@ describe("document-reference-tests", () => {
 
       // Act: Get referenced descendants
       const result = await GetDocumentAreReferencedTool.handler(
-        { id: builder.getId() } as any,
+        // @ts-expect-error -- deliberately invalid input: id is a single string, not the string[] the schema expects
+        { id: builder.getId() },
         createMockRequestHandlerExtra()
       );
 
@@ -143,7 +147,8 @@ describe("document-reference-tests", () => {
 
       // Act: Get referenced descendants with pagination
       const result = await GetDocumentAreReferencedTool.handler(
-        { id: builder.getId() } as any,
+        // @ts-expect-error -- deliberately invalid input: id is a single string, not the string[] the schema expects
+        { id: builder.getId() },
         createMockRequestHandlerExtra()
       );
 
@@ -156,7 +161,8 @@ describe("document-reference-tests", () => {
       // Act: Try to get referenced descendants for non-existent document
       // Using a random UUID that doesn't exist
       const result = await GetDocumentAreReferencedTool.handler(
-        { id: crypto.randomUUID() } as any,
+        // @ts-expect-error -- deliberately invalid input: id is a single string, not the string[] the schema expects
+        { id: crypto.randomUUID() },
         createMockRequestHandlerExtra()
       );
 

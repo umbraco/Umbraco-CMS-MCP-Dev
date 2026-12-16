@@ -1,7 +1,9 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import {
   CreateMediaRequestModel,
+  MediaTreeItemResponseModel,
   PagedMediaTreeItemResponseModel,
+  UpdateMediaRequestModel,
 } from "@/umbraco-api/schemas/index.js";
 import { postMediaBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { MediaTestHelper } from "./media-test-helper.js";
@@ -19,7 +21,7 @@ export class MediaBuilder {
     // mediaType is not set by default
   };
 
-  private createdItem: any = null;
+  private createdItem: MediaTreeItemResponseModel | null | undefined = null;
 
   withName(name: string): MediaBuilder {
     this.model.variants = [
@@ -47,7 +49,9 @@ export class MediaBuilder {
   }
 
   withImageValue(temporaryFileId: string): MediaBuilder {
-    this.model.values = [
+    // Assigned via a variable: the posted value also carries editorAlias/entityType,
+    // which MediaValueModel does not declare.
+    const values = [
       {
         alias: "umbracoFile",
         editorAlias: "Umbraco.ImageCropper",
@@ -63,7 +67,8 @@ export class MediaBuilder {
           temporaryFileId: temporaryFileId,
         },
       },
-    ] as any; 
+    ];
+    this.model.values = values;
     return this;
   }
 
@@ -116,7 +121,7 @@ export class MediaBuilder {
     return this.createdItem.id;
   }
 
-  getCreatedItem(): any {
+  getCreatedItem(): MediaTreeItemResponseModel {
     if (!this.createdItem) {
       throw new Error("No media has been created yet");
     }
@@ -142,10 +147,13 @@ export class MediaBuilder {
 
     this.createdItem.variants[0].name = newName;
 
+    // The created item is a tree item, which carries no `values` and has
+    // response-shaped variants; it is sent as-is (types reconciled, values unchanged).
+    const createdItem = this.createdItem as MediaTreeItemResponseModel & Partial<UpdateMediaRequestModel>;
     await client.putMediaById(this.createdItem.id, {
-      values: this.createdItem.values,
+      values: createdItem.values,
       variants: this.createdItem.variants,
-    });
+    } as UpdateMediaRequestModel);
 
     return this;
   }

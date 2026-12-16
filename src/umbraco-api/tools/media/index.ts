@@ -39,8 +39,8 @@ import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
 import { isFilePathUploadAllowed } from "../../runtime-context.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const MediaCollection: ToolCollectionExport = {
   metadata: {
@@ -50,7 +50,7 @@ export const MediaCollection: ToolCollectionExport = {
     dependencies: ['temporary-file']
   },
   tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     tools.push(GetMediaByIdTool);
 

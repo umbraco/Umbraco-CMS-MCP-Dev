@@ -49,7 +49,7 @@ describe("create-and-publish-document", () => {
     };
     expect(norm).toMatchSnapshot();
 
-    const isPublished = item!.variants.some((v: any) => v.state === "Published");
+    const isPublished = item!.variants.some((v) => v.state === "Published");
     expect(isPublished).toBe(true);
   });
 
@@ -74,7 +74,7 @@ describe("create-and-publish-document", () => {
 
     const item = await DocumentTestHelper.findDocument(TEST_DOCUMENT_NAME);
     expect(item).toBeDefined();
-    const isPublished = item!.variants.some((v: any) => v.state === "Published");
+    const isPublished = item!.variants.some((v) => v.state === "Published");
     expect(isPublished).toBe(true);
   });
 });

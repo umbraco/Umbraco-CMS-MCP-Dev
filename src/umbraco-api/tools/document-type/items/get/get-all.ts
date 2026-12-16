@@ -1,6 +1,7 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import { getTreeDocumentTypeRootResponse } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { z } from "zod";
+import type { DocumentTypeTreeItemResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolDefinition,
   createToolResult,
@@ -22,7 +23,7 @@ const GetAllDocumentTypesTool = {
   slices: ['list'],
   handler: (async () => {
     const client = UmbracoManagementClient.getClient();
-    const allItems: any[] = [];
+    const allItems: DocumentTypeTreeItemResponseModel[] = [];
 
     // Get root items
     const rootResponse = await client.getTreeDocumentTypeRoot({
@@ -32,7 +33,7 @@ const GetAllDocumentTypesTool = {
     allItems.push(...rootResponse.items);
 
     // Recursively get children for each item
-    async function getChildrenForItems(items: any[]) {
+    async function getChildrenForItems(items: DocumentTypeTreeItemResponseModel[]) {
       for (const item of items) {
         if (item.hasChildren) {
           const childrenResponse = await client.getTreeDocumentTypeChildren({

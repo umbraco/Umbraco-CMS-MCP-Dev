@@ -23,7 +23,7 @@ describe("get-item-document-type", () => {
   it("should get no document types for empty request", async () => {
     // Get all document types
     const result = await GetDocumentTypesByIdArrayTool.handler(
-      {} as any, createMockRequestHandlerExtra()
+      { id: undefined }, createMockRequestHandlerExtra()
     );
     const data = validateToolResponse(GetDocumentTypesByIdArrayTool, result);
 
@@ -39,7 +39,7 @@ describe("get-item-document-type", () => {
 
     // Get by ID
     const result = await GetDocumentTypesByIdArrayTool.handler(
-      { id: [builder.getId()] } as any, createMockRequestHandlerExtra()
+      { id: [builder.getId()] }, createMockRequestHandlerExtra()
     );
     const data = validateToolResponse(GetDocumentTypesByIdArrayTool, result);
     expect(data.items).toHaveLength(1);
@@ -66,7 +66,7 @@ describe("get-item-document-type", () => {
     const result = await GetDocumentTypesByIdArrayTool.handler(
       {
         id: [builder1.getId(), builder2.getId()],
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     const data = validateToolResponse(GetDocumentTypesByIdArrayTool, result);
@@ -75,7 +75,7 @@ describe("get-item-document-type", () => {
     expect(data.items[1].name).toBe(TEST_DOCTYPE_NAME_2);
 
     // Normalize for snapshot
-    data.items.forEach((item: any) => {
+    data.items.forEach((item) => {
       item.id = BLANK_UUID;
     });
     expect(data.items).toMatchSnapshot();

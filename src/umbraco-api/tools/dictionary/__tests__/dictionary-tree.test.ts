@@ -60,7 +60,7 @@ describe("dictionary-tree", () => {
     it("should get root level dictionary items", async () => {
       const result = await GetDictionaryRootTool.handler(
         {
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
       expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -72,7 +72,7 @@ describe("dictionary-tree", () => {
       const result = await GetDictionaryChildrenTool.handler(
         {
           parentId: rootHelper.getId(),
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
       expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -82,7 +82,7 @@ describe("dictionary-tree", () => {
       const result = await GetDictionaryChildrenTool.handler(
         {
           parentId: childHelper.getId(),
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
       expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -92,7 +92,7 @@ describe("dictionary-tree", () => {
       const result = await GetDictionaryChildrenTool.handler(
         {
           parentId: grandchildHelper.getId(),
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
       expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -104,7 +104,7 @@ describe("dictionary-tree", () => {
       const result = await GetDictionaryAncestorsTool.handler(
         {
           descendantId: grandchildHelper.getId(),
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
       expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -114,7 +114,7 @@ describe("dictionary-tree", () => {
       const result = await GetDictionaryAncestorsTool.handler(
         {
           descendantId: childHelper.getId(),
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
       expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -124,7 +124,7 @@ describe("dictionary-tree", () => {
       const result = await GetDictionaryAncestorsTool.handler(
         {
           descendantId: rootHelper.getId(),
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
       expect(createSnapshotResult(result)).toMatchSnapshot();

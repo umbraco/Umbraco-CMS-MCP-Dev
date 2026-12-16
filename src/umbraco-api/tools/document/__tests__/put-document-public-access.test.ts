@@ -60,7 +60,7 @@ describe("put-document-public-access", () => {
     response.loginDocument.id = BLANK_UUID;
     response.errorDocument.id = BLANK_UUID;
     if (Array.isArray(response.groups)) {
-      response.groups.forEach((g: any) => {
+      response.groups.forEach((g) => {
         g.id = BLANK_UUID;
       });
     }

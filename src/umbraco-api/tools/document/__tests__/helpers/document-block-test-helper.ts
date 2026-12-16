@@ -7,6 +7,44 @@ import { DocumentTypeTestHelper } from "../../../document-type/__tests__/helpers
 import { DataTypeBuilder } from "../../../data-type/__tests__/helpers/data-type-builder.js";
 import { DataTypeTestHelper } from "../../../data-type/__tests__/helpers/data-type-test-helper.js";
 import { LanguageBuilder } from "../../../language/__tests__/helpers/language-builder.js";
+import type { BlockLayoutItem } from "../../put/helpers/block-builder.js";
+import type { BlockDataItem, BlockExposeItem } from "../../put/helpers/block-discovery.js";
+
+/** A layout item as read back in tests, with BlockGrid areas always treated as present. */
+export interface TestBlockLayoutItem extends BlockLayoutItem {
+  areas: Array<{ key: string; items: TestBlockLayoutItem[] }>;
+}
+
+/**
+ * A block property value as read back in tests: a BlockList/BlockGrid value, or a RichText
+ * value (markup + nested `blocks`). Fields are typed as present so assertions can navigate freely.
+ */
+export interface TestBlockValue {
+  layout: Record<string, TestBlockLayoutItem[]>;
+  contentData: BlockDataItem[];
+  settingsData: BlockDataItem[];
+  expose: BlockExposeItem[];
+  markup: string;
+  blocks: TestBlockValue;
+}
+
+/**
+ * A tool handler's argument type with every key that accepts `undefined` made optional, so tests
+ * can omit optional inputs the way an MCP client would (handler args are zod output types, where
+ * optional keys are required-but-undefined).
+ */
+export type ToolCallArgs<T> = {
+  [K in keyof T as undefined extends T[K] ? K : never]?: T[K];
+} & {
+  [K in keyof T as undefined extends T[K] ? never : K]: T[K];
+};
+
+/** A tool result as passed through createSnapshotResult. */
+type SnapshotResult = {
+  structuredContent?: unknown;
+  content?: Array<{ type?: string; text?: string }>;
+  [extra: string]: unknown;
+};
 
 /**
  * Names of every entity the block infrastructure creates, so cleanup can find them by name
@@ -190,10 +228,10 @@ export class DocumentBlockTestHelper {
   /**
    * Reads a property value straight from the document (bypassing the tools under test).
    */
-  static async getPropertyValue(documentId: string, alias: string, culture: string | null = null): Promise<any> {
+  static async getPropertyValue(documentId: string, alias: string, culture: string | null = null): Promise<TestBlockValue> {
     const client = UmbracoManagementClient.getClient();
     const document = await client.getDocumentById(documentId);
-    return document.values.find(v => v.alias === alias && (v.culture ?? null) === culture)?.value;
+    return document.values.find(v => v.alias === alias && (v.culture ?? null) === culture)?.value as TestBlockValue;
   }
 
   /**
@@ -224,11 +262,12 @@ export class DocumentBlockTestHelper {
  * createSnapshotResult, plus normalisation of the generated layout key (Umbraco 19+) that block
  * tools return per result — the SDK normaliser only covers contentKey.
  */
-export function createBlockSnapshotResult(result: any, idToReplace?: string): any {
-  const snapshot = createSnapshotResult(result, idToReplace);
-  const normalise = (content: any) => {
-    if (content && Array.isArray(content.results)) {
-      content.results = content.results.map((r: any) => (r.layoutKey ? { ...r, layoutKey: BLANK_UUID } : r));
+export function createBlockSnapshotResult(result: unknown, idToReplace?: string): SnapshotResult {
+  const snapshot: SnapshotResult = createSnapshotResult(result, idToReplace);
+  const normalise = (content: unknown) => {
+    const c = content as { results?: unknown } | null | undefined;
+    if (c && Array.isArray(c.results)) {
+      c.results = c.results.map((r: { layoutKey?: string }) => (r.layoutKey ? { ...r, layoutKey: BLANK_UUID } : r));
     }
     return content;
   };
@@ -236,10 +275,10 @@ export function createBlockSnapshotResult(result: any, idToReplace?: string): an
     snapshot.structuredContent = normalise(snapshot.structuredContent);
   }
   if (Array.isArray(snapshot?.content)) {
-    snapshot.content = snapshot.content.map((c: any) => {
+    snapshot.content = snapshot.content.map((c) => {
       if (c?.type !== "text") return c;
       try {
-        return { ...c, text: JSON.stringify(normalise(JSON.parse(c.text))) };
+        return { ...c, text: JSON.stringify(normalise(JSON.parse(c.text!))) };
       } catch {
         return c;
       }
