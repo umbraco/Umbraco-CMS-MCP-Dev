@@ -91,7 +91,7 @@ export class UmbracoMcpAgent extends McpAgent<HostedMcpEnv, unknown, AuthProps> 
   // "TypeError: Cannot read properties of undefined (reading 'some')"
   // appearing in the streamable-http handler. Override the base Agent.onError
   // so we still re-throw (to preserve framework behavior) but log first.
-  // @ts-ignore — base method exists on the runtime class even though the
+  // Note: base method exists on the runtime class even though the
   // narrow McpAgent type declaration in agents-mcp.d.ts doesn't list it.
   onError(connectionOrError: unknown, error?: unknown): never {
     const theError = error ?? connectionOrError;
