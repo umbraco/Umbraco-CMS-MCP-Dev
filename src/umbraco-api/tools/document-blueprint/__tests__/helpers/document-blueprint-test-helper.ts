@@ -6,7 +6,7 @@ export class DocumentBlueprintTestHelper {
     items: DocumentBlueprintTreeItemResponseModel[],
     name: string
   ): DocumentBlueprintTreeItemResponseModel | undefined {
-    return items.find((item: any) => item.name === name);
+    return items.find((item) => item.name === name);
   }
 
   static async cleanup(name: string): Promise<void> {

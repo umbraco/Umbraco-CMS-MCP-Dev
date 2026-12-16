@@ -29,8 +29,8 @@ import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const DocumentTypeCollection: ToolCollectionExport = {
   metadata: {
@@ -40,7 +40,7 @@ export const DocumentTypeCollection: ToolCollectionExport = {
     dependencies: []
   },
   tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     tools.push(GetDocumentTypeTool);
 

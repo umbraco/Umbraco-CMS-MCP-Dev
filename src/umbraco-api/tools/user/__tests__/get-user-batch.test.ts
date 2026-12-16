@@ -53,7 +53,7 @@ describe("get-user-batch", () => {
     const data = validateToolResponse(GetUserBatchTool, result);
     expect(data.total).toBe(2);
     expect(data.items).toHaveLength(2);
-    const ids = data.items.map((i: any) => i.id).sort();
+    const ids = data.items.map((i) => i.id).sort();
     expect(ids).toEqual([userBuilder1.getId(), userBuilder2.getId()].sort());
 
     const normalizedResult = createSnapshotResult(result);

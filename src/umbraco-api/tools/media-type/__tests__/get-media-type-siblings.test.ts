@@ -54,8 +54,11 @@ describe("get-media-type-siblings", () => {
     // Act: Get siblings for the target media type
     const result = await GetMediaTypeSiblingsTool.handler(
       {
+        before: undefined,
+        after: undefined,
+        foldersOnly: undefined,
         target: targetBuilder.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -71,8 +74,11 @@ describe("get-media-type-siblings", () => {
     // Act: Try to get siblings for non-existent media type
     const result = await GetMediaTypeSiblingsTool.handler(
       {
+        before: undefined,
+        after: undefined,
+        foldersOnly: undefined,
         target: nonExistentId,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

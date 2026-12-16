@@ -7,6 +7,7 @@ import UpdateStylesheetTool from "./put/update-stylesheet.js";
 import RenameStylesheetTool from "./put/rename-stylesheet.js";
 import DeleteStylesheetTool from "./delete/delete-stylesheet.js";
 import DeleteStylesheetFolderTool from "./delete/delete-stylesheet-folder.js";
+import type { CollectionTools } from "../collection-tools.js";
 
 // Tree operations
 import GetStylesheetAncestorsTool from "./items/get/get-ancestors.js";
@@ -19,7 +20,6 @@ import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
 
 export const StylesheetCollection: ToolCollectionExport = {
@@ -30,7 +30,7 @@ export const StylesheetCollection: ToolCollectionExport = {
     dependencies: []
   },
   tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     if (AuthorizationPolicies.TreeAccessStylesheets(user)) {
       // Basic CRUD operations

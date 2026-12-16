@@ -57,7 +57,7 @@ describe("create-element-folder", () => {
   it("should create a folder at root and return a real guid", async () => {
     // Arrange & Act
     const result = await CreateElementFolderTool.handler(
-      { name: TEST_FOLDER_NAME } as any,
+      { name: TEST_FOLDER_NAME, id: undefined, parent: undefined },
       createMockRequestHandlerExtra()
     );
 
@@ -83,8 +83,9 @@ describe("create-element-folder", () => {
     const result = await CreateElementFolderTool.handler(
       {
         name: TEST_CHILD_FOLDER_NAME,
+        id: undefined,
         parent: { id: parentBuilder.getId() },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

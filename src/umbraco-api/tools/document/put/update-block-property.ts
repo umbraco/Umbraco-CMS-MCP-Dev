@@ -74,7 +74,7 @@ type UpdateBlockPropertyModel = {
     blockType: "content" | "settings";
     properties: Array<{
       alias: string;
-      value?: any;
+      value?: unknown;
       culture?: string | null;
       segment?: string | null;
     }>;

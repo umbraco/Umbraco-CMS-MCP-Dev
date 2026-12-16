@@ -50,8 +50,11 @@ describe("get-document-blueprint-siblings", () => {
     // Act: Get siblings of blueprint1
     const result = await GetDocumentBlueprintSiblingsTool.handler(
       {
+        before: undefined,
+        after: undefined,
+        foldersOnly: undefined,
         target: blueprint1.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -64,8 +67,11 @@ describe("get-document-blueprint-siblings", () => {
     // Act: Try to get siblings of non-existent item
     const result = await GetDocumentBlueprintSiblingsTool.handler(
       {
+        before: undefined,
+        after: undefined,
+        foldersOnly: undefined,
         target: BLANK_UUID,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

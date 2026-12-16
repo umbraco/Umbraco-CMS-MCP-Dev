@@ -32,7 +32,7 @@ describe("MemberTestHelper", () => {
 
     const found = await MemberTestHelper.findMember(TEST_MEMBER_EMAIL);
     expect(found).toBeDefined();
-    expect(found.username).toBe(TEST_MEMBER_EMAIL);
+    expect(found!.username).toBe(TEST_MEMBER_EMAIL);
   });
 
   it("findMember should return undefined for non-existent member", async () => {

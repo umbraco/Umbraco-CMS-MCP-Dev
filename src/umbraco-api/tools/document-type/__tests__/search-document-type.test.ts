@@ -35,7 +35,8 @@ describe("search-document-type", () => {
     // Search for document types
     const result = await SearchDocumentTypeTool.handler({
       query: TEST_DOCTYPE_NAME,
-    } as any, createMockRequestHandlerExtra());
+      isElement: undefined,
+    }, createMockRequestHandlerExtra());
 
     // Verify structured content is valid
     validateToolResponse(SearchDocumentTypeTool, result);
@@ -47,7 +48,8 @@ describe("search-document-type", () => {
   it("should handle empty search results", async () => {
     const result = await SearchDocumentTypeTool.handler({
       query: "NonExistentDocumentType",
-    } as any, createMockRequestHandlerExtra());
+      isElement: undefined,
+    }, createMockRequestHandlerExtra());
 
     // Verify structured content is valid
     validateToolResponse(SearchDocumentTypeTool, result);
@@ -71,7 +73,8 @@ describe("search-document-type", () => {
     // Search with pagination
     const result = await SearchDocumentTypeTool.handler({
       query: TEST_DOCTYPE_NAME,
-    } as any, createMockRequestHandlerExtra());
+      isElement: undefined,
+    }, createMockRequestHandlerExtra());
 
     // Verify structured content is valid
     validateToolResponse(SearchDocumentTypeTool, result);

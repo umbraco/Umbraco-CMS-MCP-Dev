@@ -18,8 +18,8 @@ import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const DocumentBlueprintCollection: ToolCollectionExport = {
   metadata: {
@@ -29,7 +29,7 @@ export const DocumentBlueprintCollection: ToolCollectionExport = {
     dependencies: ['document-type', 'document']
   },
   tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     if (AuthorizationPolicies.TreeAccessDocumentTypes(user)) {
       // Blueprint CRUD

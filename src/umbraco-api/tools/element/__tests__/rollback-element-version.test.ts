@@ -32,16 +32,16 @@ describe("rollback-element-version", () => {
     const client = UmbracoManagementClient.getClient();
 
     // Fetch the full element to get values/variants for update
-    const fullElement = await client.getElementById(elementId) as any;
+    const fullElement = await client.getElementById(elementId);
 
     // Update the element to create a new version
     await client.putElementById(elementId, {
       values: fullElement.values || [],
       variants: fullElement.variants || [],
-    } as any);
+    });
 
     // Fetch versions to get a version ID to rollback to
-    const versionsResponse = await client.getElementVersion({ elementId }) as any;
+    const versionsResponse = await client.getElementVersion({ elementId });
     expect(versionsResponse.items.length).toBeGreaterThan(0);
     const versionId = versionsResponse.items[0].id;
 

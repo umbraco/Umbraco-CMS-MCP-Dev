@@ -1,5 +1,5 @@
 import { UmbracoManagementClient } from "@umb-management-client";
-import { CreateDataTypeRequestModel } from "@/umbraco-api/schemas/index.js";
+import { CreateDataTypeRequestModel, DataTypeTreeItemResponseModel } from "@/umbraco-api/schemas/index.js";
 import { postDataTypeBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { DataTypePropertyPresentationModel } from "@/umbraco-api/schemas/dataTypePropertyPresentationModel.js";
 import { DataTypeTestHelper } from "./data-type-test-helper.js";
@@ -12,7 +12,7 @@ export class DataTypeBuilder {
     values: [],
   };
 
-  private createdItem: any = null;
+  private createdItem: DataTypeTreeItemResponseModel | null = null;
 
   withName(name: string): DataTypeBuilder {
     this.model.name = name;
@@ -80,10 +80,10 @@ export class DataTypeBuilder {
   }
 
   getId(): string {
-    return this.createdItem.id;
+    return this.createdItem!.id;
   }
 
-  getCreatedItem(): any {
+  getCreatedItem(): DataTypeTreeItemResponseModel {
     if (!this.createdItem) {
       throw new Error("No data type has been created yet");
     }

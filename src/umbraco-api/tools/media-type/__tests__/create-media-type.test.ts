@@ -28,9 +28,11 @@ describe("create-media-type", () => {
       .withName(TEST_MEDIA_TYPE_NAME)
       .withDescription("Test media type description")
       .withAllowedAsRoot(true);
+    const model = builder.build();
 
     const result = await CreateMediaTypeTool.handler(
-      builder.build() as any,
+      // Optional keys made explicit: handler args are the schema OUTPUT type (required-but-undefined).
+      { ...model, description: model.description, id: model.id, collection: model.collection, parentId: undefined },
       createMockRequestHandlerExtra()
     );
 
@@ -53,7 +55,8 @@ describe("create-media-type", () => {
     };
 
     const result = await CreateMediaTypeTool.handler(
-      invalidModel as any,
+      // @ts-expect-error -- deliberately invalid input (missing required fields) to test validation errors
+      invalidModel,
       createMockRequestHandlerExtra()
     );
 
@@ -80,8 +83,10 @@ describe("create-media-type", () => {
       containers: [],
       allowedMediaTypes: [],
       compositions: [],
-      parentId: folderBuilder.getId()  // Flattened parent ID
-    } as any, createMockRequestHandlerExtra());
+      parentId: folderBuilder.getId(),  // Flattened parent ID
+      id: undefined,
+      collection: undefined,
+    }, createMockRequestHandlerExtra());
 
     // Assert: Verify the handler response
     const normalizedItems = createSnapshotResult(result);

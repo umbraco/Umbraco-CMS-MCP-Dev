@@ -5,6 +5,10 @@ import GetDocumentTypeSchemaTool, {
 import { UmbracoManagementClient } from "@umb-management-client";
 import { createMockRequestHandlerExtra } from "@umbraco-cms/mcp-server-sdk/testing";
 
+// Partial client mocks stub only the methods each test exercises, so they cannot satisfy the
+// full client type and are cast via `unknown`.
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
+
 // withErrorHandling logs caught errors via console.error; keep test output quiet.
 async function withSilencedConsoleError<T>(fn: () => T | Promise<T>): Promise<T> {
   const spy = jest.spyOn(console, "error").mockImplementation(() => {});
@@ -32,9 +36,9 @@ describe("get-document-type-schema", () => {
     const fakeSchema = { "/document-type/x": { root: { type: "object" } } };
     clientSpy.mockReturnValue({
       getDocumentTypeByIdSchema: jest.fn(async () => ({ data: fakeSchema })),
-    } as any);
+    } as unknown as ManagementClient);
 
-    const result: any = await GetDocumentTypeSchemaTool.handler(
+    const result = await GetDocumentTypeSchemaTool.handler(
       { id: DOC_TYPE_ID },
       createMockRequestHandlerExtra()
     );
@@ -57,9 +61,9 @@ describe("get-document-type-schema", () => {
         statusText: "Not Found",
         data: problemDetails,
       })),
-    } as any);
+    } as unknown as ManagementClient);
 
-    const result: any = await withSilencedConsoleError(() =>
+    const result = await withSilencedConsoleError(() =>
       GetDocumentTypeSchemaTool.handler(
         { id: DOC_TYPE_ID },
         createMockRequestHandlerExtra()
@@ -68,6 +72,6 @@ describe("get-document-type-schema", () => {
 
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toBeUndefined();
-    expect(JSON.parse(result.content[0].text)).toEqual(problemDetails);
+    expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual(problemDetails);
   });
 });

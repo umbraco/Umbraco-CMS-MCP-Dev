@@ -31,7 +31,7 @@ describe("get-media-type-allowed-at-root", () => {
     // Get media types allowed at root
     const result = await GetMediaTypeAllowedAtRootTool.handler(
       {
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

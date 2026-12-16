@@ -65,7 +65,7 @@ describe("get-language", () => {
     // Assert - validate response against cursor-wrapped output schema
     const data = validateToolResponse(GetLanguageTool, result);
     expect(data.items.length).toBeGreaterThanOrEqual(3); // default + 2 test languages
-    const isoCodes = data.items.map((item: any) => item.isoCode);
+    const isoCodes = data.items.map((item) => item.isoCode);
     expect(isoCodes).toContain(TEST_LANGUAGE_ISO_1);
     expect(isoCodes).toContain(TEST_LANGUAGE_ISO_2);
   });
@@ -103,7 +103,7 @@ describe("get-language", () => {
     const data = validateToolResponse(GetLanguageTool, result);
     expect(data.items.length).toBeGreaterThanOrEqual(4); // default + 3 test languages
     expect(data.total).toBeGreaterThanOrEqual(4);
-    const isoCodes = data.items.map((item: any) => item.isoCode);
+    const isoCodes = data.items.map((item) => item.isoCode);
     expect(isoCodes).toContain(TEST_LANGUAGE_ISO_1);
     expect(isoCodes).toContain(TEST_LANGUAGE_ISO_2);
     expect(isoCodes).toContain(TEST_LANGUAGE_ISO_3);
