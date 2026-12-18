@@ -23,7 +23,6 @@ describe("update-document-properties", () => {
   const TEST_DOCUMENT_NAME = "_Test Document Properties";
   const INITIAL_TITLE = "_Initial Title";
   const UPDATED_TITLE = "_Updated Title";
-  const SECOND_PROPERTY_VALUE = "_Second Property Value";
   const INVALID_ALIAS = "nonExistentProperty";
   setupTestEnvironment();
 

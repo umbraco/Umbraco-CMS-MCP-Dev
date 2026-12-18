@@ -1,4 +1,3 @@
-import RunHealthCheckGroupTool from "../post/run-health-check-group.js";
 import { postHealthCheckGroupByNameCheckParams } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import {
   setupTestEnvironment,

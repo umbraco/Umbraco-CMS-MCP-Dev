@@ -4,9 +4,6 @@ import { DocumentBuilder } from "./helpers/document-builder.js";
 import { DocumentTestHelper } from "./helpers/document-test-helper.js";
 import { UmbracoManagementClient } from "@umb-management-client";
 import {
-  BLANK_UUID,
-} from "@umbraco-cms/mcp-server-sdk";
-import {
   createMockRequestHandlerExtra,
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";

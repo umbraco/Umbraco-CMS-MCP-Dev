@@ -1,5 +1,4 @@
 import GetCulturesTool from "./get-cultures.js";
-import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
 } from "@umbraco-cms/mcp-server-sdk";
@@ -12,7 +11,7 @@ export const CultureCollection: ToolCollectionExport = {
     description: 'Culture and localization management',
     dependencies: []
   },
-  tools: (user: CurrentUserResponseModel) => {
+  tools: () => {
     // Tools are now exported as objects (already decorated), not factory functions
     const tools: CollectionTools = [GetCulturesTool];
     return tools;

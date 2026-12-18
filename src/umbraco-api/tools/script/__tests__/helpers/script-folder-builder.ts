@@ -68,7 +68,7 @@ export class ScriptFolderBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getScriptFolderByPath(this.createdItem.path);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

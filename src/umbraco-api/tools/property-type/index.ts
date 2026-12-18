@@ -12,7 +12,7 @@ export const PropertyTypeCollection: ToolCollectionExport = {
     description: 'Property type usage and validation utilities',
     dependencies: []
   },
-  tools: (user: CurrentUserResponseModel) => {
+  tools: () => {
     const tools: CollectionTools = [GetPropertyTypeIsUsedTool];
     return tools
   }

@@ -69,7 +69,7 @@ export class PartialViewBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getPartialViewByPath(this.createdPath);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

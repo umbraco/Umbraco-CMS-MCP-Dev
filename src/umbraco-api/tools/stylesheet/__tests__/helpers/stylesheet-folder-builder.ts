@@ -52,7 +52,7 @@ export class StylesheetFolderBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getStylesheetFolderByPath(this.createdPath);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

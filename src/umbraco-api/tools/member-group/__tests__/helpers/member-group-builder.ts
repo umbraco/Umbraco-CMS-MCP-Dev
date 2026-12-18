@@ -37,7 +37,7 @@ export class MemberGroupBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getMemberGroupById(this.id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

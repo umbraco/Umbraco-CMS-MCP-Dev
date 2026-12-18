@@ -1,5 +1,4 @@
 import { getMemberByIdReferencedByParams, getMemberByIdReferencedByQueryParams, getMemberByIdReferencedByResponse } from "@/umbraco-api/umbracoManagementAPI.zod.js";
-import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,

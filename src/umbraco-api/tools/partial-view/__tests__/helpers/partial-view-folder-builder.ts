@@ -52,7 +52,7 @@ export class PartialViewFolderBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getPartialViewFolderByPath(this.createdPath);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

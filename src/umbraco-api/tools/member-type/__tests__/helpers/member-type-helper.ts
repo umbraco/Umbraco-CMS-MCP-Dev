@@ -9,7 +9,7 @@ export class MemberTypeTestHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getItemMemberType({ id: [id] });
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
