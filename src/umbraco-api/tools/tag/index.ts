@@ -1,5 +1,4 @@
 import GetTagsTool from "./get/get-tags.js";
-import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
 } from "@umbraco-cms/mcp-server-sdk";
@@ -12,7 +11,7 @@ export const TagCollection: ToolCollectionExport = {
     description: 'Tag management and retrieval',
     dependencies: []
   },
-  tools: (user: CurrentUserResponseModel) => {
+  tools: () => {
     const tools: CollectionTools = [GetTagsTool];
     return tools;
   }

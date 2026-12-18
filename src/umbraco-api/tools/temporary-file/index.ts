@@ -15,7 +15,7 @@ export const TemporaryFileCollection: ToolCollectionExport = {
     description: 'Temporary file management and upload handling',
     dependencies: []
   },
-  tools: (user: CurrentUserResponseModel) => {
+  tools: () => {
     const tools: CollectionTools = [];
     tools.push(CreateTemporaryFileTool);
     tools.push(GetTemporaryFileTool);

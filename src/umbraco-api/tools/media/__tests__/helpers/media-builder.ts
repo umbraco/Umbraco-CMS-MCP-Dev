@@ -7,7 +7,6 @@ import {
 } from "@/umbraco-api/schemas/index.js";
 import { postMediaBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { MediaTestHelper } from "./media-test-helper.js";
-import { v4 as uuidv4 } from "uuid";
 import {
   FOLDER_MEDIA_TYPE_ID,
   IMAGE_MEDIA_TYPE_ID,

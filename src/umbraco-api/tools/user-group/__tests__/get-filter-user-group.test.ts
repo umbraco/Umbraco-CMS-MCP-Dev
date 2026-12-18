@@ -1,4 +1,3 @@
-import { getFilterUserGroupQueryParams } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import GetFilterUserGroupTool from "../get/get-filter-user-group.js";
 import { UserGroupBuilder } from "./helpers/user-group-builder.js";
 import { UserGroupTestHelper } from "./helpers/user-group-helper.js";

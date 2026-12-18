@@ -6,7 +6,6 @@ import {
 import {
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  normalizeErrorResponse,
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 

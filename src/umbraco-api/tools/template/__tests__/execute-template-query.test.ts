@@ -10,13 +10,12 @@ describe("execute-template-query", () => {
 
   it("should execute a simple template query", async () => {
     const queryBody = {
+      take: 10,
       rootDocument: undefined,
       documentTypeAlias: undefined,
       filters: undefined,
       sort: undefined,
     };
-
-    // @ts-expect-error -- the test omits the schema-required take; kept as-is so the request is unchanged
 
     const result = await ExecuteTemplateQueryTool.handler(queryBody, createMockRequestHandlerExtra());
 
@@ -28,13 +27,12 @@ describe("execute-template-query", () => {
 
   it("should execute a template query with document type filter", async () => {
     const queryBody = {
+      take: 10,
       rootDocument: undefined,
       documentTypeAlias: "contentPage",
       filters: undefined,
       sort: undefined,
     };
-
-    // @ts-expect-error -- the test omits the schema-required take; kept as-is so the request is unchanged
 
     const result = await ExecuteTemplateQueryTool.handler(queryBody, createMockRequestHandlerExtra());
 
@@ -46,6 +44,7 @@ describe("execute-template-query", () => {
 
   it("should execute a template query with filters and sorting", async () => {
     const queryBody = {
+      take: 10,
       rootDocument: undefined,
       documentTypeAlias: undefined,
       filters: [
@@ -61,8 +60,6 @@ describe("execute-template-query", () => {
       },
     };
 
-    // @ts-expect-error -- the test omits the schema-required take; kept as-is so the request is unchanged
-
     const result = await ExecuteTemplateQueryTool.handler(queryBody, createMockRequestHandlerExtra());
 
     const data = validateToolResponse(ExecuteTemplateQueryTool, result);
@@ -73,13 +70,12 @@ describe("execute-template-query", () => {
 
   it("should handle invalid query gracefully", async () => {
     const queryBody = {
+      take: 10,
       rootDocument: undefined,
       documentTypeAlias: "nonExistentType",
       filters: undefined,
       sort: undefined,
     };
-
-    // @ts-expect-error -- the test omits the schema-required take; kept as-is so the request is unchanged
 
     const result = await ExecuteTemplateQueryTool.handler(queryBody, createMockRequestHandlerExtra());
 

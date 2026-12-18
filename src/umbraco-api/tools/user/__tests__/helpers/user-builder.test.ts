@@ -1,6 +1,5 @@
 import { UserBuilder } from "./user-builder.js";
 import { UserTestHelper } from "./user-test-helper.js";
-import { jest } from "@jest/globals";
 
 const TEST_EMAIL = "testuser@example.com";
 const TEST_GROUP_EMAIL = "testgroupuser@example.com";

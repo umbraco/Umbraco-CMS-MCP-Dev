@@ -43,7 +43,7 @@ describe("validate-file-path", () => {
       if (fs.existsSync(tempDir)) fs.rmdirSync(tempDir);
       if (fs.existsSync(outsideFile)) fs.unlinkSync(outsideFile);
       if (fs.existsSync(outsideDir)) fs.rmdirSync(outsideDir);
-    } catch (e) {
+    } catch {
       // Ignore cleanup errors
     }
   });
@@ -129,7 +129,7 @@ describe("validate-file-path", () => {
       try {
         if (fs.existsSync(secondTestFile)) fs.unlinkSync(secondTestFile);
         if (fs.existsSync(secondTempDir)) fs.rmdirSync(secondTempDir);
-      } catch (e) {
+      } catch {
         // Ignore cleanup errors
       }
     });

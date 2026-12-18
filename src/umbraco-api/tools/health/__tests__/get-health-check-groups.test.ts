@@ -6,8 +6,6 @@ import {
   validateToolResponse,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
-const TEST_SKIP_VALUE = 0;
-const TEST_TAKE_VALUE = 10;
 
 describe("get-health-check-groups", () => {
   setupTestEnvironment();
