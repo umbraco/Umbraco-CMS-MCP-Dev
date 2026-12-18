@@ -30,7 +30,7 @@ describe("sort-media", () => {
 
   it("should sort media items", async () => {
     const folderBuilder = await new MediaBuilder().withName(TEST_MEDIA_NAME).withFolderMediaType().create();
-    const media1Builder = await new MediaBuilder()
+    await new MediaBuilder()
       .withName(TEST_MEDIA_NAME)
       .withImageMediaType()
       .withImageValue(tempFileBuilder.getId())

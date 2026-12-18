@@ -75,7 +75,7 @@ export class ScriptBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getScriptByPath(this.createdItem.path);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

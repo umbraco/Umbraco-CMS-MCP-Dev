@@ -1,5 +1,4 @@
 import { DictionaryBuilder } from "./dictionary-builder.js";
-import { jest } from "@jest/globals";
 
 describe("DictionaryBuilder", () => {
   let helper: DictionaryBuilder;

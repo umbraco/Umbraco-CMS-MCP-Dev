@@ -35,7 +35,7 @@ export default tseslint.config(
       "@typescript-eslint/no-empty-object-type": ["error", { allowObjectTypes: "always" }],
       "no-empty": ["error", { allowEmptyCatch: true }],
       "@typescript-eslint/no-unused-vars": [
-        "warn",
+        "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
       ],
     },

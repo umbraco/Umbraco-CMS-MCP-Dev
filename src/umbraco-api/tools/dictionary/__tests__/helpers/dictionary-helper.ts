@@ -15,7 +15,7 @@ export class DictionaryTestHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getDictionaryById(id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

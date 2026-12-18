@@ -1,6 +1,5 @@
 import CreateElementTypeTool from "../post/create-element-type.js";
 import { DocumentTypeTestHelper } from "./helpers/document-type-test-helper.js";
-import { v4 as uuidv4 } from "uuid";
 import {
   TextString_DATA_TYPE_ID,
 } from "@umbraco-cms/mcp-server-sdk";
@@ -71,7 +70,7 @@ describe("create-element-type", () => {
     };
 
     // First create the element type
-    const rsp = await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());
+    await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());
 
     // Try to create it again
     const result = await CreateElementTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...elementModel }, createMockRequestHandlerExtra());

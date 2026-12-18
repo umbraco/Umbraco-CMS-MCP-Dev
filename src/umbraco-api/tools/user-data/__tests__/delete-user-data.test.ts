@@ -32,12 +32,12 @@ describe("delete-user-data", () => {
         for (const item of content.items) {
           try {
             await client.deleteUserDataById(item.key);
-          } catch (error) {
+          } catch {
             // Ignore errors during cleanup
           }
         }
       }
-    } catch (error) {
+    } catch {
       // Ignore errors during cleanup
     }
   });

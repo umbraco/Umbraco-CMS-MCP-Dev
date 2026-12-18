@@ -1,6 +1,5 @@
 import { MediaTypeBuilder } from "./media-type-builder.js";
 import { MediaTypeTestHelper } from "./media-type-helper.js";
-import { jest } from "@jest/globals";
 
 describe("MediaTypeTestHelper", () => {
   let builder: MediaTypeBuilder;

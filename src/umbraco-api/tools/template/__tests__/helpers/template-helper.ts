@@ -7,7 +7,7 @@ export class TemplateTestHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getTemplateById(id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
