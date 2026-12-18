@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeGetApiCall,
   executeGetItemsApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";

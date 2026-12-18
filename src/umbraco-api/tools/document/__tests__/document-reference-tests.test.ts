@@ -1,6 +1,4 @@
 import GetDocumentAreReferencedTool from "../get/get-document-are-referenced.js";
-import GetDocumentByIdReferencedByTool from "../get/get-document-by-id-referenced-by.js";
-import GetDocumentByIdReferencedDescendantsTool from "../get/get-document-by-id-referenced-descendants.js";
 import { DocumentBuilder } from "./helpers/document-builder.js";
 import { DocumentTestHelper } from "./helpers/document-test-helper.js";
 import {

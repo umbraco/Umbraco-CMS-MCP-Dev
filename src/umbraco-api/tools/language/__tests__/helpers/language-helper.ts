@@ -37,7 +37,7 @@ export class LanguageTestHelper {
 
       const client = UmbracoManagementClient.getClient();
       await client.deleteLanguageByIsoCode(isoCode);
-    } catch (error) {
+    } catch {
       // Silently ignore cleanup errors (e.g. race conditions, default language)
     }
   }

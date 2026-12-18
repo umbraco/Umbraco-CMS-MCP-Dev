@@ -1,5 +1,4 @@
 import UnpublishDocumentTool from "../put/unpublish-document.js";
-import PublishDocumentTool from "../put/publish-document.js";
 import { DocumentBuilder } from "./helpers/document-builder.js";
 import { DocumentTestHelper } from "./helpers/document-test-helper.js";
 import {

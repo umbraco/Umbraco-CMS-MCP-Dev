@@ -45,7 +45,7 @@ Package versions follow the Umbraco CMS release cadence, not strict semver:
 - `npm run compile` — tsc type-check (safe to run anytime).
 - `npm run lint` — ESLint (flat config in `eslint.config.js`; safe to run anytime). CI fails on any lint error.
   `npm run lint:fix` applies auto-fixes. `any` is an error — use generated models, `z.infer`, or `unknown` + narrowing;
-  for deliberately invalid test inputs use `// @ts-expect-error -- <reason>`. Unused-var warnings don't fail CI, but don't add new ones.
+  for deliberately invalid test inputs use `// @ts-expect-error -- <reason>`. Unused vars are an error too — delete them, or prefix with `_` when a parameter must stay (e.g. `catch {}` needs no binding).
 - `npm run build` — tsup build.
 - `npm run generate` — regenerate the Orval client (requires Umbraco running, plus
   `UMBRACO_BASE_URL`/`UMBRACO_CLIENT_ID`/`UMBRACO_CLIENT_SECRET` in `.env` — the SDK's

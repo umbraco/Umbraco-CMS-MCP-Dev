@@ -158,7 +158,7 @@ describe("get-static-file-ancestors", () => {
       if (foundItem) {
         deepPath = foundItem.path;
       }
-    } catch (error) {
+    } catch {
       console.log("Could not find nested file, using fallback path");
     }
 

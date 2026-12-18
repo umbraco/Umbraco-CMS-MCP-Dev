@@ -1,4 +1,3 @@
-import { sections } from "auth/umbraco-auth-policies.js";
 import { PropertyTypeTools } from "../index.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/currentUserResponseModel.js";
 
