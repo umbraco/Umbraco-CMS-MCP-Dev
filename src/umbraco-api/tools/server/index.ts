@@ -15,7 +15,7 @@ export const ServerCollection: ToolCollectionExport = {
     description: 'Server information and system diagnostics',
     dependencies: []
   },
-  tools: (user: CurrentUserResponseModel) => {
+  tools: () => {
     const tools: CollectionTools = [];
 
     // Always available (AllowAnonymous in Umbraco, available to all authenticated users in MCP)

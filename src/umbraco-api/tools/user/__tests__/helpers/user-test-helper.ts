@@ -12,7 +12,7 @@ export class UserTestHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getUserById(id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

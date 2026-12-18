@@ -121,7 +121,7 @@ export class DocumentBlueprintBuilder {
   ): Promise<DocumentBlueprintBuilder> {
     try {
       const client = UmbracoManagementClient.getClient();
-      const response = await client.postDocumentBlueprintFromDocument({
+      await client.postDocumentBlueprintFromDocument({
         document: { id: documentId },
         name: blueprintName
       });

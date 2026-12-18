@@ -75,7 +75,7 @@ describe("webhook-helper", () => {
   describe("cleanup", () => {
     it("should delete existing webhook", async () => {
       // Create a webhook first
-      const result = await builder
+      await builder
         .withName(TEST_WEBHOOK_NAME)
         .withUrl(TEST_WEBHOOK_URL)
         .withEvents([CONTENT_PUBLISHED_EVENT])

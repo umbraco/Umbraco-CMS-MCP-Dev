@@ -13,11 +13,6 @@ const TEST_DOCUMENT_SOURCE_NAME = "_Test Document Move";
 const TEST_DOCUMENT_TARGET_NAME = "_Test Document Move Target";
 const TEST_DOCUMENT_CONTENT_NAME = "_Test Document Content";
 
-// Helper to get the moved document name
-function getMovedName(name: string) {
-  return name;
-}
-
 describe("move-document", () => {
   setupTestEnvironment();
 
@@ -77,7 +72,7 @@ describe("move-document", () => {
       .withRootDocumentType()
       .create();
 
-    const contentBuilder = await new DocumentBuilder()
+    await new DocumentBuilder()
       .withName(TEST_DOCUMENT_CONTENT_NAME)
       .withContentDocumentType()
       .withParent(rootSourceBuilder.getId())

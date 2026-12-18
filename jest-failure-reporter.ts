@@ -1,7 +1,6 @@
 import type { AggregatedResult } from "@jest/reporters";
 import { writeFileSync, existsSync, unlinkSync } from "fs";
-import { join, dirname } from "path";
-import { fileURLToPath } from "url";
+import { join } from "path";
 
 const OUTPUT_FILE = join(process.cwd(), "test-failures.log");
 

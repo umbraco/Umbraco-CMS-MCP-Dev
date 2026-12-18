@@ -160,7 +160,7 @@ describe("rename-script", () => {
     // Assert - This should work due to proper path construction
     try {
       expect(createSnapshotResult(result)).toMatchSnapshot();
-    } catch (error) {
+    } catch {
       // If it's not valid JSON (error response), use normalizeErrorResponse
       expect(normalizeErrorResponse(result)).toMatchSnapshot();
     }
@@ -185,7 +185,7 @@ describe("rename-script", () => {
     // Assert - Same name rename might be success or error
     try {
       expect(createSnapshotResult(result)).toMatchSnapshot();
-    } catch (error) {
+    } catch {
       // If it's not valid JSON (error response), use normalizeErrorResponse
       expect(normalizeErrorResponse(result)).toMatchSnapshot();
     }

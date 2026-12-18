@@ -69,7 +69,7 @@ export class StylesheetBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getStylesheetByPath(this.createdPath);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
