@@ -40,7 +40,7 @@ describe("get-media-recycle-bin-siblings", () => {
       .withExampleFile()
       .create();
 
-    const sibling1Builder = await new MediaBuilder()
+    await new MediaBuilder()
       .withName(TEST_SIBLING1_NAME)
       .withImageMediaType()
       .withImageValue(tempFileBuilder1.getId())
@@ -51,7 +51,7 @@ describe("get-media-recycle-bin-siblings", () => {
       .withExampleFile()
       .create();
 
-    const sibling2Builder = await new MediaBuilder()
+    await new MediaBuilder()
       .withName(TEST_SIBLING2_NAME)
       .withImageMediaType()
       .withImageValue(tempFileBuilder2.getId())

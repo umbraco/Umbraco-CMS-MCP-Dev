@@ -40,7 +40,7 @@ describe("get-recycle-bin-media-children", () => {
       .create();
 
     // Create a child media item
-    const childBuilder = await new MediaBuilder()
+    await new MediaBuilder()
       .withName(TEST_CHILD_NAME)
       .withImageMediaType()
       .withParent(parentBuilder.getId())

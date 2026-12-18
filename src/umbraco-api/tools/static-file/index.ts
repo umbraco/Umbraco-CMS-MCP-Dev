@@ -4,7 +4,6 @@ import GetStaticFileChildrenTool from "./items/get/get-children.js";
 import GetStaticFileAncestorsTool from "./items/get/get-ancestors.js";
 import type { CollectionTools } from "../collection-tools.js";
 
-import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
@@ -17,7 +16,7 @@ export const StaticFileCollection: ToolCollectionExport = {
     description: 'Read-only access to static files and folders in the Umbraco file system',
     dependencies: []
   },
-  tools: (user: CurrentUserResponseModel) => {
+  tools: () => {
     const tools: CollectionTools = [];
 
     tools.push(GetStaticFilesTool);

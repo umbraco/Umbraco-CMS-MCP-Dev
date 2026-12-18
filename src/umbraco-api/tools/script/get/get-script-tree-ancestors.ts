@@ -1,11 +1,9 @@
 import { GetTreeScriptAncestorsParams } from "@/umbraco-api/schemas/index.js";
 import { getTreeScriptAncestorsQueryParams, getTreeScriptAncestorsResponse } from "@/umbraco-api/umbracoManagementAPI.zod.js";
-import { UmbracoManagementClient } from "@umb-management-client";
 import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  createToolResult,
   executeGetItemsApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";

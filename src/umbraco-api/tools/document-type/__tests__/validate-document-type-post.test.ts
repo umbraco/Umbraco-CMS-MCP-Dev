@@ -3,7 +3,6 @@ import { DocumentTypeBuilder } from "./helpers/document-type-builder.js";
 import { DocumentTypeTestHelper } from "./helpers/document-type-test-helper.js";
 import {
   createMockRequestHandlerExtra,
-  getResultText,
   normalizeErrorResponse,
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";

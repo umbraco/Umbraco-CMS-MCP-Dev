@@ -1,14 +1,11 @@
 import GetRelationByRelationTypeIdTool from "../get/get-relation-by-relation-type-id.js";
 import {
   createMockRequestHandlerExtra,
-  createSnapshotResult,
   setupTestEnvironment,
   validateToolResponse,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
 const TEST_RELATION_TYPE_ID = "4954ce93-3bf9-3d1e-9cd2-21bf9f9c2abf";
-const TEST_SKIP_VALUE = 0;
-const TEST_TAKE_VALUE = 10;
 
 describe("get-relation-by-relation-type-id", () => {
   setupTestEnvironment();

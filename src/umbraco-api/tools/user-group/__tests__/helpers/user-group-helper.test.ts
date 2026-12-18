@@ -1,6 +1,5 @@
 import { UserGroupBuilder } from "./user-group-builder.js";
 import { UserGroupTestHelper } from "./user-group-helper.js";
-import { jest } from "@jest/globals";
 
 describe("UserGroupTestHelper", () => {
   let builder: UserGroupBuilder;

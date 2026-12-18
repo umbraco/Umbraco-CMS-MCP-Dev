@@ -15,7 +15,7 @@ export class MediaTypeTestHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getMediaTypeById(id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

@@ -1,4 +1,3 @@
-import { UmbracoManagementClient } from "@umb-management-client";
 import { GetItemMediaParams } from "@/umbraco-api/schemas/index.js";
 import {
   getItemMediaQueryParams,
@@ -8,7 +7,6 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  createToolResult,
   executeGetItemsApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
