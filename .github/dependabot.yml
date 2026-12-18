@@ -12,10 +12,16 @@ updates:
       - dependency-name: "@modelcontextprotocol/inspector"
         update-types: ["version-update:semver-major"]
     groups:
+      # Minor/patch only: major bumps arrive as individual PRs so each can be
+      # reviewed and land on its own (a group mixing majors fails install as a
+      # whole, e.g. TypeScript 7 vs ts-jest 29).
       npm-dependencies:
         applies-to: version-updates
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
