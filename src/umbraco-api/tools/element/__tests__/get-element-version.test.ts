@@ -15,7 +15,7 @@ const TEST_ELEMENT_NAME = "_Test Element for Versions";
  * The element version response includes `element.id` which is the element's UUID.
  * Since `element` is not in SDK's ID_REFERENCE_FIELDS, we normalize it manually.
  */
-function normalizeElementVersionResult(result: unknown, elementId: string): unknown {
+function normalizeElementVersionResult(result: unknown, _elementId: string): unknown {
   const normalized = createSnapshotResult(result);
   if (normalized?.structuredContent?.items) {
     normalized.structuredContent.items = normalized.structuredContent.items.map((item: { element?: Record<string, unknown> | null }) => ({

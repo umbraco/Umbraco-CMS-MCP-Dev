@@ -3,7 +3,6 @@ import { DocumentVersionBuilder } from "./helpers/document-version-builder.js";
 import { DocumentVersionVerificationHelper } from "./helpers/document-version-verification-helper.js";
 import {
   createMockRequestHandlerExtra,
-  createSnapshotResult,
   normalizeErrorResponse,
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";

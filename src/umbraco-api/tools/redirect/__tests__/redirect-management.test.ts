@@ -5,7 +5,6 @@ import DeleteRedirectTool from "../delete/delete-redirect.js";
 import GetAllRedirectsTool from "../get/get-all-redirects.js";
 import type { RedirectUrlResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
-  BLANK_UUID,
   encodeCursor,
 } from "@umbraco-cms/mcp-server-sdk";
 import {

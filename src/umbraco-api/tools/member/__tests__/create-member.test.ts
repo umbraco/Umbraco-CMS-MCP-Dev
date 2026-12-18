@@ -34,7 +34,7 @@ describe("create-member", () => {
       .build();
 
     // Create the member
-    const result = await CreateMemberTool.handler(
+    await CreateMemberTool.handler(
       memberModel as Parameters<typeof CreateMemberTool.handler>[0],
       createMockRequestHandlerExtra()
     );

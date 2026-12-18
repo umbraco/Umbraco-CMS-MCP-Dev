@@ -25,7 +25,7 @@ describe("DocumentTestHelper", () => {
   });
 
   it("findDocument should find a document by variant name", async () => {
-    const builder = await new DocumentBuilder()
+    await new DocumentBuilder()
       .withName(TEST_DOCUMENT_NAME)
       .withRootDocumentType()
       .create();
@@ -35,7 +35,7 @@ describe("DocumentTestHelper", () => {
   });
 
   it("cleanup should remove a document", async () => {
-    const builder = await new DocumentBuilder()
+    await new DocumentBuilder()
       .withName(TEST_DOCUMENT_NAME)
       .withRootDocumentType()
       .create();

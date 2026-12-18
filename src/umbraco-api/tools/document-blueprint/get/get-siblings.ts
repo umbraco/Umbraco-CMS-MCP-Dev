@@ -1,6 +1,5 @@
 import { GetTreeDocumentBlueprintSiblingsParams } from "@/umbraco-api/schemas/index.js";
 import { getTreeDocumentBlueprintSiblingsQueryParams, getTreeDocumentBlueprintSiblingsResponse } from "@/umbraco-api/umbracoManagementAPI.zod.js";
-import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,

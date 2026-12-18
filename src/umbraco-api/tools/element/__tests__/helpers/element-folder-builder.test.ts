@@ -1,5 +1,4 @@
 import { ElementFolderBuilder } from "./element-folder-builder.js";
-import { ElementTestHelper } from "./element-test-helper.js";
 import { UmbracoManagementClient } from "@umb-management-client";
 import {
   setupTestEnvironment,

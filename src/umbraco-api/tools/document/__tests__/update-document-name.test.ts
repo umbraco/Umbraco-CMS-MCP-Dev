@@ -166,8 +166,6 @@ describe("update-document-name", () => {
   describe("multi-culture support", () => {
     const MULTI_CULTURE_DOC_NAME = "_Test Multi-Culture Rename Document";
     const MULTI_CULTURE_DOC_TYPE_NAME = "_Test Multi-Culture Rename DocType";
-    const EN_US_NAME = "_English Name";
-    const DA_DK_NAME = "_Danish Name";
     const RENAMED_DA_DK_NAME = "_Renamed Danish Name";
 
     let languageBuilder: LanguageBuilder | null = null;

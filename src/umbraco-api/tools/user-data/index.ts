@@ -16,7 +16,7 @@ export const UserDataCollection: ToolCollectionExport = {
     description: 'Personal key-value storage for authenticated users - manage preferences, settings, and application state',
     dependencies: []
   },
-  tools: (user: CurrentUserResponseModel) => {
+  tools: () => {
     const tools: CollectionTools = [];
 
     // User Data is scoped to the authenticated user, available to all authenticated users

@@ -50,7 +50,7 @@ export class TemporaryFileBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getTemporaryFileById(this.id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

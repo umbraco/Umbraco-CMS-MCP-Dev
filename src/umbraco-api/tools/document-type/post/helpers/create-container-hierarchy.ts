@@ -1,16 +1,13 @@
 import { v4 as uuidv4 } from 'uuid';
-import { z } from 'zod';
 
-// Define the property schema that this helper expects
-const propertySchema = z.object({
-  name: z.string().min(1, "Property name is required"),
-  alias: z.string().min(1, "Property alias is required"),
-  dataTypeId: z.guid("Must be a valid GUID"),
-  tab: z.string().optional(),
-  group: z.string().optional()
-});
-
-export type Property = z.infer<typeof propertySchema>;
+// The property shape this helper expects
+export interface Property {
+  name: string;
+  alias: string;
+  dataTypeId: string;
+  tab?: string;
+  group?: string;
+}
 
 export interface Container {
   id: string;

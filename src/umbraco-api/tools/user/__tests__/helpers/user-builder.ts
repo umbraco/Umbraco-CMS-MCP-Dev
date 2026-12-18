@@ -78,7 +78,7 @@ export class UserBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getUserById(this.id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

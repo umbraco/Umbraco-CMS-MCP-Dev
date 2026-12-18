@@ -105,7 +105,7 @@ export class UserGroupBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getUserGroupById(this.id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
