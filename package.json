@@ -112,7 +112,6 @@
     "wrangler": "^4.176.0"
   },
   "overrides": {
-    "@hono/node-server": "^2.1.3",
     "agents": {
       "@modelcontextprotocol/sdk": "$@modelcontextprotocol/sdk"
     },
