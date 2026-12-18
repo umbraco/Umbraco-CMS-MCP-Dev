@@ -27,7 +27,7 @@ describe("get-member-type-composition-references", () => {
       .create();
 
     // Create a parent member type that uses the composition
-    const parentBuilder = await new MemberTypeBuilder()
+    await new MemberTypeBuilder()
       .withName(TEST_MEMBER_TYPE_NAME)
       .withComposition(compositionBuilder.getId())
       .create();

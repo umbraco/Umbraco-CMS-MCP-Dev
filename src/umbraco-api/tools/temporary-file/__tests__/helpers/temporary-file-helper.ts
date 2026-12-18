@@ -10,7 +10,7 @@ export class TemporaryFileTestHelper {
       const client = UmbracoManagementClient.getClient();
       const response = await client.getTemporaryFileById(id);
       return [response];
-    } catch (error) {
+    } catch {
       return [];
     }
   }
@@ -19,7 +19,7 @@ export class TemporaryFileTestHelper {
     try {
       const client = UmbracoManagementClient.getClient();
       await client.deleteTemporaryFileById(id);
-    } catch (error) {
+    } catch {
       // Ignore errors during cleanup
     }
   }

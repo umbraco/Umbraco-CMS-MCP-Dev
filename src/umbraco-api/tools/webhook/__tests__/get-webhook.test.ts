@@ -36,7 +36,7 @@ describe("get-webhook", () => {
 
   it("should get paged webhooks with created webhook", async () => {
     // Create a webhook
-    const builder = await new WebhookBuilder()
+    await new WebhookBuilder()
       .withName(TEST_WEBHOOK_NAME)
       .withUrl(TEST_WEBHOOOK_URL)
       .withEvents([CONTENT_PUBLISHED_EVENT])

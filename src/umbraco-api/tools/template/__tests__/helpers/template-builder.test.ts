@@ -1,5 +1,4 @@
 import { TemplateBuilder } from "./template-builder.js";
-import { jest } from "@jest/globals";
 
 describe("TemplateBuilder", () => {
   let helper: TemplateBuilder;

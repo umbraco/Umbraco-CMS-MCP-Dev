@@ -18,7 +18,7 @@ export class PartialViewHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getPartialViewByPath(path);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -28,7 +28,7 @@ export class PartialViewHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getPartialViewFolderByPath(path);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -136,11 +136,11 @@ export class PartialViewHelper {
         // For files, just delete directly
         try {
           await client.deletePartialViewByPath(mainItem.path);
-        } catch (error) {
+        } catch {
           // Ignore deletion errors during cleanup
         }
       }
-    } catch (error) {
+    } catch {
       // Ignore all cleanup errors - same pattern as other entity helpers
     }
   }
@@ -174,7 +174,7 @@ export class PartialViewHelper {
       } catch (error) {
         console.error(`Error cleaning up folder ${folderPath}:`, error);
       }
-    } catch (error) {
+    } catch {
       // If we can't get children, try to delete the folder anyway
       try {
         await client.deletePartialViewFolderByPath(folderPath);

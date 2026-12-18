@@ -2,9 +2,6 @@ import { UmbracoManagementClient } from "@umb-management-client";
 import type { DocumentTreeItemResponseModel } from "@/umbraco-api/schemas/documentTreeItemResponseModel.js";
 import type { DocumentVariantItemResponseModel } from "@/umbraco-api/schemas/documentVariantItemResponseModel.js";
 import { DocumentRecycleBinItemResponseModel } from "@/umbraco-api/schemas/documentRecycleBinItemResponseModel.js";
-import {
-  BLANK_UUID,
-} from "@umbraco-cms/mcp-server-sdk";
 
 export class DocumentTestHelper {
   private static findByName<

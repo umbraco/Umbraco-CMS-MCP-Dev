@@ -1,4 +1,4 @@
-import { UserTestHelper, DEFAULT_LANGUAGE_ISO_CODE } from "./user-test-helper.js";
+import { UserTestHelper } from "./user-test-helper.js";
 import { UserBuilder } from "./user-builder.js";
 import { jest } from "@jest/globals";
 import {

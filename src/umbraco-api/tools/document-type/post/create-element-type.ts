@@ -4,7 +4,6 @@ import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
 import {
   createContainerHierarchy,
-  type Property,
 } from "./helpers/create-container-hierarchy.js";
 import {
   type ToolDefinition,

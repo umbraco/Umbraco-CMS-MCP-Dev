@@ -1,6 +1,5 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import {
-  getMemberGroupByIdResponse,
   getMemberGroupResponse,
 } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 
@@ -10,7 +9,7 @@ export class MemberGroupTestHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getMemberGroupById(id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

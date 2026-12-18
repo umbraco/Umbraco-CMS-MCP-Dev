@@ -26,7 +26,7 @@ describe("MemberBuilder", () => {
   });
 
   it("should create a member and find it by email", async () => {
-    const builder = await new MemberBuilder()
+    await new MemberBuilder()
       .withName(TEST_MEMBER_NAME)
       .withEmail(TEST_MEMBER_EMAIL)
       .withUsername(TEST_MEMBER_EMAIL)
@@ -65,7 +65,7 @@ describe("MemberBuilder", () => {
       .withProperty("Custom Field")
       .create();
 
-    const builder = await new MemberBuilder()
+    await new MemberBuilder()
       .withName(TEST_MEMBER_NAME)
       .withEmail(TEST_MEMBER_EMAIL)
       .withUsername(TEST_MEMBER_EMAIL)

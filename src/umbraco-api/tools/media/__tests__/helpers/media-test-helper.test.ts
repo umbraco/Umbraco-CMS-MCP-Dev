@@ -59,7 +59,7 @@ describe("MediaTestHelper", () => {
   });
 
   it("findMedia should find a media by variant name", async () => {
-    const builder = await new MediaBuilder()
+    await new MediaBuilder()
       .withName(TEST_MEDIA_NAME)
       .withImageMediaType()
       .withImageValue(tempFileBuilder.getId())
@@ -70,7 +70,7 @@ describe("MediaTestHelper", () => {
   });
 
   it("cleanup should remove a media", async () => {
-    const builder = await new MediaBuilder()
+    await new MediaBuilder()
       .withName(TEST_MEDIA_NAME)
       .withImageMediaType()
       .withImageValue(tempFileBuilder.getId())

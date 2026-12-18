@@ -24,7 +24,7 @@ export class WebhookTestHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getWebhookById(id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

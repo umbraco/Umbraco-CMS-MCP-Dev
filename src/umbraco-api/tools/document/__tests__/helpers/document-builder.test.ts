@@ -35,7 +35,7 @@ describe("DocumentBuilder", () => {
   });
 
   it("should create a document and find it by name", async () => {
-    const builder = await new DocumentBuilder()
+    await new DocumentBuilder()
       .withName(TEST_DOCUMENT_NAME)
       .withRootDocumentType()
       .create();
