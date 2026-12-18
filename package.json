@@ -71,7 +71,7 @@
   },
   "homepage": "https://github.com/umbraco/Umbraco-CMS-MCP-Dev#readme",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/uuid": "^10.0.0",
     "@types/yargs": "^17.0.33",
     "@umbraco-cms/mcp-hosted": "^1.2.0",
@@ -99,17 +99,27 @@
     "agents": "^0.6.0",
     "copyfiles": "^2.4.1",
     "eslint": "^9.39.5",
-    "glob": "^11.0.2",
     "globals": "^17.15.0",
     "jest": "^29.7.0",
     "jest-extended": "^4.0.2",
-    "orval": "^8.17.0",
-    "rimraf": "^6.0.1",
+    "orval": "^8.54.0",
+    "rimraf": "^6.1.5",
     "ts-jest": "^29.3.2",
     "ts-node": "^10.9.2",
     "tsup": "^8.4.0",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.76.0",
-    "wrangler": "^4.69.0"
+    "wrangler": "^4.176.0"
+  },
+  "overrides": {
+    "agents": {
+      "@modelcontextprotocol/sdk": "$@modelcontextprotocol/sdk"
+    },
+    "tsup": {
+      "esbuild": "^0.28.1"
+    },
+    "typedoc": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
