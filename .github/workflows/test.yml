@@ -55,10 +55,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: 'Integration 1/4', suite: jest, shard: '1/4' }
-          - { name: 'Integration 2/4', suite: jest, shard: '2/4' }
-          - { name: 'Integration 3/4', suite: jest, shard: '3/4' }
-          - { name: 'Integration 4/4', suite: jest, shard: '4/4' }
+          - { name: 'Integration 1/6', suite: jest, shard: '1/6' }
+          - { name: 'Integration 2/6', suite: jest, shard: '2/6' }
+          - { name: 'Integration 3/6', suite: jest, shard: '3/6' }
+          - { name: 'Integration 4/6', suite: jest, shard: '4/6' }
+          - { name: 'Integration 5/6', suite: jest, shard: '5/6' }
+          - { name: 'Integration 6/6', suite: jest, shard: '6/6' }
           - { name: 'Playwright E2E', suite: e2e }
 
     env:
