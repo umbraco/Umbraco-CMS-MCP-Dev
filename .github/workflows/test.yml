@@ -139,6 +139,11 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      # src/__tests__/cli-call-stdin.test.ts spawns the built CLI from dist/.
+      - name: Build
+        if: matrix.suite == 'jest'
+        run: npm run build
+
       # Playwright's Chromium, cached by Playwright version and installed
       # without OS dependencies: the runner image ships Google Chrome, which
       # already brings the shared libraries Chromium needs (as in
