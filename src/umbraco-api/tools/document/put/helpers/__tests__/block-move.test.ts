@@ -482,6 +482,33 @@ describe("block-move helpers", () => {
       expect(propertyValue.markup).toBe(`${rteBlock(KEY_B)}${rteBlock(KEY_A)}`);
     });
 
+    it("should refuse a key that matches blocks in two areas, leaving the layout untouched", () => {
+      // Root: [A (area: [C]), B (area: [C])]
+      const layoutItems: BlockLayoutItem[] = [
+        { contentKey: KEY_A, areas: [{ key: AREA_KEY, items: [{ contentKey: KEY_C }] }] },
+        { contentKey: KEY_B, areas: [{ key: AREA_KEY, items: [{ contentKey: KEY_C }, { contentKey: KEY_D }] }] }
+      ];
+      const propertyValue = {
+        layout: { "Umbraco.BlockGrid": layoutItems },
+        contentData: [KEY_A, KEY_B, KEY_C, KEY_D, KEY_C].map(key => ({ key, contentTypeKey: "t", values: [] })),
+        settingsData: [],
+        expose: []
+      };
+      const before = JSON.stringify(propertyValue);
+      const context = { kind: "BlockGrid" as const, propertyValue, container: { layoutItems } as BlockPropertyContext["container"] };
+
+      expectValidationError(() => moveBlock(context, KEY_C, { position: "last" }, PROPERTY), "Ambiguous block key");
+      expectValidationError(
+        () => moveBlock(context, KEY_D, { position: "before", relativeToContentKey: KEY_C }, PROPERTY),
+        "Ambiguous block key"
+      );
+      expectValidationError(
+        () => moveBlock(context, KEY_D, { position: "last", parentContentKey: KEY_C, areaKey: AREA_KEY }, PROPERTY),
+        "Ambiguous block key"
+      );
+      expect(JSON.stringify(propertyValue)).toBe(before);
+    });
+
     it("should treat a null destination as the root for BlockList and RichText", () => {
       const layoutItems: BlockLayoutItem[] = [{ contentKey: KEY_A }, { contentKey: KEY_B }];
       const result = moveBlock(

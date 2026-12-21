@@ -226,6 +226,41 @@ describe("move-element-block", () => {
       expect(result.isError).toBe(true);
       expect(JSON.stringify(validateErrorResult(result))).toContain("Target in a different container");
     });
+
+    it("should refuse a contentKey that matches blocks in two areas, moving nothing", async () => {
+      // Arrange - Root: [A (area: [C, D]), B (area: [C])]; C's key appears twice
+      const elementId = await createElement(ALIASES.blockGrid, {
+        layout: {
+          "Umbraco.BlockGrid": [
+            gridLayoutItem(KEY_A, 12, [{ key: ELEMENT_BLOCK_AREA_KEY, items: [gridLayoutItem(KEY_C, 6), gridLayoutItem(KEY_D, 4)] }]),
+            gridLayoutItem(KEY_B, 12, [{ key: ELEMENT_BLOCK_AREA_KEY, items: [gridLayoutItem(KEY_C, 6)] }])
+          ]
+        },
+        contentData: [
+          block(KEY_A, infra.containerTypeId),
+          block(KEY_B, infra.containerTypeId),
+          block(KEY_C, infra.blockElementTypeId),
+          block(KEY_D, infra.blockElementTypeId),
+          block(KEY_C, infra.blockElementTypeId)
+        ],
+        settingsData: [],
+        expose: [expose(KEY_A), expose(KEY_B), expose(KEY_C), expose(KEY_D)]
+      });
+      const before = await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockGrid);
+
+      // Act
+      const result = await call({ elementId, propertyAlias: ALIASES.blockGrid, contentKey: KEY_C, target: { position: "last" } });
+
+      // Assert - rejected, naming both placements, and nothing moved
+      expect(result.isError).toBe(true);
+      const error = validateErrorResult(result) as { title?: string; matches?: Array<{ parentContentKey: string | null; areaKey: string | null }> };
+      expect(error.title).toBe("Ambiguous block key");
+      expect(error.matches?.map(m => [m.parentContentKey, m.areaKey])).toEqual([
+        [KEY_A, ELEMENT_BLOCK_AREA_KEY],
+        [KEY_B, ELEMENT_BLOCK_AREA_KEY]
+      ]);
+      expect(await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockGrid)).toEqual(before);
+    });
   });
 
   it("should move a RichText block to the end of the markup and leave the layout as it is", async () => {

@@ -203,6 +203,64 @@ describe("move-document-block", () => {
       expect(areaItems.map((l) => l.columnSpan)).toEqual([4, 6]);
     });
 
+    // Root: [A (container, area: [C, D]), B (container, area: [C])] — C's key appears twice, as
+    // left by a copy that kept its nested keys.
+    const gridWithDuplicateKey = () => ({
+      layout: {
+        "Umbraco.BlockGrid": [
+          gridLayoutItem(KEY_A, 12, [{ key: DOCUMENT_BLOCK_AREA_KEY, items: [gridLayoutItem(KEY_C, 6), gridLayoutItem(KEY_D, 4)] }]),
+          gridLayoutItem(KEY_B, 12, [{ key: DOCUMENT_BLOCK_AREA_KEY, items: [gridLayoutItem(KEY_C, 6)] }])
+        ]
+      },
+      contentData: [
+        block(KEY_A, infra.containerTypeId),
+        block(KEY_B, infra.containerTypeId),
+        block(KEY_C, infra.elementTypeId),
+        block(KEY_D, infra.elementTypeId),
+        block(KEY_C, infra.elementTypeId, "copy")
+      ],
+      settingsData: [],
+      expose: [expose(KEY_A), expose(KEY_B), expose(KEY_C), expose(KEY_D)]
+    });
+
+    it("should refuse a contentKey that matches blocks in two areas, moving nothing", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockGrid, gridWithDuplicateKey());
+      const before = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid);
+
+      // Act
+      const result = await call({ documentId, propertyAlias: ALIASES.blockGrid, contentKey: KEY_C, target: { position: "last" } });
+
+      // Assert - rejected, naming both placements, and nothing moved
+      expect(result.isError).toBe(true);
+      const error = validateErrorResult(result) as { title?: string; matches?: Array<{ parentContentKey: string | null; areaKey: string | null }> };
+      expect(error.title).toBe("Ambiguous block key");
+      expect(error.matches?.map(m => [m.parentContentKey, m.areaKey])).toEqual([
+        [KEY_A, DOCUMENT_BLOCK_AREA_KEY],
+        [KEY_B, DOCUMENT_BLOCK_AREA_KEY]
+      ]);
+      expect(await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid)).toEqual(before);
+    });
+
+    it("should refuse a relativeToContentKey that matches blocks in two areas", async () => {
+      // Arrange
+      const documentId = await createDocument(ALIASES.blockGrid, gridWithDuplicateKey());
+      const before = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid);
+
+      // Act
+      const result = await call({
+        documentId,
+        propertyAlias: ALIASES.blockGrid,
+        contentKey: KEY_D,
+        target: { position: "before", relativeToContentKey: KEY_C }
+      });
+
+      // Assert
+      expect(result.isError).toBe(true);
+      expect((validateErrorResult(result) as { title?: string }).title).toBe("Ambiguous block key");
+      expect(await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockGrid)).toEqual(before);
+    });
+
     it("should refuse a relative block in a different container", async () => {
       // Arrange
       const documentId = await createDocument(ALIASES.blockGrid, gridValue());

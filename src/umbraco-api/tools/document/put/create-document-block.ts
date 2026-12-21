@@ -25,7 +25,12 @@ import {
   type BlockPlacement,
   type BlockPropertyValueInput
 } from "./helpers/block-builder.js";
-import { loadDocumentBlockContext, saveDocumentValues } from "./helpers/document-block-context.js";
+import {
+  assertUnambiguousLayoutKeys,
+  loadDocumentBlockContext,
+  saveDocumentValues
+} from "./helpers/document-block-context.js";
+import { withFreshNestedBlockKeys } from "./helpers/block-key-regeneration.js";
 import { updateBlockPropertyOutputSchema } from "./update-block-property.js";
 import {
   type ToolDefinition,
@@ -140,6 +145,12 @@ const CreateDocumentBlockTool = {
   - expectedKind (optional): "BlockList" | "BlockGrid" | "RichText". When given, the call is rejected
     without writing anything if the property uses a different editor.
   - New block keys are generated; the result returns the new contentKey and the property's editor kind.
+  - Blocks nested in the given property values (a BlockList/BlockGrid or RichText value inside the new
+    block) get fresh keys at any depth, as the backoffice does on paste, so a copy made from another
+    block's values never shares keys with the original. Area keys are kept.
+    Read the document back for the nested blocks' new keys.
+  - A placement.contentKey or grid.parentContentKey that matches more than one block in the property is
+    refused with an "Ambiguous block key" error listing each match's location.
   - The document is saved, not published.
 
   Example: { documentId: "...", propertyAlias: "mainContent", contentTypeKey: "...",
@@ -158,6 +169,9 @@ const CreateDocumentBlockTool = {
     const placement = (model.placement ?? { position: "append" }) as BlockPlacement;
     const contentProperties = model.properties ?? [];
     const settingsProperties = model.settings?.properties ?? [];
+
+    // --- Refuse sibling/parent keys that match more than one block in the property
+    assertUnambiguousLayoutKeys(ctx, model, [placement.contentKey, model.grid?.parentContentKey]);
 
     // --- Validate the property's editor against the caller's expectation
     if (model.expectedKind && kind !== model.expectedKind) {
@@ -354,10 +368,20 @@ const CreateDocumentBlockTool = {
       });
     }
 
+    // --- Give blocks nested in the given values fresh keys, as the backoffice does on paste, so a
+    // copy made from another block's values never shares its nested blocks' keys with the original.
+    let renewedNestedKeys = 0;
+    const withFreshKeys = (props: BlockPropertyValueInput[]): BlockPropertyValueInput[] =>
+      props.map(p => {
+        const fresh = withFreshNestedBlockKeys(p.value);
+        renewedNestedKeys += fresh.renewedCount;
+        return fresh.renewedCount > 0 ? { ...p, value: fresh.value } : p;
+      });
+
     // --- Write contentData, settingsData, expose (and markup) together
-    container.contentData.push(buildBlockEntry(contentKey, model.contentTypeKey, contentProperties));
+    container.contentData.push(buildBlockEntry(contentKey, model.contentTypeKey, withFreshKeys(contentProperties)));
     if (settingsKey && blockConfig.settingsElementTypeKey) {
-      container.settingsData.push(buildBlockEntry(settingsKey, blockConfig.settingsElementTypeKey, settingsProperties));
+      container.settingsData.push(buildBlockEntry(settingsKey, blockConfig.settingsElementTypeKey, withFreshKeys(settingsProperties)));
     }
     container.expose.push(...buildExposeEntries(contentKey, exposeCultures, exposeSegment));
     if (newMarkup !== null) {
@@ -373,9 +397,8 @@ const CreateDocumentBlockTool = {
       results: [{
         success: true,
         contentKey,
-        message: settingsKey
-          ? "Created block with settings"
-          : "Created block"
+        message: (settingsKey ? "Created block with settings" : "Created block")
+          + (renewedNestedKeys > 0 ? `; gave ${renewedNestedKeys} nested block(s) in its values fresh keys` : "")
       }]
     });
   }),
