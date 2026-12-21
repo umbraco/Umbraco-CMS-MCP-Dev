@@ -166,6 +166,38 @@ describe("create-document-block", () => {
       expect(value.layout["Umbraco.BlockList"]).toHaveLength(1);
     });
 
+    it("should write nothing when the sibling key matches more than one block", async () => {
+      // Arrange - the same key twice, as left by a copy that kept its keys
+      const documentId = await createDocument({
+        [ALIASES.blockList]: {
+          layout: { "Umbraco.BlockList": [{ contentKey: EXISTING_KEY }, { contentKey: EXISTING_KEY }] },
+          contentData: [
+            { key: EXISTING_KEY, contentTypeKey: infra.elementTypeId, values: [{ alias: "title", value: FIRST_TITLE }] },
+            { key: EXISTING_KEY, contentTypeKey: infra.elementTypeId, values: [{ alias: "title", value: "Copy" }] }
+          ],
+          settingsData: [],
+          expose: [{ contentKey: EXISTING_KEY, culture: null }]
+        }
+      });
+      const before = await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList);
+
+      // Act
+      const result = await call({
+        documentId,
+        propertyAlias: ALIASES.blockList,
+        contentTypeKey: infra.elementTypeId,
+        properties: [{ alias: "title", value: NEW_TITLE }],
+        placement: { position: "after", contentKey: EXISTING_KEY }
+      });
+
+      // Assert - rejected as ambiguous, and nothing written
+      expect(result.isError).toBe(true);
+      const error = validateErrorResult(result) as { title?: string; matches?: unknown[] };
+      expect(error.title).toBe("Ambiguous block key");
+      expect(error.matches).toHaveLength(2);
+      expect(await DocumentBlockTestHelper.getPropertyValue(documentId, ALIASES.blockList)).toEqual(before);
+    });
+
     it("should reject grid options and element types the data type does not allow", async () => {
       // Arrange
       const documentId = await createDocument();

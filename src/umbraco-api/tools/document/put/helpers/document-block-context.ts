@@ -12,6 +12,7 @@ import {
   type ResolvedProperty
 } from "./document-type-properties-resolver.js";
 import { matchesProperty, getPropertyKey } from "./property-matching.js";
+import { assertUnambiguousBlockKey, discoverAllBlockArrays } from "./block-discovery.js";
 import {
   createEmptyBlockValue,
   getBlockEditorKind,
@@ -130,6 +131,27 @@ export async function resolveBlockPropertyContext(
     container,
     blockConfigs: getBlockTypeConfigurations(dataType.values)
   };
+}
+
+/**
+ * Refuses keys that identify more than one block (layout entry) anywhere in the property's block
+ * tree, nested blocks included, so a tool never acts on whichever duplicate it happens to find
+ * first. Call before mutating anything. Null/undefined keys are skipped.
+ *
+ * @throws ToolValidationError ("Ambiguous block key") listing every match's location.
+ */
+export function assertUnambiguousLayoutKeys(
+  context: Pick<BlockPropertyContext, "propertyValue">,
+  model: { propertyAlias: string; culture?: string | null; segment?: string | null },
+  keys: Array<string | null | undefined>
+): void {
+  const discovered = discoverAllBlockArrays(context.propertyValue, `property(${model.propertyAlias})`);
+  const propertyKey = getPropertyKey(model.propertyAlias, model.culture, model.segment);
+  for (const key of keys) {
+    if (key) {
+      assertUnambiguousBlockKey(discovered, key, "layout", propertyKey);
+    }
+  }
 }
 
 /**

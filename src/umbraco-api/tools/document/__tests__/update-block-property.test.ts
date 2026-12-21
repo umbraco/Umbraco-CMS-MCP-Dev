@@ -1,3 +1,4 @@
+import CreateDocumentBlockTool, { createDocumentBlockOutputSchema } from "../put/create-document-block.js";
 import UpdateBlockPropertyTool from "../put/update-block-property.js";
 import { DocumentBuilder } from "./helpers/document-builder.js";
 import { DocumentTestHelper } from "./helpers/document-test-helper.js";
@@ -17,6 +18,8 @@ import {
   createMockRequestHandlerExtra,
   createSnapshotResult,
   setupTestEnvironment,
+  validateErrorResult,
+  validateStructuredContent,
   validateToolResponse,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
@@ -1473,6 +1476,104 @@ describe("update-block-property", () => {
       const nestedBlocks2 = gridBlock2?.values.find(v => v.alias === "nestedBlocks");
       const innerBlock2 = nestedBlocks2?.value.contentData.find(b => b.key === innerBlockKey2);
       expect(innerBlock2?.values.find(v => v.alias === "innerTitle")?.value).toBe("Updated Inner Block 2");
+    });
+
+    it("should refuse a contentKey shared by nested blocks in two grid blocks, changing nothing", async () => {
+      // Arrange - two grid blocks whose nested BlockLists hold a block with the same key, as left by
+      // a copy that kept its nested keys (#787)
+      const { docTypeId } = await createNestedBlockInfrastructure();
+      const gridBlockKey1 = uuidv4();
+      const gridBlockKey2 = uuidv4();
+      const sharedInnerKey = uuidv4();
+      const docBuilder = await new DocumentBuilder()
+        .withName(TEST_DOCUMENT_NAME)
+        .withDocumentType(docTypeId)
+        .withValue("nestedGridBlocks", createNestedBlockGridValue([
+          { key: gridBlockKey1, gridSectionTitle: "Original", nestedBlocks: [{ key: sharedInnerKey, innerTitle: "Original Inner" }] },
+          { key: gridBlockKey2, gridSectionTitle: "Copy", nestedBlocks: [{ key: sharedInnerKey, innerTitle: "Copy Inner" }] }
+        ]))
+        .create();
+      const before = await getBlockPropertyValue(docBuilder.getId(), "nestedGridBlocks");
+
+      // Act
+      const result = await UpdateBlockPropertyTool.handler(
+        {
+          documentId: docBuilder.getId(),
+          propertyAlias: "nestedGridBlocks",
+          updates: [{ contentKey: sharedInnerKey, blockType: "content", properties: [{ alias: "innerTitle", value: "Edited" }] }],
+          culture: null,
+          segment: null
+        },
+        createMockRequestHandlerExtra()
+      );
+
+      // Assert - rejected, naming the grid block each match sits in, and nothing saved
+      expect(result.isError).toBe(true);
+      const error = validateErrorResult(result) as { title?: string; detail?: string; matches?: Array<{ nestedInBlockKey: string | null; path: string }> };
+      expect(error.title).toBe("Ambiguous block key");
+      expect(error.matches?.map(m => m.nestedInBlockKey)).toEqual([gridBlockKey1, gridBlockKey2]);
+      expect(error.matches?.map(m => m.path)).toEqual([
+        "property(nestedGridBlocks).contentData[0].values[1](nestedBlocks)",
+        "property(nestedGridBlocks).contentData[1].values[1](nestedBlocks)"
+      ]);
+      expect(await getBlockPropertyValue(docBuilder.getId(), "nestedGridBlocks")).toEqual(before);
+    });
+
+    it("should give a block copied with create-document-block fresh nested keys, so updates reach only the original", async () => {
+      // Arrange - an original grid block with a nested BlockList block
+      const { docTypeId } = await createNestedBlockInfrastructure();
+      const gridBlockKey = uuidv4();
+      const innerBlockKey = uuidv4();
+      const docBuilder = await new DocumentBuilder()
+        .withName(TEST_DOCUMENT_NAME)
+        .withDocumentType(docTypeId)
+        .withValue("nestedGridBlocks", createNestedBlockGridValue([
+          { key: gridBlockKey, gridSectionTitle: "Original", nestedBlocks: [{ key: innerBlockKey, innerTitle: "Original Inner" }] }
+        ]))
+        .create();
+      type GridValue = { contentData: Array<{ key: string; values: Array<{ alias: string; value: unknown }> }> };
+      type InnerValue = { layout: Record<string, Array<{ contentKey: string }>>; contentData: Array<{ key: string; values: Array<{ alias: string; value: unknown }> }>; expose: Array<{ contentKey: string }> };
+      const original = (await getBlockPropertyValue(docBuilder.getId(), "nestedGridBlocks") as GridValue).contentData[0];
+
+      // Act 1 - copy it the way an agent would: pass its values back, nested keys included
+      const createResult = await CreateDocumentBlockTool.handler(
+        {
+          documentId: docBuilder.getId(),
+          propertyAlias: "nestedGridBlocks",
+          contentTypeKey: gridElementWithBlockListId!,
+          properties: original.values.map(v => ({ alias: v.alias, value: v.alias === "gridSectionTitle" ? "Copy" : v.value })),
+        } as Parameters<typeof CreateDocumentBlockTool.handler>[0],
+        createMockRequestHandlerExtra()
+      );
+      const copyKey = validateStructuredContent(createResult, createDocumentBlockOutputSchema).results[0].contentKey;
+
+      // Act 2 - update the original's nested block by its key
+      const updateResult = await UpdateBlockPropertyTool.handler(
+        {
+          documentId: docBuilder.getId(),
+          propertyAlias: "nestedGridBlocks",
+          updates: [{ contentKey: innerBlockKey, blockType: "content", properties: [{ alias: "innerTitle", value: "Edited" }] }],
+          culture: null,
+          segment: null
+        },
+        createMockRequestHandlerExtra()
+      );
+
+      // Assert - the copy's nested block has its own key, pointed at consistently by layout and expose,
+      // and only the original's nested block was edited
+      expect(updateResult.isError).toBeFalsy();
+      const after = await getBlockPropertyValue(docBuilder.getId(), "nestedGridBlocks") as GridValue;
+      const innerOf = (key: string) =>
+        after.contentData.find(b => b.key === key)!.values.find(v => v.alias === "nestedBlocks")!.value as InnerValue;
+      const originalInner = innerOf(gridBlockKey);
+      const copyInner = innerOf(copyKey);
+      const copyInnerKey = copyInner.contentData[0].key;
+      expect(copyInnerKey).not.toBe(innerBlockKey);
+      expect(copyInner.layout["Umbraco.BlockList"].map(l => l.contentKey)).toEqual([copyInnerKey]);
+      expect(copyInner.expose.map(e => e.contentKey)).toEqual([copyInnerKey]);
+      expect(originalInner.contentData[0].key).toBe(innerBlockKey);
+      expect(originalInner.contentData[0].values.find(v => v.alias === "innerTitle")?.value).toBe("Edited");
+      expect(copyInner.contentData[0].values.find(v => v.alias === "innerTitle")?.value).toBe("Original Inner");
     });
   });
 

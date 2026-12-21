@@ -13,6 +13,7 @@ import {
   type BlockLayoutItem,
   type LayoutLocation
 } from "./block-builder.js";
+import { assertUnambiguousBlockKey, discoverAllBlockArrays } from "./block-discovery.js";
 import type { BlockPropertyContext } from "./document-block-context.js";
 
 export type BlockMoveTarget =
@@ -312,6 +313,9 @@ export function moveRichTextBlock(
 
 /**
  * Moves a block within a resolved block property, dispatching on the editor kind.
+ *
+ * @throws ToolValidationError ("Ambiguous block key") when the block's key, or the relative
+ *   block's key, matches more than one block anywhere in the property.
  */
 export function moveBlock(
   context: Pick<BlockPropertyContext, "kind" | "propertyValue" | "container">,
@@ -319,6 +323,14 @@ export function moveBlock(
   target: BlockMoveTarget,
   propertyKey: string
 ): BlockMoveResult {
+  // Refuse keys that match more than one block anywhere in the property (nested blocks included),
+  // rather than moving whichever duplicate is found first.
+  const discovered = discoverAllBlockArrays(context.propertyValue, `property(${propertyKey})`);
+  assertUnambiguousBlockKey(discovered, contentKey, "layout", propertyKey);
+  if (target.position === "before" || target.position === "after") {
+    assertUnambiguousBlockKey(discovered, target.relativeToContentKey, "layout", propertyKey);
+  }
+
   const kind: BlockEditorKind = context.kind;
   if (kind === "RichText") {
     return moveRichTextBlock(context.propertyValue, context.container.layoutItems, contentKey, target, propertyKey);
