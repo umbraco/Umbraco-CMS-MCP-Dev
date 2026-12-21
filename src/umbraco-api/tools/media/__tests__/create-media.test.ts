@@ -1,4 +1,4 @@
-import CreateMediaTool, { createMediaOutputSchema } from "../post/create-media.js";
+import CreateMediaTool, { createCreateMediaTool, createMediaOutputSchema } from "../post/create-media.js";
 import { z } from "zod";
 import { MediaTestHelper } from "./helpers/media-test-helper.js";
 import { UmbracoManagementClient } from "@umb-management-client";
@@ -36,6 +36,8 @@ const UNSET_OPTIONAL_INPUTS = {
   fileUrl: undefined,
   file: undefined,
   fileAsBase64: undefined,
+  byteLength: undefined,
+  sha256: undefined,
   parentId: undefined,
 };
 
@@ -225,6 +227,76 @@ describe("create-media", () => {
 
       // Cleanup
       await MediaTestHelper.cleanup(testName);
+    });
+  });
+
+  describe("sha256/byteLength schema validation", () => {
+    const schema = z.object(createCreateMediaTool({ allowFilePath: true }).inputSchema);
+
+    it("accepts a well-formed lower-case sha256", () => {
+      const result = schema.safeParse({
+        sourceType: "base64",
+        name: "n",
+        mediaTypeName: "Image",
+        fileAsBase64: "abc",
+        sha256: "a".repeat(64),
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it("accepts a well-formed upper-case sha256", () => {
+      const result = schema.safeParse({
+        sourceType: "base64",
+        name: "n",
+        mediaTypeName: "Image",
+        fileAsBase64: "abc",
+        sha256: "A".repeat(64),
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it("rejects a sha256 of the wrong length", () => {
+      const result = schema.safeParse({
+        sourceType: "base64",
+        name: "n",
+        mediaTypeName: "Image",
+        fileAsBase64: "abc",
+        sha256: "a".repeat(63),
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects a non-hex sha256", () => {
+      const result = schema.safeParse({
+        sourceType: "base64",
+        name: "n",
+        mediaTypeName: "Image",
+        fileAsBase64: "abc",
+        sha256: "g".repeat(64),
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects a non-positive byteLength", () => {
+      const result = schema.safeParse({
+        sourceType: "base64",
+        name: "n",
+        mediaTypeName: "Image",
+        fileAsBase64: "abc",
+        byteLength: 0,
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects a non-integer byteLength", () => {
+      const result = schema.safeParse({
+        sourceType: "base64",
+        name: "n",
+        mediaTypeName: "Image",
+        fileAsBase64: "abc",
+        byteLength: 1.5,
+      });
+      expect(result.success).toBe(false);
     });
   });
 });

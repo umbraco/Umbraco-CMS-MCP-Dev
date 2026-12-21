@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { createHash } from "node:crypto";
 import mime from "mime-types";
 import type { UmbracoManagementClient } from "@umb-management-client";
 import { validateFilePath } from "./validate-file-path.js";
@@ -32,6 +33,12 @@ type HttpClientError = {
 /** Hard ceiling on decoded base64 uploads. Larger files must use sourceType
  *  "url" (public direct-download URL) or "file" (host-attached chat file). */
 export const BASE64_MAX_BYTES = 10 * 1024;
+
+/** Ceiling on decoded base64 uploads when the caller supplies a `sha256`
+ *  digest to verify against. The digest check rules out truncated or
+ *  substituted payloads, so this ceiling can be much higher than
+ *  `BASE64_MAX_BYTES`. */
+export const BASE64_VERIFIED_MAX_BYTES = 5 * 1024 * 1024;
 
 /**
  * Maps MIME types to file extensions using the mime-types library.
@@ -259,7 +266,9 @@ export async function createFilePayload(
   filePath: string | undefined,
   fileUrl: string | undefined,
   fileAsBase64: string | undefined,
-  fileName: string
+  fileName: string,
+  byteLength?: number,
+  sha256?: string
 ): Promise<{ data: Buffer | fs.ReadStream; filename: string }> {
   switch (sourceType) {
     case "filePath": {
@@ -339,16 +348,41 @@ export async function createFilePayload(
       // LLMs reliably truncate large base64 strings or substitute thumbnail
       // previews — both produce corrupt files. Estimate decoded size first so
       // we reject without materialising the (potentially multi-MB) buffer.
+      // A supplied sha256 lets us verify the bytes after decoding, so it
+      // raises the pre-decode ceiling too; without it, the original 10 KiB
+      // cap and message are unchanged.
+      const ceiling = sha256 ? BASE64_VERIFIED_MAX_BYTES : BASE64_MAX_BYTES;
       const padding = fileAsBase64.endsWith("==") ? 2 : fileAsBase64.endsWith("=") ? 1 : 0;
       const estimatedBytes = Math.floor((fileAsBase64.length * 3) / 4) - padding;
-      if (estimatedBytes > BASE64_MAX_BYTES) {
+      if (estimatedBytes > ceiling) {
         throw new Error(
-          `base64 upload rejected: decoded payload is ~${estimatedBytes.toLocaleString()} bytes ` +
-          `(limit is ${BASE64_MAX_BYTES.toLocaleString()} bytes). ` +
-          `Use sourceType="url" with a public direct-download URL, or sourceType="file" if the file is attached to the chat.`
+          sha256
+            ? `base64 upload rejected: decoded payload is ~${estimatedBytes.toLocaleString()} bytes ` +
+              `(limit is ${ceiling.toLocaleString()} bytes even with a verified sha256). ` +
+              `Use sourceType="url" with a public direct-download URL, or sourceType="file" if the file is attached to the chat.`
+            : `base64 upload rejected: decoded payload is ~${estimatedBytes.toLocaleString()} bytes ` +
+              `(limit is ${BASE64_MAX_BYTES.toLocaleString()} bytes). ` +
+              `Use sourceType="url" with a public direct-download URL, or sourceType="file" if the file is attached to the chat.`
         );
       }
       const buffer = Buffer.from(fileAsBase64, 'base64');
+
+      if (byteLength !== undefined && buffer.byteLength !== byteLength) {
+        throw new Error(
+          `base64 upload rejected: byteLength mismatch (expected ${byteLength.toLocaleString()} bytes, ` +
+          `decoded payload is ${buffer.byteLength.toLocaleString()} bytes).`
+        );
+      }
+
+      if (sha256 !== undefined) {
+        const actualDigest = createHash("sha256").update(buffer).digest("hex");
+        const expectedDigest = sha256.toLowerCase();
+        if (actualDigest !== expectedDigest) {
+          throw new Error(
+            `base64 upload rejected: sha256 mismatch (expected ${expectedDigest}, decoded payload hashes to ${actualDigest}).`
+          );
+        }
+      }
 
       let filename = fileName;
       if (!fileName.includes('.')) {
@@ -375,6 +409,8 @@ export async function uploadMediaFile(
     filePath?: string;
     fileUrl?: string;
     fileAsBase64?: string;
+    byteLength?: number;
+    sha256?: string;
     parentId?: string;
     temporaryFileId: string;
   }
@@ -397,7 +433,9 @@ export async function uploadMediaFile(
     params.filePath,
     params.fileUrl,
     params.fileAsBase64,
-    params.name
+    params.name,
+    params.byteLength,
+    params.sha256
   );
 
   // Step 4: Upload to temporary file endpoint

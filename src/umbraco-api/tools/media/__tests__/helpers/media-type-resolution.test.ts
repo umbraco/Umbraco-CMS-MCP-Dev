@@ -281,6 +281,8 @@ describe("media type resolution on upgraded sites", () => {
       filePath: undefined,
       fileUrl: undefined,
       file: undefined,
+      byteLength: undefined,
+      sha256: undefined,
       parentId: undefined,
     };
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
 import {
   BASE64_MAX_BYTES,
+  BASE64_VERIFIED_MAX_BYTES,
   formatMediaCreatedMessage,
   getMediaTypeWarning,
   uploadMediaFile,
@@ -49,11 +50,13 @@ export function createCreateMediaTool(options: { allowFilePath: boolean }) {
     : (["url", "file", "base64"] as const);
 
   const base64Kib = BASE64_MAX_BYTES / 1024;
+  const base64VerifiedMib = BASE64_VERIFIED_MAX_BYTES / (1024 * 1024);
   const filePathPrefix = options.allowFilePath ? "'filePath' for local files (Node stdio only), " : "";
   const sourceTypeDescription =
     `Media source type: ${filePathPrefix}'url' for public direct-download URLs (streamed; preferred for everything not already attached to the chat), ` +
     `'file' for host-injected attachments — the connector populates the 'file' object automatically when the user attached a file or you generated one in this chat, ` +
-    `'base64' for TINY inline payloads only — the server rejects base64 above ${base64Kib} KiB decoded to stop LLM-truncated or thumbnail-preview base64 from persisting as corrupt files`;
+    `'base64' for TINY inline payloads only — the server rejects base64 above ${base64Kib} KiB decoded to stop LLM-truncated or thumbnail-preview base64 from persisting as corrupt files ` +
+    `(the ceiling rises to ${base64VerifiedMib} MiB when a verified 'sha256' is supplied alongside)`;
 
   const schema = z.object({
     sourceType: z.enum(sourceTypeValues).describe(sourceTypeDescription),
@@ -64,7 +67,14 @@ export function createCreateMediaTool(options: { allowFilePath: boolean }) {
     file: fileObjectSchema.optional().describe(
       "[raw] Host-injected file object (required if sourceType is 'file'). ChatGPT's connector populates this automatically when the user attached a file or you generated one in this chat — leave it for the host to fill, do not synthesise it yourself."
     ),
-    fileAsBase64: z.string().optional().describe(`Base64-encoded file data (required if sourceType is 'base64'). HARD LIMIT: decoded payload must be ≤${base64Kib} KiB; the server rejects anything larger because LLMs reliably truncate big base64 strings or substitute thumbnail previews, both producing corrupt files. Use sourceType='url' or 'file' for everything bigger.`),
+    fileAsBase64: z.string().optional().describe(`Base64-encoded file data (required if sourceType is 'base64'). HARD LIMIT: decoded payload must be ≤${base64Kib} KiB; the server rejects anything larger because LLMs reliably truncate big base64 strings or substitute thumbnail previews, both producing corrupt files. Supplying a verified 'sha256' (optionally with 'byteLength') raises this to ${base64VerifiedMib} MiB. Use sourceType='url' or 'file' for everything bigger.`),
+    byteLength: z.number().int().positive().optional().describe(
+      "Exact decoded byte length of fileAsBase64, set only when the bytes come from code that already computed them (e.g. Buffer.byteLength on the source data) — never estimate or fill this in yourself. Checked before decoding as a cheap fail-fast; a wrong value just fails verification, not a corrupt upload. Does not raise the base64 size limit on its own."
+    ),
+    sha256: z.string().regex(/^[0-9a-f]{64}$/i).optional().describe(
+      "SHA-256 digest (64 hex chars) of the decoded fileAsBase64 bytes, set only when the bytes come from code that already computed the hash — never compute or guess this yourself. When it matches, the base64 size ceiling rises to " +
+      `${base64VerifiedMib} MiB; a wrong value just fails verification, not a corrupt upload.`
+    ),
     parentId: z.guid().optional().describe("Parent folder ID (defaults to root)"),
   });
 
@@ -153,6 +163,8 @@ ${filePathSection}
           filePath: model.filePath,
           fileUrl: effectiveFileUrl,
           fileAsBase64: model.fileAsBase64,
+          byteLength: model.byteLength,
+          sha256: model.sha256,
           parentId: model.parentId,
           temporaryFileId,
         });
