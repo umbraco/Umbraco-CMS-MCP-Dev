@@ -18,6 +18,25 @@ exports[`move-element-block BlockGrid should move a block within one area 1`] = 
 }
 `;
 
+exports[`move-element-block BlockGrid should move a root block into an area and back out to the root 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": "8b2c5d3f-4e6a-4b7c-9d0e-1f2a3b4c5d6e",
+    "blockOrder": [
+      "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e03",
+      "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e02",
+      "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e04",
+    ],
+    "contentKey": "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e02",
+    "message": "Moved block '9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e02' in BlockGrid property 'blockGrid'",
+    "moved": true,
+    "parentContentKey": "9d5f2b3c-4e6a-4b7c-8d9e-0f1a2b3c4e01",
+    "success": true,
+  },
+}
+`;
+
 exports[`move-element-block should handle a non-existent element 1`] = `
 {
   "content": [
