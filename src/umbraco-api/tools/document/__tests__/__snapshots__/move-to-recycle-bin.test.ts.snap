@@ -20,5 +20,6 @@ exports[`move-document-to-recycle-bin should move a document to the recycle bin 
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;

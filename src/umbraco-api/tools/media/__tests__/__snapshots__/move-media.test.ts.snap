@@ -32,5 +32,6 @@ exports[`move-media should move a media item to another folder 1`] = `
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;

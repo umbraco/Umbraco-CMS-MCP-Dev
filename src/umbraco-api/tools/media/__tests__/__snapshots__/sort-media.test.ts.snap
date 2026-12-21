@@ -20,5 +20,6 @@ exports[`sort-media should sort media items 1`] = `
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;

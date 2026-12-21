@@ -20,6 +20,7 @@ exports[`move-dictionary-item should move a dictionary item from parent back to 
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;
 
@@ -31,5 +32,6 @@ exports[`move-dictionary-item should move a dictionary item to a new parent 1`] 
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;

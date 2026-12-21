@@ -8,6 +8,7 @@ exports[`put-document-notifications should add a notification for a valid docume
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;
 

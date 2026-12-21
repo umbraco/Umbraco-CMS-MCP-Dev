@@ -20,6 +20,7 @@ exports[`update-dictionary-item should update a dictionary item 1`] = `
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;
 
