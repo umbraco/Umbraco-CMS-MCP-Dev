@@ -84,6 +84,11 @@ export interface BlockTypeConfiguration {
   allowAtRoot?: boolean;
   allowInAreas?: boolean;
   displayInline?: boolean;
+  /** BlockGrid: the column spans this block type may take. */
+  columnSpanOptions?: Array<{ columnSpan: number }>;
+  /** BlockGrid: the smallest and largest row span this block type may take (backoffice default 1). */
+  rowMinSpan?: number | null;
+  rowMaxSpan?: number | null;
   areas?: BlockGridAreaConfiguration[];
 }
 
