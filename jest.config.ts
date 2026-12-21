@@ -32,6 +32,8 @@ const config: import("ts-jest").JestConfigWithTsJest = {
   setupFilesAfterEnv: ["jest-extended/all", "<rootDir>/jest.setup-after-env.ts"],
   setupFiles: ["<rootDir>/jest.setup.ts"],
   reporters: ["default", "<rootDir>/jest-failure-reporter.ts"],
+  // Splits CI's --shard runs by recorded duration; no effect without --shard.
+  testSequencer: "<rootDir>/scripts/ci/jest-shard-sequencer.mjs",
   maxWorkers: 1,
   workerIdleMemoryLimit: '512MB', // Recycle worker to prevent OOM with ESM module loading
   testTimeout: 60000,

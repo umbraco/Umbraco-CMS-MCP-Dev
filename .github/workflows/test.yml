@@ -1,34 +1,26 @@
 name: Test
 
+# PRs into every protected line run the full suite. Pushes to the dev lines
+# run it too: that catches a merge that breaks dev, and it is the only way to
+# save caches that PRs can read. GitHub scopes a cache saved by a PR run to
+# that PR, so before this every new PR restored nothing and re-saved ~1.2 GB.
 on:
   pull_request:
     branches: [main, dev, 'v*/main', 'v*/dev']
+  push:
+    branches: [dev, 'v*/dev']
+
+# A new push to the same PR (or a quick string of merges to dev) cancels the
+# run it supersedes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
-    name: Test Suite
+  # Needs no Umbraco, so a type or lint error fails the PR in about a minute.
+  build:
+    name: Build & Lint
     runs-on: ubuntu-latest
-
-    services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env:
-          ACCEPT_EULA: Y
-          MSSQL_SA_PASSWORD: Moloko99
-        ports:
-          - 1433:1433
-        options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P Moloko99 -C -Q 'SELECT 1' || exit 1"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-
-    env:
-      UMBRACO_CLIENT_ID: umbraco-back-office-mcp
-      UMBRACO_CLIENT_SECRET: '1234567890'
-      UMBRACO_BASE_URL: https://localhost:44391
-      NODE_TLS_REJECT_UNAUTHORIZED: '0'
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -38,20 +30,6 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '11.0.x'
-          # Umbraco 19 targets net11.0, which is only available as a preview/RC for now.
-          dotnet-quality: 'preview'
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ hashFiles('**/*.csproj') }}
-          restore-keys: nuget-
 
       - name: Install npm dependencies
         run: npm ci
@@ -64,6 +42,63 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # The Jest suite (~430 files) runs with maxWorkers: 1 against one Umbraco,
+  # because tests share its database and filesystem. On CI it is split into
+  # shards instead, each on its own runner with its own SQL Server and
+  # Umbraco, so they cannot interfere. Locally `npm test` is unchanged.
+  # Playwright E2E is one more leg of the same matrix.
+  integration:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 'Integration 1/6', suite: jest, shard: '1/6' }
+          - { name: 'Integration 2/6', suite: jest, shard: '2/6' }
+          - { name: 'Integration 3/6', suite: jest, shard: '3/6' }
+          - { name: 'Integration 4/6', suite: jest, shard: '4/6' }
+          - { name: 'Integration 5/6', suite: jest, shard: '5/6' }
+          - { name: 'Integration 6/6', suite: jest, shard: '6/6' }
+          - { name: 'Playwright E2E', suite: e2e }
+
+    env:
+      UMBRACO_CLIENT_ID: umbraco-back-office-mcp
+      UMBRACO_CLIENT_SECRET: '1234567890'
+      UMBRACO_BASE_URL: https://localhost:44391
+      NODE_TLS_REJECT_UNAUTHORIZED: '0'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # SQL Server as a step, not a `services:` container: a service container
+      # is pulled and health-checked before the first step (~25s of pure
+      # waiting). Started in the background, it boots while .NET and npm set up.
+      - name: Start SQL Server (background)
+        run: |
+          nohup docker run -d --name sqlserver \
+            -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=Moloko99 -p 1433:1433 \
+            mcr.microsoft.com/mssql/server:2022-latest > /tmp/sqlserver-start.log 2>&1 &
+
+      # ── Start Umbraco before npm, so its build and boot overlap npm ci ──
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+          # Umbraco 19 targets net11.0, which is only available as a preview/RC for now.
+          dotnet-quality: 'preview'
+
+      # Restored on PRs, saved only from dev pushes (see the save step below).
+      - name: Restore NuGet packages
+        id: nuget-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('demo-site-template/**/*.csproj') }}
+          restore-keys: nuget-
 
       - name: Setup .NET dev certs
         run: dotnet dev-certs https
@@ -82,13 +117,57 @@ jobs:
           }
           EOF
 
+      # Builds the site while SQL Server is still booting, then waits for SQL
+      # Server before running it: Umbraco installs into the database on boot.
+      # `exec` keeps the recorded PID pointing at the Umbraco process.
       - name: Start Umbraco
         run: |
-          cd demo-site
-          ASPNETCORE_ENVIRONMENT=Development \
-          ASPNETCORE_URLS="http://localhost:56472;https://localhost:44391" \
-          dotnet run --no-launch-profile > /tmp/umbraco.log 2>&1 &
+          (
+            cd demo-site
+            dotnet build -nologo -v q
+            bash ../.github/scripts/wait-for-sqlserver.sh
+            ASPNETCORE_ENVIRONMENT=Development \
+            ASPNETCORE_URLS="http://localhost:56472;https://localhost:44391" \
+            exec dotnet run --no-build --no-launch-profile
+          ) > /tmp/umbraco.log 2>&1 &
           echo $! > /tmp/umbraco.pid
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      # src/__tests__/cli-call-stdin.test.ts spawns the built CLI from dist/.
+      - name: Build
+        if: matrix.suite == 'jest'
+        run: npm run build
+
+      # Playwright's Chromium, cached by Playwright version and installed
+      # without OS dependencies: the runner image ships Google Chrome, which
+      # already brings the shared libraries Chromium needs (as in
+      # Umbraco-MCP-Base). If one is ever missing, Playwright fails at launch
+      # and names it; add `--with-deps` back then.
+      - name: Playwright version
+        if: matrix.suite == 'e2e'
+        id: playwright
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright browsers
+        if: matrix.suite == 'e2e'
+        id: pw-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Playwright browsers
+        if: matrix.suite == 'e2e' && steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+        timeout-minutes: 5
 
       - name: Wait for Umbraco
         run: |
@@ -116,104 +195,52 @@ jobs:
       - name: Create API user
         run: node scripts/create-api-user.mjs http://localhost:56472 admin@admin.com 1234567890
 
-      - name: Run tests
+      - name: Run tests (shard ${{ matrix.shard }})
+        if: matrix.suite == 'jest'
         id: unit-integration
-        run: npm test -- --no-coverage
+        run: npm test -- --no-coverage --shard=${{ matrix.shard }}
 
       - name: Test failure report
         if: failure() && steps.unit-integration.outcome == 'failure'
         run: |
-          echo "## Test Failures" >> $GITHUB_STEP_SUMMARY
+          echo "## Test Failures (shard ${{ matrix.shard }})" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
           cat test-failures.log >> $GITHUB_STEP_SUMMARY 2>/dev/null || echo "No failure log found"
           echo '```' >> $GITHUB_STEP_SUMMARY
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        id: playwright-cache
+      - name: Run Playwright E2E tests
+        if: matrix.suite == 'e2e'
+        run: npm run test:e2e
+
+      # Only dev pushes save, and only on a miss, so PRs into dev (and
+      # v*/dev) can read the caches. One leg saves each cache.
+      - name: Save NuGet packages
+        if: success() && github.event_name == 'push' && matrix.suite == 'e2e' && steps.nuget-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
+
+      - name: Save Playwright browsers
+        if: success() && github.event_name == 'push' && matrix.suite == 'e2e' && steps.pw-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
+          key: ${{ steps.pw-cache.outputs.cache-primary-key }}
 
-      - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install chromium
-        timeout-minutes: 5
-
-      - name: List Playwright OS dependencies
-        id: playwright-os-deps
+  # The branch ruleset requires a check named "Test Suite". It used to be the
+  # single test job; now it is this gate, which fails unless every job above
+  # succeeded.
+  test-suite:
+    name: Test Suite
+    if: always()
+    needs: [build, integration]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
         run: |
-          # --dry-run exits 1 on the normal "packages are missing" path, so don't
-          # let that fail the step — instead check the actual output shape rather
-          # than assuming success by line position (it also has a distinct failure
-          # shape, e.g. an unresolvable package name after an OS image bump).
-          OUT=$(npx playwright install-deps chromium --dry-run 2>&1) || true
-          if printf '%s\n' "$OUT" | grep -q '^All system dependencies are installed\.'; then
-            echo "packages=" >> "$GITHUB_OUTPUT"
-          elif printf '%s\n' "$OUT" | grep -q '^Missing system dependencies'; then
-            # Scope extraction to lines after the header so a stray two-space-indented
-            # token elsewhere in merged stdout/stderr can't be picked up as a package.
-            DEPS=$(printf '%s\n' "$OUT" | sed -n '/^Missing system dependencies/,$ { s/^  \([a-zA-Z0-9][a-zA-Z0-9.+-]*\)$/\1/p }' | sort | tr '\n' ' ')
-            # The header's own count is a cheap cross-check: if the extraction found
-            # zero (or fewer than reported) packages, that's an empty result indistinguishable
-            # from "nothing missing" downstream, which would silently skip installing
-            # anything instead of failing — e.g. if a Playwright bump changes this
-            # log's exact formatting. Fail loudly instead of degrading silently.
-            EXPECTED=$(printf '%s\n' "$OUT" | sed -n 's/^Missing system dependencies (\([0-9]*\)):.*/\1/p' | head -1)
-            FOUND=$(printf '%s\n' "$DEPS" | wc -w)
-            if [ "$FOUND" -eq 0 ] || [ "$FOUND" -ne "${EXPECTED:-0}" ]; then
-              echo "::error::Parsed $FOUND package(s) but install-deps reported ${EXPECTED:-?} missing"
-              printf '%s\n' "$OUT"
-              exit 1
-            fi
-            echo "packages=$DEPS" >> "$GITHUB_OUTPUT"
-            # The apt cache key below is derived from a digest, not the raw list, so
-            # it can't blow past GitHub's 512-char cache-key limit as the package set
-            # (and its transitive closure) grows.
-            echo "hash=$(printf '%s' "$DEPS" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::Unexpected output from 'playwright install-deps --dry-run'"
-            printf '%s\n' "$OUT"
-            exit 1
-          fi
-        timeout-minutes: 2
-
-      - name: Compute apt cache week
-        if: steps.playwright-os-deps.outputs.packages != ''
-        id: apt-cache-week
-        run: echo "week=$(date +%Y-%U)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright OS dependency archives
-        if: steps.playwright-os-deps.outputs.packages != ''
-        uses: actions/cache@v6
-        id: apt-cache
-        with:
-          # /var/cache/apt/archives is root-owned; actions/cache runs as the
-          # unprivileged runner user and can't write into it, so cache a
-          # workspace-owned mirror instead and copy files in/out around apt.
-          path: ${{ github.workspace }}/.apt-cache
-          key: apt-playwright-deps-${{ runner.os }}-${{ steps.playwright-os-deps.outputs.hash }}-${{ steps.apt-cache-week.outputs.week }}
-          restore-keys: |
-            apt-playwright-deps-${{ runner.os }}-${{ steps.playwright-os-deps.outputs.hash }}-
-
-      - name: Install Playwright OS dependencies
-        if: steps.playwright-os-deps.outputs.packages != ''
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/.apt-cache"
-          if [ -n "$(ls -A "$GITHUB_WORKSPACE/.apt-cache" 2>/dev/null)" ]; then
-            sudo cp "$GITHUB_WORKSPACE"/.apt-cache/*.deb /var/cache/apt/archives/ 2>/dev/null || true
-          fi
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=10 update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=10 install -y --no-install-recommends ${{ steps.playwright-os-deps.outputs.packages }}
-          # Refresh the workspace-owned mirror so a cache save (skipped on an exact
-          # key hit, but this week's key is fresh on rotation) picks up any newly
-          # downloaded/updated .deb files, chowned back to the runner user.
-          sudo cp /var/cache/apt/archives/*.deb "$GITHUB_WORKSPACE/.apt-cache/" 2>/dev/null || true
-          sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE/.apt-cache"
-        timeout-minutes: 5
-
-      - name: Run Playwright E2E tests
-        run: npm run test:e2e
+          echo "build=${{ needs.build.result }} integration=${{ needs.integration.result }}"
+          [ "${{ needs.build.result }}" = "success" ] && [ "${{ needs.integration.result }}" = "success" ]
 
   evals:
     name: LLM Eval Tests
