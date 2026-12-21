@@ -79,6 +79,9 @@ const MoveDocumentBlockTool = {
     text; an inline block moved to block level gets its own paragraph.
 
   Moving a block to where it already is changes nothing and succeeds (moved: false).
+  A contentKey (or relativeToContentKey, or parentContentKey) that matches more than one block anywhere in the
+  property (nested blocks included) is refused with an "Ambiguous block key" error listing each
+  match's location; nothing is moved.
   Returns the destination container's new block order. The document is saved, not published.
 
   Examples:

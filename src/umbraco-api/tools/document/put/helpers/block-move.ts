@@ -19,6 +19,7 @@ import {
   type BlockTypeConfiguration,
   type LayoutLocation
 } from "./block-builder.js";
+import { assertUnambiguousBlockKey, discoverAllBlockArrays } from "./block-discovery.js";
 import type { BlockPropertyContext } from "./document-block-context.js";
 
 /**
@@ -606,6 +607,9 @@ export function moveGridBlockToContainer(
  * Without a destination in `target` the block is reordered within its own container. With one
  * (BlockGrid only; both null means the property root, which for BlockList/RichText is the only
  * container) it moves to that container, and `grid` must be given.
+ *
+ * @throws ToolValidationError ("Ambiguous block key") when the block's key, the relative
+ *   block's key or the destination parent's key matches more than one block anywhere in the property.
  */
 export function moveBlock(
   context: Pick<BlockPropertyContext, "kind" | "propertyValue" | "container">,
@@ -614,6 +618,17 @@ export function moveBlock(
   propertyKey: string,
   grid?: GridMoveOptions
 ): BlockMoveResult {
+  // Refuse keys that match more than one block anywhere in the property (nested blocks included),
+  // rather than moving whichever duplicate is found first.
+  const discovered = discoverAllBlockArrays(context.propertyValue, `property(${propertyKey})`);
+  assertUnambiguousBlockKey(discovered, contentKey, "layout", propertyKey);
+  if (target.position === "before" || target.position === "after") {
+    assertUnambiguousBlockKey(discovered, target.relativeToContentKey, "layout", propertyKey);
+  }
+  if (target.parentContentKey) {
+    assertUnambiguousBlockKey(discovered, target.parentContentKey, "layout", propertyKey);
+  }
+
   const kind: BlockEditorKind = context.kind;
   if (hasDestination(target)) {
     const destination = parseDestination(target);

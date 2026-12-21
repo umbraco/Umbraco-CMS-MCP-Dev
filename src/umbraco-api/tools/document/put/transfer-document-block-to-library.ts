@@ -5,7 +5,11 @@ import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import { UmbracoDocumentPermissions } from "../constants.js";
 import { getPropertyKey } from "./helpers/property-matching.js";
 import { findLayoutLocation, rekeyRteBlockElement } from "./helpers/block-builder.js";
-import { loadDocumentBlockContext, saveDocumentValues } from "./helpers/document-block-context.js";
+import {
+  assertUnambiguousLayoutKeys,
+  loadDocumentBlockContext,
+  saveDocumentValues
+} from "./helpers/document-block-context.js";
 import { updateBlockPropertyOutputSchema } from "./update-block-property.js";
 import {
   type ToolDefinition,
@@ -56,6 +60,8 @@ const TransferDocumentBlockToLibraryTool = {
     and (BlockGrid) areas.
   - Afterwards the content is edited with the element tools and can be reused in other documents with
     create-document-block's libraryElementId. Use disconnect-document-block-from-library to undo.
+  - A key that matches more than one block anywhere in the property (nested blocks included) is
+    refused with an "Ambiguous block key" error listing each match's location; nothing is changed.
   - The document is saved, not published.
 
   Example: { documentId: "...", propertyAlias: "mainContent", contentKey: "...", name: "Shared promo" }`,
@@ -71,6 +77,7 @@ const TransferDocumentBlockToLibraryTool = {
     const ctx = await loadDocumentBlockContext(model);
     const { kind, container } = ctx;
     const propertyKey = getPropertyKey(model.propertyAlias, model.culture, model.segment);
+    assertUnambiguousLayoutKeys(ctx, model, [model.contentKey]);
 
     // --- Find the local block
     const location = findLayoutLocation(container.layoutItems, model.contentKey);
