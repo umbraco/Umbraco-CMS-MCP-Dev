@@ -107,7 +107,7 @@ describe("get-item-member-search", () => {
     // candidate avoids that entirely.
     //
     // On a fresh database, Umbraco skips indexing during the unattended install
-    // and only builds Umb_Members in a deferred rebuild a minute after the first
+    // and only builds MembersIndex in a deferred rebuild a minute after the first
     // request. A member saved before then never becomes searchable, which is
     // what happens when this test runs early (e.g. early in a CI shard). So if a
     // short poll finds nothing, rebuild the index and poll again.
@@ -130,12 +130,12 @@ describe("get-item-member-search", () => {
 
     let data: z.infer<typeof getItemMemberSearchResponse> = await poll(20, 500);
     if (data.items.length < 1) {
-      await UmbracoManagementClient.getClient().postIndexerByIndexNameRebuild("Umb_Members");
+      await UmbracoManagementClient.getClient().postIndexerByIndexNameRebuild("MembersIndex");
       data = await poll(60, 1000);
     }
     if (data.items.length < 1) {
       throw new Error(
-        `Member did not become searchable, even after rebuilding Umb_Members; ` +
+        `Member did not become searchable, even after rebuilding MembersIndex; ` +
           `last response: total=${data.total}, items=${JSON.stringify(data.items)}`
       );
     }
