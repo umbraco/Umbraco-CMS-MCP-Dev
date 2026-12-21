@@ -82,7 +82,7 @@ export class UmbracoMcpAgent extends McpAgent<HostedMcpEnv, unknown, AuthProps> 
     }
     // Base64 upload ceiling for create-media, from the deployment's
     // UMBRACO_BASE64_MAX_KB var (default 10 KiB). Set before the tool list is built.
-    configureBase64MaxKb((this.env as HostedMcpEnv & { UMBRACO_BASE64_MAX_KB?: string }).UMBRACO_BASE64_MAX_KB);
+    configureBase64MaxKb((this.env as HostedMcpEnv & { UMBRACO_BASE64_MAX_KB?: string | number }).UMBRACO_BASE64_MAX_KB);
     this.server = await createPerRequestServer(
       serverOptions,
       this.env,

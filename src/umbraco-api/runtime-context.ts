@@ -37,19 +37,20 @@ export const DEFAULT_BASE64_MAX_BYTES = 10 * 1024;
  */
 let base64MaxBytes = DEFAULT_BASE64_MAX_BYTES;
 
-export function setBase64MaxBytes(bytes: number): void {
-  base64MaxBytes = bytes;
-}
-
 export function getBase64MaxBytes(): number {
   return base64MaxBytes;
 }
 
 /**
  * Parses a UMBRACO_BASE64_MAX_KB value: a whole number of KiB above zero.
+ * Accepts a string (env var, CLI flag, quoted wrangler var) or a number (an
+ * unquoted wrangler `[vars]` entry reaches the Worker's env as a number).
  * Returns the limit in bytes, or undefined when the value is unset or invalid.
  */
 export function parseBase64MaxKb(raw: unknown): number | undefined {
+  if (typeof raw === "number") {
+    return Number.isSafeInteger(raw) && raw > 0 ? raw * 1024 : undefined;
+  }
   if (typeof raw !== "string" || raw.trim() === "") return undefined;
   const trimmed = raw.trim();
   if (!/^\d+$/.test(trimmed)) return undefined;
@@ -62,6 +63,10 @@ export function parseBase64MaxKb(raw: unknown): number | undefined {
  * default; an invalid value also keeps the default and logs a warning, so a
  * typo never silently removes the limit.
  */
+/** Last invalid value warned about, so the hosted Worker (which applies the
+ *  setting on every session's init) warns once per value, not per session. */
+let lastWarnedBase64MaxKb: string | undefined;
+
 export function configureBase64MaxKb(raw: unknown): void {
   if (raw === undefined || (typeof raw === "string" && raw.trim() === "")) {
     base64MaxBytes = DEFAULT_BASE64_MAX_BYTES;
@@ -69,10 +74,14 @@ export function configureBase64MaxKb(raw: unknown): void {
   }
   const bytes = parseBase64MaxKb(raw);
   if (bytes === undefined) {
-    console.warn(
-      `Ignoring UMBRACO_BASE64_MAX_KB=${JSON.stringify(raw)}: expected a whole number of KiB above zero. ` +
-      `Using the default of ${DEFAULT_BASE64_MAX_BYTES / 1024} KiB.`
-    );
+    const shown = JSON.stringify(raw) ?? String(raw);
+    if (shown !== lastWarnedBase64MaxKb) {
+      lastWarnedBase64MaxKb = shown;
+      console.warn(
+        `Ignoring UMBRACO_BASE64_MAX_KB=${shown}: expected a whole number of KiB above zero. ` +
+        `Using the default of ${DEFAULT_BASE64_MAX_BYTES / 1024} KiB.`
+      );
+    }
     base64MaxBytes = DEFAULT_BASE64_MAX_BYTES;
     return;
   }
