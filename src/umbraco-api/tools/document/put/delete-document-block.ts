@@ -8,7 +8,11 @@ import {
   removeBlockFromContainer,
   removeRteBlockElement
 } from "./helpers/block-builder.js";
-import { loadDocumentBlockContext, saveDocumentValues } from "./helpers/document-block-context.js";
+import {
+  assertUnambiguousLayoutKeys,
+  loadDocumentBlockContext,
+  saveDocumentValues
+} from "./helpers/document-block-context.js";
 import { updateBlockPropertyOutputSchema } from "./update-block-property.js";
 import {
   type ToolDefinition,
@@ -48,6 +52,9 @@ const DeleteDocumentBlockTool = {
   its local settings) is removed — the Element itself stays in the Library. When the same Element is used
   more than once in the property, pass the block's layout key to pick the placement.
 
+  A key that matches more than one block anywhere in the property (nested blocks included) is
+  refused with an "Ambiguous block key" error listing each match's location; nothing is deleted.
+
   A BlockGrid block whose areas still contain blocks is refused — delete the nested blocks first.
   The document is saved, not published.
 
@@ -62,6 +69,7 @@ const DeleteDocumentBlockTool = {
   handler: (async (model: DeleteDocumentBlockModel) => {
     const ctx = await loadDocumentBlockContext(model);
     const { kind, container } = ctx;
+    assertUnambiguousLayoutKeys(ctx, model, [model.contentKey]);
 
     const location = findLayoutLocation(container.layoutItems, model.contentKey);
     if (!location) {

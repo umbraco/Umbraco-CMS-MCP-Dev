@@ -15,6 +15,7 @@ import {
   createMockRequestHandlerExtra,
   createSnapshotResult,
   setupTestEnvironment,
+  validateErrorResult,
   validateToolResponse,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
@@ -1221,6 +1222,41 @@ describe("update-element-block-property", () => {
       const nestedBlocksValue = nestedBlocksProperty?.value as NestedBlockValue | undefined;
       const innerBlock = nestedBlocksValue?.contentData.find((b) => b.key === innerBlockKey);
       expect(innerBlock?.values.find((v) => v.alias === "innerTitle")?.value).toBe("Updated Inner Title");
+    });
+
+    it("should refuse a contentKey shared by nested blocks in two grid blocks, changing nothing", async () => {
+      // Arrange - two grid blocks whose nested BlockLists hold a block with the same key (#787)
+      const { containerElementTypeId: containerId } = await createNestedBlockInfrastructure();
+      const gridBlockKey1 = uuidv4();
+      const gridBlockKey2 = uuidv4();
+      const sharedInnerKey = uuidv4();
+      const elementId = await createSeededElement(
+        containerId,
+        createNestedBlockGridValue([
+          { key: gridBlockKey1, gridSectionTitle: "Original", nestedBlocks: [{ key: sharedInnerKey, innerTitle: "Original Inner" }] },
+          { key: gridBlockKey2, gridSectionTitle: "Copy", nestedBlocks: [{ key: sharedInnerKey, innerTitle: "Copy Inner" }] },
+        ])
+      );
+      const before = await getBlockPropertyValue(elementId, "nestedGridBlocks");
+
+      // Act
+      const result = await UpdateElementBlockPropertyTool.handler(
+        {
+          elementId,
+          propertyAlias: "nestedGridBlocks",
+          updates: [{ contentKey: sharedInnerKey, blockType: "content", properties: [{ alias: "innerTitle", value: "Edited" }] }],
+          culture: null,
+          segment: null,
+        },
+        createMockRequestHandlerExtra()
+      );
+
+      // Assert - rejected, naming the grid block each match sits in, and nothing saved
+      expect(result.isError).toBe(true);
+      const error = validateErrorResult(result) as { title?: string; matches?: Array<{ nestedInBlockKey: string | null }> };
+      expect(error.title).toBe("Ambiguous block key");
+      expect(error.matches?.map((m) => m.nestedInBlockKey)).toEqual([gridBlockKey1, gridBlockKey2]);
+      expect(await getBlockPropertyValue(elementId, "nestedGridBlocks")).toEqual(before);
     });
   });
 
