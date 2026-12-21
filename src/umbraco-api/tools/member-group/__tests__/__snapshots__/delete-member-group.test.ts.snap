@@ -8,6 +8,7 @@ exports[`delete-member-group should delete a member group 1`] = `
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;
 

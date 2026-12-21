@@ -20,5 +20,6 @@ exports[`publish-document should publish a valid document 1`] = `
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;

@@ -46,6 +46,7 @@ describe("create-document-blueprint-from-document", () => {
     const createdBlueprint = await DocumentBlueprintTestHelper.findDocumentBlueprint(TEST_BLUEPRINT_NAME);
     expect(createdBlueprint).toBeDefined();
     expect(createdBlueprint?.name).toBe(TEST_BLUEPRINT_NAME);
+    expect(result.structuredContent).toEqual({ id: createdBlueprint?.id });
   });
 
   it("should handle non-existent source document", async () => {

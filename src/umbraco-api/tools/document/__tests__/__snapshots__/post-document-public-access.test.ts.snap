@@ -8,6 +8,7 @@ exports[`post-document-public-access should add public access for a valid docume
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;
 

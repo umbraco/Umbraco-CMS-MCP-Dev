@@ -20,6 +20,7 @@ exports[`update-document should update a document 1`] = `
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;
 
@@ -31,5 +32,6 @@ exports[`update-document should update document with properties 1`] = `
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;
