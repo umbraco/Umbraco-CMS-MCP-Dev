@@ -210,6 +210,24 @@ jobs:
         if: matrix.suite == 'e2e'
         run: npm run test:e2e
 
+      # Index timing explains most early-in-a-shard search failures, so show
+      # Umbraco's Examine activity and keep the whole log.
+      - name: Umbraco log (on failure)
+        if: failure()
+        run: |
+          echo "## Umbraco index activity" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          grep -iE "examine|index|rebuild" /tmp/umbraco.log | tail -60 >> $GITHUB_STEP_SUMMARY || true
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Umbraco log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: umbraco-log-${{ strategy.job-index }}
+          path: /tmp/umbraco.log
+          retention-days: 7
+
       # Only dev pushes save, and only on a miss, so PRs into v18/dev
       # can read the caches. One leg saves each cache.
       - name: Save NuGet packages
