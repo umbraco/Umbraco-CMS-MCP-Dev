@@ -20,6 +20,7 @@ exports[`create-document-version-rollback should rollback document to a specific
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;
 
@@ -31,5 +32,6 @@ exports[`create-document-version-rollback should rollback document to a specific
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;

@@ -85,8 +85,9 @@ describe("outputSchema validation for all tools", () => {
   it.each(toolsWithOutputSchema)(
     "%s: outputSchema values must all be ZodType instances",
     (_name, tool) => {
+      // An empty shape is valid: void mutation tools declare one so the
+      // tool-types registry exposes `output: {}` instead of `unknown`.
       const entries = Object.entries(tool.outputSchema as Record<string, unknown>);
-      expect(entries.length).toBeGreaterThan(0);
 
       for (const [key, value] of entries) {
         if (!(value instanceof z.ZodType)) {

@@ -20,6 +20,7 @@ exports[`put-document-public-access should update public access for a valid docu
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;
 

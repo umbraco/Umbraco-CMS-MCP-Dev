@@ -32,5 +32,6 @@ exports[`move-document should move a document to another root document 1`] = `
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;

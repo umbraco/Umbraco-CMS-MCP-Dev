@@ -20,5 +20,6 @@ exports[`move-media-to-recycle-bin should move a media item to recycle bin 1`] =
       "type": "text",
     },
   ],
+  "structuredContent": {},
 }
 `;
