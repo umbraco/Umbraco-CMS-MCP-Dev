@@ -38,7 +38,7 @@ describe("create-media-multiple", () => {
   beforeAll(async () => {
     await MediaTestHelper.cleanup(TEST_SEED_IMAGE_NAME);
     const result = await CreateMediaTool.handler(
-      { sourceType: "filePath", name: TEST_SEED_IMAGE_NAME, mediaTypeName: "Image", filePath: TEST_IMAGE_PATH, fileUrl: undefined, file: undefined, fileAsBase64: undefined, byteLength: undefined, sha256: undefined, parentId: undefined },
+      { sourceType: "filePath", name: TEST_SEED_IMAGE_NAME, mediaTypeName: "Image", filePath: TEST_IMAGE_PATH, fileUrl: undefined, file: undefined, fileAsBase64: undefined, parentId: undefined },
       createMockRequestHandlerExtra(),
     );
     const seedId = (result.structuredContent as CreateMediaOutput | undefined)?.id;

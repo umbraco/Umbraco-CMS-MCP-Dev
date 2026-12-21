@@ -3,7 +3,6 @@ import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
 import {
   BASE64_MAX_BYTES,
-  BASE64_VERIFIED_MAX_BYTES,
   formatMediaCreatedMessage,
   getMediaTypeWarning,
   uploadMediaFile,
@@ -44,19 +43,22 @@ export const createMediaOutputSchema = z.object({
   warning: z.string().optional(),
 });
 
-export function createCreateMediaTool(options: { allowFilePath: boolean }) {
+export function createCreateMediaTool(options: {
+  allowFilePath: boolean;
+  /** Ceiling on decoded base64 uploads, from UMBRACO_BASE64_MAX_KB. Defaults to BASE64_MAX_BYTES (10 KiB). */
+  base64MaxBytes?: number;
+}) {
+  const base64MaxBytes = options.base64MaxBytes ?? BASE64_MAX_BYTES;
   const sourceTypeValues = options.allowFilePath
     ? (["filePath", "url", "file", "base64"] as const)
     : (["url", "file", "base64"] as const);
 
-  const base64Kib = BASE64_MAX_BYTES / 1024;
-  const base64VerifiedMib = BASE64_VERIFIED_MAX_BYTES / (1024 * 1024);
+  const base64Kib = base64MaxBytes / 1024;
   const filePathPrefix = options.allowFilePath ? "'filePath' for local files (Node stdio only), " : "";
   const sourceTypeDescription =
     `Media source type: ${filePathPrefix}'url' for public direct-download URLs (streamed; preferred for everything not already attached to the chat), ` +
     `'file' for host-injected attachments — the connector populates the 'file' object automatically when the user attached a file or you generated one in this chat, ` +
-    `'base64' for TINY inline payloads only — the server rejects base64 above ${base64Kib} KiB decoded to stop LLM-truncated or thumbnail-preview base64 from persisting as corrupt files ` +
-    `(the ceiling rises to ${base64VerifiedMib} MiB when a verified 'sha256' is supplied alongside)`;
+    `'base64' for TINY inline payloads only — the server rejects base64 above ${base64Kib} KiB decoded to stop LLM-truncated or thumbnail-preview base64 from persisting as corrupt files`;
 
   const schema = z.object({
     sourceType: z.enum(sourceTypeValues).describe(sourceTypeDescription),
@@ -67,14 +69,7 @@ export function createCreateMediaTool(options: { allowFilePath: boolean }) {
     file: fileObjectSchema.optional().describe(
       "[raw] Host-injected file object (required if sourceType is 'file'). ChatGPT's connector populates this automatically when the user attached a file or you generated one in this chat — leave it for the host to fill, do not synthesise it yourself."
     ),
-    fileAsBase64: z.string().optional().describe(`Base64-encoded file data (required if sourceType is 'base64'). HARD LIMIT: decoded payload must be ≤${base64Kib} KiB; the server rejects anything larger because LLMs reliably truncate big base64 strings or substitute thumbnail previews, both producing corrupt files. Supplying a verified 'sha256' (optionally with 'byteLength') raises this to ${base64VerifiedMib} MiB. Use sourceType='url' or 'file' for everything bigger.`),
-    byteLength: z.number().int().positive().optional().describe(
-      "Exact decoded byte length of fileAsBase64, set only when the bytes come from code that already computed them (e.g. Buffer.byteLength on the source data) — never estimate or fill this in yourself. Checked against the decoded bytes before the sha256 is computed; a wrong value just fails verification, not a corrupt upload. Does not raise the base64 size limit on its own."
-    ),
-    sha256: z.string().regex(/^[0-9a-f]{64}$/i).optional().describe(
-      "SHA-256 digest (64 hex chars) of the decoded fileAsBase64 bytes, set only when the bytes come from code that already computed the hash — never compute or guess this yourself. Supplying this raises the base64 size ceiling to " +
-      `${base64VerifiedMib} MiB so the bytes can be decoded and checked; the digest is then verified against the decoded buffer, and a wrong value just fails verification, not a corrupt upload.`
-    ),
+    fileAsBase64: z.string().optional().describe(`Base64-encoded file data (required if sourceType is 'base64'). HARD LIMIT: decoded payload must be ≤${base64Kib} KiB; the server rejects anything larger because LLMs reliably truncate big base64 strings or substitute thumbnail previews, both producing corrupt files. Use sourceType='url' or 'file' for everything bigger.`),
     parentId: z.guid().optional().describe("Parent folder ID (defaults to root)"),
   });
 
@@ -83,7 +78,7 @@ export function createCreateMediaTool(options: { allowFilePath: boolean }) {
   const filePathSection = buildSourceTypeSection(options.allowFilePath, [
     `url - Stream from any public direct-download URL (Drive / Dropbox / etc.). Use this for anything above ${base64Kib} KiB that isn't already attached to the chat.`,
     `file - Stream a host-attached file. The connector injects { download_url, file_id, mime_type, file_name } on the 'file' field automatically when the user attached a file or you generated one in this chat — prefer this over url for chat-bound files.`,
-    `base64 - ONLY for tiny inline payloads; server hard-rejects decoded base64 over ${base64Kib} KiB to prevent LLM-truncated corrupt files (raised to ${base64VerifiedMib} MiB with a verified 'sha256').`,
+    `base64 - ONLY for tiny inline payloads; server hard-rejects decoded base64 over ${base64Kib} KiB to prevent LLM-truncated corrupt files.`,
   ]);
 
   const tool = {
@@ -93,7 +88,7 @@ export function createCreateMediaTool(options: { allowFilePath: boolean }) {
   Pick the sourceType that matches where the file lives:
   - If the file is attached to this chat or you just generated it → sourceType="file" (the host fills in the file reference automatically).
   - If you have a public direct-download URL → sourceType="url".
-  - For tiny inline payloads (≤${base64Kib} KiB decoded, or ≤${base64VerifiedMib} MiB with a verified 'sha256') → sourceType="base64".
+  - For tiny inline payloads (≤${base64Kib} KiB decoded) → sourceType="base64".
 
   Media Types:
   - ${MEDIA_TYPE_IMAGE}: jpg, png, gif, webp, etc. (supports cropping)
@@ -136,13 +131,6 @@ ${filePathSection}
         effectiveSourceType = model.sourceType;
       }
 
-      if (effectiveSourceType !== "base64" && (model.byteLength !== undefined || model.sha256 !== undefined)) {
-        return createToolResultError({
-          detail:
-            "Error creating media: byteLength/sha256 verify fileAsBase64 and only apply when sourceType is 'base64' — they're ignored (and must be left unset) for every other sourceType.",
-        });
-      }
-
       // url goes through the streaming helper in hosted (Worker) mode where the
       // auth context is wired up at init; Node stdio + Jest fall through to the
       // buffered orval path below, which handles url/filePath/base64 uniformly.
@@ -170,10 +158,9 @@ ${filePathSection}
           filePath: model.filePath,
           fileUrl: effectiveFileUrl,
           fileAsBase64: model.fileAsBase64,
-          byteLength: model.byteLength,
-          sha256: model.sha256,
           parentId: model.parentId,
           temporaryFileId,
+          base64MaxBytes,
         });
         const warning = getMediaTypeWarning(result);
         return createToolResult({

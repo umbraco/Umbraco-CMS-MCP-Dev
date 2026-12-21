@@ -1,7 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
-import { createHash } from "node:crypto";
 import { jest } from "@jest/globals";
 
 // Mock the validate-file-path module to allow testing without config
@@ -132,123 +131,26 @@ describe("media-upload-helpers", () => {
       expect((data as Buffer).byteLength).toBe(10 * 1024);
     });
 
-    describe("with byteLength/sha256 verification", () => {
-      it("raises the ceiling and succeeds when sha256 (and byteLength) match a payload over 10 KiB", async () => {
-        const bytes = Buffer.alloc(11 * 1024, 0x42);
-        const base64 = bytes.toString("base64");
-        const sha256 = createHash("sha256").update(bytes).digest("hex");
+    it("accepts a payload over 10 KiB when the ceiling is raised (UMBRACO_BASE64_MAX_KB)", async () => {
+      const bytes = Buffer.alloc(11 * 1024, 0x41);
 
-        const { data } = await createFilePayload(
-          "base64",
-          undefined,
-          undefined,
-          base64,
-          "verified.bin",
-          bytes.byteLength,
-          sha256,
-        );
-        expect((data as Buffer).byteLength).toBe(bytes.byteLength);
-      });
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        bytes.toString("base64"),
+        "raised-limit.bin",
+        64 * 1024,
+      );
+      expect((data as Buffer).byteLength).toBe(bytes.byteLength);
+    });
 
-      it("accepts an upper-case sha256 (case-insensitive compare)", async () => {
-        const bytes = Buffer.alloc(11 * 1024, 0x43);
-        const base64 = bytes.toString("base64");
-        const sha256 = createHash("sha256").update(bytes).digest("hex").toUpperCase();
+    it("rejects a payload above a raised ceiling, quoting that ceiling", async () => {
+      const tooBig = Buffer.alloc(65 * 1024, 0x41).toString("base64");
 
-        const { data } = await createFilePayload(
-          "base64",
-          undefined,
-          undefined,
-          base64,
-          "verified-upper.bin",
-          undefined,
-          sha256,
-        );
-        expect((data as Buffer).byteLength).toBe(bytes.byteLength);
-      });
-
-      it("rejects a mismatched sha256 before upload, stating expected and actual digest", async () => {
-        const bytes = Buffer.alloc(1024, 0x44);
-        const base64 = bytes.toString("base64");
-        const wrongDigest = "0".repeat(64);
-
-        await expect(
-          createFilePayload("base64", undefined, undefined, base64, "bad-hash.bin", undefined, wrongDigest),
-        ).rejects.toThrow(new RegExp(`sha256 mismatch.*expected ${wrongDigest}.*decoded payload hashes to [0-9a-f]{64}`, "s"));
-      });
-
-      it("rejects a mismatched byteLength before upload, stating expected and actual byte count", async () => {
-        const bytes = Buffer.alloc(1024, 0x45);
-        const base64 = bytes.toString("base64");
-
-        await expect(
-          createFilePayload("base64", undefined, undefined, base64, "bad-length.bin", 2048),
-        ).rejects.toThrow(/byteLength mismatch.*expected 2,048 bytes.*1,024 bytes/s);
-      });
-
-      it("still rejects an over-ceiling payload at the verified 5 MiB limit when sha256 is supplied", async () => {
-        const tooBig = Buffer.alloc(5 * 1024 * 1024 + 1024, 0x46);
-        const base64 = tooBig.toString("base64");
-        const sha256 = createHash("sha256").update(tooBig).digest("hex");
-
-        await expect(
-          createFilePayload("base64", undefined, undefined, base64, "too-big-verified.bin", undefined, sha256),
-        ).rejects.toThrow(/base64 upload rejected.*limit is 5,242,880 bytes, even with a sha256/s);
-      });
-
-      it("keeps today's 10 KiB error unchanged when no checks are supplied, even over the limit", async () => {
-        const tooBig = Buffer.alloc(11 * 1024, 0x47).toString("base64");
-
-        await expect(
-          createFilePayload("base64", undefined, undefined, tooBig, "too-big-plain.bin"),
-        ).rejects.toThrow(/base64 upload rejected: decoded payload is ~[\d,]+ bytes \(limit is 10,240 bytes\)\. Use sourceType="url"/);
-      });
-
-      it("accepts a correct byteLength for line-wrapped base64 (checked against the decoded bytes)", async () => {
-        const bytes = Buffer.alloc(2048, 0x4b);
-        // MIME-style 76-char lines: the newlines inflate the string length, so a
-        // pre-decode estimate would overshoot; Buffer.from skips them.
-        const wrapped = bytes.toString("base64").replace(/(.{76})/g, "$1\n");
-
-        const { data } = await createFilePayload(
-          "base64",
-          undefined,
-          undefined,
-          wrapped,
-          "wrapped.bin",
-          bytes.byteLength,
-        );
-        expect((data as Buffer).byteLength).toBe(bytes.byteLength);
-      });
-
-      it("does not raise the ceiling for byteLength alone (no sha256)", async () => {
-        const bytes = Buffer.alloc(11 * 1024, 0x48);
-        const base64 = bytes.toString("base64");
-
-        await expect(
-          createFilePayload("base64", undefined, undefined, base64, "byte-length-only.bin", bytes.byteLength),
-        ).rejects.toThrow(/base64 upload rejected: decoded payload is ~[\d,]+ bytes \(limit is 10,240 bytes\)\. Use sourceType="url"/);
-      });
-
-      it("rejects on a wrong sha256 even when the supplied byteLength matches", async () => {
-        const bytes = Buffer.alloc(11 * 1024, 0x49);
-        const base64 = bytes.toString("base64");
-        const wrongDigest = "0".repeat(64);
-
-        await expect(
-          createFilePayload("base64", undefined, undefined, base64, "right-length-wrong-hash.bin", bytes.byteLength, wrongDigest),
-        ).rejects.toThrow(new RegExp(`sha256 mismatch.*expected ${wrongDigest}.*decoded payload hashes to [0-9a-f]{64}`, "s"));
-      });
-
-      it("rejects on a wrong byteLength even when the supplied sha256 matches, checking byteLength first", async () => {
-        const bytes = Buffer.alloc(11 * 1024, 0x4a);
-        const base64 = bytes.toString("base64");
-        const sha256 = createHash("sha256").update(bytes).digest("hex");
-
-        await expect(
-          createFilePayload("base64", undefined, undefined, base64, "wrong-length-right-hash.bin", bytes.byteLength + 1, sha256),
-        ).rejects.toThrow(new RegExp(`byteLength mismatch.*expected ${(bytes.byteLength + 1).toLocaleString()} bytes.*${bytes.byteLength.toLocaleString()} bytes`, "s"));
-      });
+      await expect(
+        createFilePayload("base64", undefined, undefined, tooBig, "over-raised.bin", 64 * 1024),
+      ).rejects.toThrow(/base64 upload rejected: decoded payload is ~[\d,]+ bytes \(limit is 65,536 bytes\)/);
     });
   });
 

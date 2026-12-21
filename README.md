@@ -45,6 +45,8 @@ Download and install the [Claude Desktop app](https://claude.ai/download), then 
 
 > **Chaining from another MCP server:** a parent server that runs `@umbraco-cms/mcp-dev` as a chained subprocess and runs its own Umbraco-major check can set `UMBRACO_MCP_PARENT_CHECKED_MAJOR` in the child's env (build it with `chainedVersionCheckEnv()` from `@umbraco-cms/mcp-server-sdk`). When it names the major mcp-dev checks against (the package's own major, or `UMBRACO_EXPECTED_MAJOR` if you set it), mcp-dev skips its own check, so a mismatch is only reported once. A value for a different major is ignored. Only set it from a parent server that has checked the same Umbraco instance. Setting it by hand to silence the warning isn't supported.
 
+> **Larger base64 uploads:** `create-media` rejects `sourceType: "base64"` payloads over 10 KiB decoded by default, so a model that types base64 out by hand can't save a truncated or thumbnail file. If your callers send real file bytes (for example an app or page that calls the tool directly), raise the limit with `UMBRACO_BASE64_MAX_KB` (or `--umbraco-base64-max-kb`), a whole number of KiB, e.g. `5120` for 5 MiB. On the hosted Worker, set it under `[vars]` in `wrangler.toml`. Base64 sent by a model costs output tokens for every character, so prefer `url` or `file` for model-driven uploads.
+
 ## Documentation
 
 For complete installation instructions, configuration options, tool listings, and usage examples, see the full documentation:
