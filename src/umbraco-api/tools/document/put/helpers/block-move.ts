@@ -45,7 +45,7 @@ export interface GridMoveOptions {
   gridColumns: number;
   /** The data type's validationLimit.max: the most blocks allowed at the property root. */
   rootMaxAllowed: number | null;
-  /** The element type of a block, by contentKey (contentData entry, or Library Element). */
+  /** The element type of a block, by contentKey (from its contentData entry). */
   contentTypeKeyOf: (contentKey: string) => string | undefined;
 }
 

@@ -97,7 +97,7 @@ const MoveDocumentBlockTool = {
     const ctx = await loadDocumentBlockContext(model);
     const propertyKey = getPropertyKey(model.propertyAlias, model.culture, model.segment);
 
-    const grid = await resolveGridMoveOptions(ctx, model.target);
+    const grid = resolveGridMoveOptions(ctx, model.target);
     const result = moveBlock(ctx, model.contentKey, model.target, propertyKey, grid);
     if (result.moved) {
       await saveDocumentValues(model.documentId, ctx.document);

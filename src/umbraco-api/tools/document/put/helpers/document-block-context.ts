@@ -20,7 +20,6 @@ import {
   normaliseRichTextBlockValue,
   type BlockEditorKind,
   type BlockEditorValue,
-  type BlockLayoutItem,
   type BlockTypeConfiguration
 } from "./block-builder.js";
 import { DEFAULT_GRID_COLUMN_SPAN } from "./block-builder.js";
@@ -185,28 +184,14 @@ export async function saveDocumentValues(documentId: string, document: DocumentR
   await client.putDocumentById(documentId, payload);
 }
 
-function collectExternalContentKeys(items: BlockLayoutItem[], keys: Set<string>): Set<string> {
-  for (const item of items) {
-    if (item.isExternalContent === true) {
-      keys.add(item.contentKey);
-    }
-    for (const area of item.areas ?? []) {
-      collectExternalContentKeys(Array.isArray(area.items) ? area.items : [], keys);
-    }
-  }
-  return keys;
-}
-
 /**
  * Builds what moveBlock needs to move a BlockGrid block into another container, or undefined
- * when the move has no destination or the property isn't a BlockGrid. Library (external)
- * blocks have no contentData entry, so their element types are read from their Elements; an
- * Element that can't be read is left unresolved (and refused by the move if it matters).
+ * when the move has no destination or the property isn't a BlockGrid.
  */
-export async function resolveGridMoveOptions(
+export function resolveGridMoveOptions(
   context: Pick<BlockPropertyContext, "kind" | "container" | "blockConfigs" | "dataTypeValues">,
   target: BlockMoveDestination
-): Promise<GridMoveOptions | undefined> {
+): GridMoveOptions | undefined {
   if (context.kind !== "BlockGrid" || !hasDestination(target)) {
     return undefined;
   }
@@ -214,18 +199,6 @@ export async function resolveGridMoveOptions(
   const contentTypeKeys = new Map<string, string>(
     context.container.contentData.map(b => [b.key, b.contentTypeKey])
   );
-  const external = [...collectExternalContentKeys(context.container.layoutItems, new Set())]
-    .filter(key => !contentTypeKeys.has(key));
-  if (external.length > 0) {
-    const client = UmbracoManagementClient.getClient();
-    await Promise.all(external.map(async key => {
-      try {
-        contentTypeKeys.set(key, (await client.getElementById(key)).documentType.id);
-      } catch {
-        // Unresolvable Library Element: left out of the map.
-      }
-    }));
-  }
 
   const configValue = (alias: string) => context.dataTypeValues.find(v => v.alias === alias)?.value;
   const gridColumns = Number(configValue("gridColumns"));

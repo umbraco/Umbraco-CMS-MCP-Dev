@@ -80,7 +80,7 @@ const MoveElementBlockTool = {
     );
     const propertyKey = getPropertyKey(model.propertyAlias, model.culture, model.segment);
 
-    const grid = await resolveGridMoveOptions(ctx, model.target);
+    const grid = resolveGridMoveOptions(ctx, model.target);
     const result = moveBlock(ctx, model.contentKey, model.target, propertyKey, grid);
     if (result.moved) {
       const values: ElementValueModel[] = element.values.map(v => ({
