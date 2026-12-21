@@ -193,7 +193,7 @@ describe("media-upload-helpers", () => {
 
         await expect(
           createFilePayload("base64", undefined, undefined, base64, "too-big-verified.bin", undefined, sha256),
-        ).rejects.toThrow(/base64 upload rejected.*verified sha256/s);
+        ).rejects.toThrow(/base64 upload rejected.*limit is 5,242,880 bytes, even with a sha256/s);
       });
 
       it("keeps today's 10 KiB error unchanged when no checks are supplied, even over the limit", async () => {
@@ -202,6 +202,23 @@ describe("media-upload-helpers", () => {
         await expect(
           createFilePayload("base64", undefined, undefined, tooBig, "too-big-plain.bin"),
         ).rejects.toThrow(/base64 upload rejected: decoded payload is ~[\d,]+ bytes \(limit is 10,240 bytes\)\. Use sourceType="url"/);
+      });
+
+      it("accepts a correct byteLength for line-wrapped base64 (checked against the decoded bytes)", async () => {
+        const bytes = Buffer.alloc(2048, 0x4b);
+        // MIME-style 76-char lines: the newlines inflate the string length, so a
+        // pre-decode estimate would overshoot; Buffer.from skips them.
+        const wrapped = bytes.toString("base64").replace(/(.{76})/g, "$1\n");
+
+        const { data } = await createFilePayload(
+          "base64",
+          undefined,
+          undefined,
+          wrapped,
+          "wrapped.bin",
+          bytes.byteLength,
+        );
+        expect((data as Buffer).byteLength).toBe(bytes.byteLength);
       });
 
       it("does not raise the ceiling for byteLength alone (no sha256)", async () => {

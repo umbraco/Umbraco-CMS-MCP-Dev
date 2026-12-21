@@ -358,23 +358,25 @@ export async function createFilePayload(
         throw new Error(
           sha256
             ? `base64 upload rejected: decoded payload is ~${estimatedBytes.toLocaleString()} bytes ` +
-              `(limit is ${ceiling.toLocaleString()} bytes even with a verified sha256). ` +
+              `(limit is ${ceiling.toLocaleString()} bytes, even with a sha256). ` +
               `Use sourceType="url" with a public direct-download URL, or sourceType="file" if the file is attached to the chat.`
             : `base64 upload rejected: decoded payload is ~${estimatedBytes.toLocaleString()} bytes ` +
               `(limit is ${BASE64_MAX_BYTES.toLocaleString()} bytes). ` +
               `Use sourceType="url" with a public direct-download URL, or sourceType="file" if the file is attached to the chat.`
         );
       }
-      // Checked against the pre-decode estimate (exact for well-formed base64), so a wrong
-      // byteLength fails fast without materialising the buffer or hashing it.
-      if (byteLength !== undefined && estimatedBytes !== byteLength) {
+      const buffer = Buffer.from(fileAsBase64, 'base64');
+
+      // Compare byteLength with the decoded buffer, not the pre-decode estimate:
+      // Buffer.from skips whitespace and other non-base64 characters, so the
+      // estimate can be off for a genuine payload (e.g. line-wrapped base64).
+      // Checked before hashing so a wrong length fails without the digest work.
+      if (byteLength !== undefined && buffer.byteLength !== byteLength) {
         throw new Error(
           `base64 upload rejected: byteLength mismatch (expected ${byteLength.toLocaleString()} bytes, ` +
-          `decoded payload is ${estimatedBytes.toLocaleString()} bytes).`
+          `decoded payload is ${buffer.byteLength.toLocaleString()} bytes).`
         );
       }
-
-      const buffer = Buffer.from(fileAsBase64, 'base64');
 
       if (sha256 !== undefined) {
         const actualDigest = createHash("sha256").update(buffer).digest("hex");

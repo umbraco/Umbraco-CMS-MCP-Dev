@@ -69,7 +69,7 @@ export function createCreateMediaTool(options: { allowFilePath: boolean }) {
     ),
     fileAsBase64: z.string().optional().describe(`Base64-encoded file data (required if sourceType is 'base64'). HARD LIMIT: decoded payload must be ≤${base64Kib} KiB; the server rejects anything larger because LLMs reliably truncate big base64 strings or substitute thumbnail previews, both producing corrupt files. Supplying a verified 'sha256' (optionally with 'byteLength') raises this to ${base64VerifiedMib} MiB. Use sourceType='url' or 'file' for everything bigger.`),
     byteLength: z.number().int().positive().optional().describe(
-      "Exact decoded byte length of fileAsBase64, set only when the bytes come from code that already computed them (e.g. Buffer.byteLength on the source data) — never estimate or fill this in yourself. Checked before decoding as a cheap fail-fast; a wrong value just fails verification, not a corrupt upload. Does not raise the base64 size limit on its own."
+      "Exact decoded byte length of fileAsBase64, set only when the bytes come from code that already computed them (e.g. Buffer.byteLength on the source data) — never estimate or fill this in yourself. Checked against the decoded bytes before the sha256 is computed; a wrong value just fails verification, not a corrupt upload. Does not raise the base64 size limit on its own."
     ),
     sha256: z.string().regex(/^[0-9a-f]{64}$/i).optional().describe(
       "SHA-256 digest (64 hex chars) of the decoded fileAsBase64 bytes, set only when the bytes come from code that already computed the hash — never compute or guess this yourself. Supplying this raises the base64 size ceiling to " +

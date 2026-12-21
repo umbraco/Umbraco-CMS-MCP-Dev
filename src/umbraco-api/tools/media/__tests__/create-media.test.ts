@@ -3,6 +3,8 @@ import { z } from "zod";
 import { MediaTestHelper } from "./helpers/media-test-helper.js";
 import { UmbracoManagementClient } from "@umb-management-client";
 import { join } from "path";
+import { readFileSync } from "fs";
+import { createHash } from "node:crypto";
 import { EXAMPLE_IMAGE_PATH } from "@/constants/constants.js";
 import {
   createMockRequestHandlerExtra,
@@ -18,6 +20,8 @@ const TEST_FILE_INJECTED_NAME = "_Test Host File Injected";
 const TEST_BASE64_IMAGE_NAME = "_Test Base64 Image Upload";
 const TEST_BASE64_NO_EXT_NAME = "_Test Base64 No Extension";
 const TEST_SEED_IMAGE_NAME = "_Test Seed Image (URL fixture)";
+const TEST_BASE64_VERIFIED_NAME = "_Test Base64 Verified Upload.jpg";
+const TEST_BASE64_BAD_HASH_NAME = "_Test Base64 Bad Hash Upload.jpg";
 
 const TEST_IMAGE_PATH = join(process.cwd(), EXAMPLE_IMAGE_PATH);
 const TEST_PDF_PATH = join(process.cwd(), "/src/umbraco-api/tools/media/__tests__/test-files/example.pdf");
@@ -73,6 +77,8 @@ describe("create-media", () => {
     await MediaTestHelper.cleanup(TEST_FILE_INJECTED_NAME);
     await MediaTestHelper.cleanup(`${TEST_BASE64_IMAGE_NAME}.png`);
     await MediaTestHelper.cleanup(TEST_BASE64_NO_EXT_NAME);
+    await MediaTestHelper.cleanup(TEST_BASE64_VERIFIED_NAME);
+    await MediaTestHelper.cleanup(TEST_BASE64_BAD_HASH_NAME);
   });
 
   it("should create image media", async () => {
@@ -180,6 +186,55 @@ describe("create-media", () => {
     expect(createSnapshotResult(result)).toMatchSnapshot();
     const found = await MediaTestHelper.findMedia(`${TEST_BASE64_IMAGE_NAME}.png`);
     expect(found).toBeDefined();
+  });
+
+  describe("base64 above 10 KiB with sha256 verification", () => {
+    // The example JPEG (~9 KiB) plus trailing padding, so the payload is over the
+    // unverified 10 KiB limit. Uploaded as File so Umbraco stores the bytes as-is.
+    const overLimitBytes = Buffer.concat([readFileSync(TEST_IMAGE_PATH), Buffer.alloc(4 * 1024)]);
+    const overLimitBase64 = overLimitBytes.toString("base64");
+    const overLimitSha256 = createHash("sha256").update(overLimitBytes).digest("hex");
+
+    it("creates media from a payload over 10 KiB when sha256 and byteLength match", async () => {
+      expect(overLimitBytes.byteLength).toBeGreaterThan(10 * 1024);
+
+      const result = await CreateMediaTool.handler(
+        {
+          ...UNSET_OPTIONAL_INPUTS,
+          sourceType: "base64",
+          name: TEST_BASE64_VERIFIED_NAME,
+          mediaTypeName: "File",
+          fileAsBase64: overLimitBase64,
+          byteLength: overLimitBytes.byteLength,
+          sha256: overLimitSha256,
+        },
+        createMockRequestHandlerExtra(),
+      );
+
+      expect(result.isError).toBeFalsy();
+      expect((result.structuredContent as CreateMediaOutput | undefined)?.name).toBe(TEST_BASE64_VERIFIED_NAME);
+      const found = await MediaTestHelper.findMedia(TEST_BASE64_VERIFIED_NAME);
+      expect(found).toBeTruthy();
+    });
+
+    it("rejects a mismatched sha256 without creating the media item", async () => {
+      const result = await CreateMediaTool.handler(
+        {
+          ...UNSET_OPTIONAL_INPUTS,
+          sourceType: "base64",
+          name: TEST_BASE64_BAD_HASH_NAME,
+          mediaTypeName: "File",
+          fileAsBase64: overLimitBase64,
+          sha256: "0".repeat(64),
+        },
+        createMockRequestHandlerExtra(),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(validateErrorResult(result).detail).toMatch(/sha256 mismatch/);
+      const found = await MediaTestHelper.findMedia(TEST_BASE64_BAD_HASH_NAME);
+      expect(found).toBeFalsy();
+    });
   });
 
   describe("filename extension detection for base64", () => {
