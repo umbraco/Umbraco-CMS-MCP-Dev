@@ -3,6 +3,7 @@ import { getItemMemberSearchResponse } from "@/umbraco-api/umbracoManagementAPI.
 import GetItemMemberSearchTool from "../get/get-item-member-search.js";
 import { MemberBuilder } from "./helpers/member-builder.js";
 import { MemberTestHelper } from "./helpers/member-test-helper.js";
+import { UmbracoManagementClient } from "@umb-management-client";
 import {
   Default_Memeber_TYPE_ID,
 } from "@umbraco-cms/mcp-server-sdk";
@@ -104,28 +105,42 @@ describe("get-item-member-search", () => {
     // still catching up, so waiting for a two-candidate total to settle doesn't
     // remove the race - it just moves it. Sticking to a single, unambiguous
     // candidate avoids that entirely.
-    const maxAttempts = 20;
-    const pollIntervalMs = 500;
-    let data!: z.infer<typeof getItemMemberSearchResponse>;
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    //
+    // On a fresh database, Umbraco skips indexing during the unattended install
+    // and only builds Umb_Members in a deferred rebuild a minute after the first
+    // request. A member saved before then never becomes searchable, which is
+    // what happens when this test runs early (e.g. early in a CI shard). So if a
+    // short poll finds nothing, rebuild the index and poll again.
+    const search = async () => {
       const result = await GetItemMemberSearchTool.handler(
         // @ts-expect-error -- take is not in the cursor-paginated input type; passed as-is to preserve the existing request
         { query: "itemsearch", take: 1 },
         createMockRequestHandlerExtra()
       );
-      data = validateToolResponse(GetItemMemberSearchTool, result);
-      if (data.items.length >= 1) break;
-      await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+      return validateToolResponse(GetItemMemberSearchTool, result);
+    };
+    const poll = async (attempts: number, intervalMs: number) => {
+      let last = await search();
+      for (let attempt = 1; attempt < attempts && last.items.length < 1; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, intervalMs));
+        last = await search();
+      }
+      return last;
+    };
+
+    let data: z.infer<typeof getItemMemberSearchResponse> = await poll(20, 500);
+    if (data.items.length < 1) {
+      await UmbracoManagementClient.getClient().postIndexerByIndexNameRebuild("Umb_Members");
+      data = await poll(60, 1000);
     }
     if (data.items.length < 1) {
       throw new Error(
-        `Member did not become searchable after ${maxAttempts} attempts ` +
-          `(${maxAttempts * pollIntervalMs}ms); last response: total=${data.total}, ` +
-          `items=${JSON.stringify(data.items)}`
+        `Member did not become searchable, even after rebuilding Umb_Members; ` +
+          `last response: total=${data.total}, items=${JSON.stringify(data.items)}`
       );
     }
 
     // Assert - Validate response against tool's output schema
     expect(data.items.length).toBe(1);
-  });
+  }, 120_000);
 });
