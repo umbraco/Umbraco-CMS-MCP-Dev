@@ -1,5 +1,24 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`move-document-block BlockGrid across containers should move a root block into another block's area 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "areaKey": "6a1f4b2e-3c5d-4e7f-8a9b-0c1d2e3f4a5b",
+    "blockOrder": [
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03",
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02",
+      "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d04",
+    ],
+    "contentKey": "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02",
+    "message": "Moved block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02' in BlockGrid property 'blockGrid'",
+    "moved": true,
+    "parentContentKey": "7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01",
+    "success": true,
+  },
+}
+`;
+
 exports[`move-document-block BlockGrid should move a block within one area 1`] = `
 {
   "content": [],
@@ -40,7 +59,7 @@ exports[`move-document-block BlockGrid should refuse a relative block in a diffe
 {
   "content": [
     {
-      "text": "{"type":"https://httpstatuses.com/400","title":"Target in a different container","status":400,"detail":"Block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02' is in the root of the property, but block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03' is in area '6a1f4b2e-3c5d-4e7f-8a9b-0c1d2e3f4a5b' of block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01'. Blocks can only be moved within their own container; moving between BlockGrid areas, or into or out of an area, is not supported.","blocksInSameContainer":["7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03","7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d04"]}",
+      "text": "{"type":"https://httpstatuses.com/400","title":"Target in a different container","status":400,"detail":"Block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d02' is in the root of the property, but block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03' is in area '6a1f4b2e-3c5d-4e7f-8a9b-0c1d2e3f4a5b' of block '7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d01'. To move it into that container, also give the target's parentContentKey and areaKey (both null for the property root).","blocksInSameContainer":["7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d03","7c4e1a2b-3d5f-4a6b-8c7d-9e0f1a2b3d04"]}",
       "type": "text",
     },
   ],

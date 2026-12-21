@@ -23,6 +23,8 @@ import {
   type BlockEditorValue,
   type BlockTypeConfiguration
 } from "./block-builder.js";
+import { DEFAULT_GRID_COLUMN_SPAN } from "./block-builder.js";
+import { hasDestination, type BlockMoveDestination, type GridMoveOptions } from "./block-move.js";
 
 /**
  * A content item's property value entry, as returned for documents and elements.
@@ -42,6 +44,8 @@ export interface BlockPropertyContext {
   propertyValue: BlockEditorValue;
   container: NonNullable<ReturnType<typeof getTopLevelBlockContainer>>;
   blockConfigs: BlockTypeConfiguration[];
+  /** The data type's raw configuration values (gridColumns, validationLimit, blocks, ...). */
+  dataTypeValues: Array<{ alias: string; value?: unknown }>;
 }
 
 export interface DocumentBlockContext extends BlockPropertyContext {
@@ -129,7 +133,8 @@ export async function resolveBlockPropertyContext(
     kind,
     propertyValue,
     container,
-    blockConfigs: getBlockTypeConfigurations(dataType.values)
+    blockConfigs: getBlockTypeConfigurations(dataType.values),
+    dataTypeValues: dataType.values ?? []
   };
 }
 
@@ -199,4 +204,31 @@ export async function saveDocumentValues(documentId: string, document: DocumentR
   };
 
   await client.putDocumentById(documentId, payload);
+}
+
+/**
+ * Builds what moveBlock needs to move a BlockGrid block into another container, or undefined
+ * when the move has no destination or the property isn't a BlockGrid.
+ */
+export function resolveGridMoveOptions(
+  context: Pick<BlockPropertyContext, "kind" | "container" | "blockConfigs" | "dataTypeValues">,
+  target: BlockMoveDestination
+): GridMoveOptions | undefined {
+  if (context.kind !== "BlockGrid" || !hasDestination(target)) {
+    return undefined;
+  }
+
+  const contentTypeKeys = new Map<string, string>(
+    context.container.contentData.map(b => [b.key, b.contentTypeKey])
+  );
+
+  const configValue = (alias: string) => context.dataTypeValues.find(v => v.alias === alias)?.value;
+  const gridColumns = Number(configValue("gridColumns"));
+  const validationLimit = configValue("validationLimit") as { max?: number | null } | null | undefined;
+  return {
+    blockConfigs: context.blockConfigs,
+    gridColumns: Number.isFinite(gridColumns) && gridColumns > 0 ? gridColumns : DEFAULT_GRID_COLUMN_SPAN,
+    rootMaxAllowed: typeof validationLimit?.max === "number" ? validationLimit.max : null,
+    contentTypeKeyOf: key => contentTypeKeys.get(key)
+  };
 }
