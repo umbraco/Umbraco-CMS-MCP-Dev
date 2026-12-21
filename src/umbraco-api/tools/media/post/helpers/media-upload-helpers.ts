@@ -365,14 +365,16 @@ export async function createFilePayload(
               `Use sourceType="url" with a public direct-download URL, or sourceType="file" if the file is attached to the chat.`
         );
       }
-      const buffer = Buffer.from(fileAsBase64, 'base64');
-
-      if (byteLength !== undefined && buffer.byteLength !== byteLength) {
+      // Checked against the pre-decode estimate (exact for well-formed base64), so a wrong
+      // byteLength fails fast without materialising the buffer or hashing it.
+      if (byteLength !== undefined && estimatedBytes !== byteLength) {
         throw new Error(
           `base64 upload rejected: byteLength mismatch (expected ${byteLength.toLocaleString()} bytes, ` +
-          `decoded payload is ${buffer.byteLength.toLocaleString()} bytes).`
+          `decoded payload is ${estimatedBytes.toLocaleString()} bytes).`
         );
       }
+
+      const buffer = Buffer.from(fileAsBase64, 'base64');
 
       if (sha256 !== undefined) {
         const actualDigest = createHash("sha256").update(buffer).digest("hex");

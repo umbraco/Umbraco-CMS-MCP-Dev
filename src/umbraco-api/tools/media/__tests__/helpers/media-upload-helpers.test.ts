@@ -203,6 +203,35 @@ describe("media-upload-helpers", () => {
           createFilePayload("base64", undefined, undefined, tooBig, "too-big-plain.bin"),
         ).rejects.toThrow(/base64 upload rejected: decoded payload is ~[\d,]+ bytes \(limit is 10,240 bytes\)\. Use sourceType="url"/);
       });
+
+      it("does not raise the ceiling for byteLength alone (no sha256)", async () => {
+        const bytes = Buffer.alloc(11 * 1024, 0x48);
+        const base64 = bytes.toString("base64");
+
+        await expect(
+          createFilePayload("base64", undefined, undefined, base64, "byte-length-only.bin", bytes.byteLength),
+        ).rejects.toThrow(/base64 upload rejected: decoded payload is ~[\d,]+ bytes \(limit is 10,240 bytes\)\. Use sourceType="url"/);
+      });
+
+      it("rejects on a wrong sha256 even when the supplied byteLength matches", async () => {
+        const bytes = Buffer.alloc(11 * 1024, 0x49);
+        const base64 = bytes.toString("base64");
+        const wrongDigest = "0".repeat(64);
+
+        await expect(
+          createFilePayload("base64", undefined, undefined, base64, "right-length-wrong-hash.bin", bytes.byteLength, wrongDigest),
+        ).rejects.toThrow(new RegExp(`sha256 mismatch.*expected ${wrongDigest}.*decoded payload hashes to [0-9a-f]{64}`, "s"));
+      });
+
+      it("rejects on a wrong byteLength even when the supplied sha256 matches, checking byteLength first", async () => {
+        const bytes = Buffer.alloc(11 * 1024, 0x4a);
+        const base64 = bytes.toString("base64");
+        const sha256 = createHash("sha256").update(bytes).digest("hex");
+
+        await expect(
+          createFilePayload("base64", undefined, undefined, base64, "wrong-length-right-hash.bin", bytes.byteLength + 1, sha256),
+        ).rejects.toThrow(new RegExp(`byteLength mismatch.*expected ${(bytes.byteLength + 1).toLocaleString()} bytes.*${bytes.byteLength.toLocaleString()} bytes`, "s"));
+      });
     });
   });
 

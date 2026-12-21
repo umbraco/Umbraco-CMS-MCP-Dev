@@ -163,6 +163,15 @@ describe("create-media", () => {
     expect(validateErrorResult(result).detail).toMatch(/sourceType is 'file' but no file object was provided/);
   });
 
+  it("should error clearly when byteLength/sha256 are supplied with a non-base64 sourceType", async () => {
+    const result = await CreateMediaTool.handler(
+      { ...UNSET_OPTIONAL_INPUTS, sourceType: "url", name: "_Test Mismatched SourceType", mediaTypeName: "Image", fileUrl: testImageUrl, sha256: "0".repeat(64) },
+      createMockRequestHandlerExtra(),
+    );
+    expect(result.isError).toBe(true);
+    expect(validateErrorResult(result).detail).toMatch(/byteLength\/sha256 .* only apply when sourceType is 'base64'/);
+  });
+
   it("should create media from base64", async () => {
     const result = await CreateMediaTool.handler(
       { ...UNSET_OPTIONAL_INPUTS, sourceType: "base64", name: `${TEST_BASE64_IMAGE_NAME}.png`, mediaTypeName: "Image", fileAsBase64: TEST_BASE64_IMAGE },

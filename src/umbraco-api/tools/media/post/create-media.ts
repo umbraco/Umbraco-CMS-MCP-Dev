@@ -72,8 +72,8 @@ export function createCreateMediaTool(options: { allowFilePath: boolean }) {
       "Exact decoded byte length of fileAsBase64, set only when the bytes come from code that already computed them (e.g. Buffer.byteLength on the source data) — never estimate or fill this in yourself. Checked before decoding as a cheap fail-fast; a wrong value just fails verification, not a corrupt upload. Does not raise the base64 size limit on its own."
     ),
     sha256: z.string().regex(/^[0-9a-f]{64}$/i).optional().describe(
-      "SHA-256 digest (64 hex chars) of the decoded fileAsBase64 bytes, set only when the bytes come from code that already computed the hash — never compute or guess this yourself. When it matches, the base64 size ceiling rises to " +
-      `${base64VerifiedMib} MiB; a wrong value just fails verification, not a corrupt upload.`
+      "SHA-256 digest (64 hex chars) of the decoded fileAsBase64 bytes, set only when the bytes come from code that already computed the hash — never compute or guess this yourself. Supplying this raises the base64 size ceiling to " +
+      `${base64VerifiedMib} MiB so the bytes can be decoded and checked; the digest is then verified against the decoded buffer, and a wrong value just fails verification, not a corrupt upload.`
     ),
     parentId: z.guid().optional().describe("Parent folder ID (defaults to root)"),
   });
@@ -83,7 +83,7 @@ export function createCreateMediaTool(options: { allowFilePath: boolean }) {
   const filePathSection = buildSourceTypeSection(options.allowFilePath, [
     `url - Stream from any public direct-download URL (Drive / Dropbox / etc.). Use this for anything above ${base64Kib} KiB that isn't already attached to the chat.`,
     `file - Stream a host-attached file. The connector injects { download_url, file_id, mime_type, file_name } on the 'file' field automatically when the user attached a file or you generated one in this chat — prefer this over url for chat-bound files.`,
-    `base64 - ONLY for tiny inline payloads; server hard-rejects decoded base64 over ${base64Kib} KiB to prevent LLM-truncated corrupt files.`,
+    `base64 - ONLY for tiny inline payloads; server hard-rejects decoded base64 over ${base64Kib} KiB to prevent LLM-truncated corrupt files (raised to ${base64VerifiedMib} MiB with a verified 'sha256').`,
   ]);
 
   const tool = {
@@ -93,7 +93,7 @@ export function createCreateMediaTool(options: { allowFilePath: boolean }) {
   Pick the sourceType that matches where the file lives:
   - If the file is attached to this chat or you just generated it → sourceType="file" (the host fills in the file reference automatically).
   - If you have a public direct-download URL → sourceType="url".
-  - For tiny inline payloads (≤${base64Kib} KiB decoded) → sourceType="base64".
+  - For tiny inline payloads (≤${base64Kib} KiB decoded, or ≤${base64VerifiedMib} MiB with a verified 'sha256') → sourceType="base64".
 
   Media Types:
   - ${MEDIA_TYPE_IMAGE}: jpg, png, gif, webp, etc. (supports cropping)
@@ -134,6 +134,13 @@ ${filePathSection}
         effectiveFileUrl = model.file.download_url;
       } else {
         effectiveSourceType = model.sourceType;
+      }
+
+      if (effectiveSourceType !== "base64" && (model.byteLength !== undefined || model.sha256 !== undefined)) {
+        return createToolResultError({
+          detail:
+            "Error creating media: byteLength/sha256 verify fileAsBase64 and only apply when sourceType is 'base64' — they're ignored (and must be left unset) for every other sourceType.",
+        });
       }
 
       // url goes through the streaming helper in hosted (Worker) mode where the
