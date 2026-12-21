@@ -201,7 +201,7 @@ describe("media-upload-helpers", () => {
 
         await expect(
           createFilePayload("base64", undefined, undefined, tooBig, "too-big-plain.bin"),
-        ).rejects.toThrow(/base64 upload rejected: decoded payload is ~\d+ bytes \(limit is 10,240 bytes\)\. Use sourceType="url"/);
+        ).rejects.toThrow(/base64 upload rejected: decoded payload is ~[\d,]+ bytes \(limit is 10,240 bytes\)\. Use sourceType="url"/);
       });
     });
   });
