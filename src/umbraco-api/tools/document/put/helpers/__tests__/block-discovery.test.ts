@@ -1,4 +1,7 @@
+import { ToolValidationError } from "@umbraco-cms/mcp-server-sdk";
 import {
+  assertUnambiguousBlockKey,
+  findBlockKeyMatches,
   isRichTextValue,
   isBlockStructure,
   discoverAllBlockArrays,
@@ -639,5 +642,131 @@ describe("block-discovery helpers", () => {
         expect(result!.block.contentTypeKey).toBe("type-1");
       });
     });
+  });
+});
+
+describe("findBlockKeyMatches / assertUnambiguousBlockKey", () => {
+  const OUTER_1 = "10000000-0000-0000-0000-000000000001";
+  const OUTER_2 = "10000000-0000-0000-0000-000000000002";
+  const INNER = "20000000-0000-0000-0000-000000000001";
+  const INNER_SETTINGS = "20000000-0000-0000-0000-000000000002";
+  const AREA = "30000000-0000-0000-0000-000000000001";
+  const ELEMENT = "40000000-0000-0000-0000-000000000001";
+
+  // A nested BlockList value, as held in a grid block's property.
+  const nestedList = (title: string) => ({
+    layout: { "Umbraco.BlockList": [{ key: `layout-${title}`, contentKey: INNER, settingsKey: INNER_SETTINGS }] },
+    contentData: [{ key: INNER, contentTypeKey: "inner", values: [{ alias: "title", value: title }] }],
+    settingsData: [{ key: INNER_SETTINGS, contentTypeKey: "settings", values: [] }],
+    expose: [{ contentKey: INNER, culture: null }]
+  });
+
+  // Two grid blocks whose nested BlockLists share the same block keys, as left by a copy that kept them.
+  const copiedValue = () => ({
+    layout: { "Umbraco.BlockGrid": [{ contentKey: OUTER_1, areas: [] }, { contentKey: OUTER_2, areas: [] }] },
+    contentData: [
+      { key: OUTER_1, contentTypeKey: "grid", values: [{ alias: "nested", value: nestedList("original") }] },
+      { key: OUTER_2, contentTypeKey: "grid", values: [{ alias: "nested", value: nestedList("copy") }] }
+    ],
+    settingsData: [],
+    expose: []
+  });
+
+  it("should record the block each nested container belongs to", () => {
+    const discovered = discoverAllBlockArrays(copiedValue(), "property(p)");
+    expect(discovered.map(d => d.nestedInBlockKey)).toEqual([null, OUTER_1, OUTER_2]);
+  });
+
+  it("should find a content key repeated in nested blocks, with each match's location", () => {
+    const matches = findBlockKeyMatches(discoverAllBlockArrays(copiedValue(), "property(p)"), INNER, "content");
+    expect(matches).toEqual([
+      {
+        path: "property(p).contentData[0].values[0](nested)",
+        nestedInBlockKey: OUTER_1,
+        parentContentKey: null,
+        areaKey: null,
+        layoutKey: "layout-original",
+        isLibraryElement: false
+      },
+      {
+        path: "property(p).contentData[1].values[0](nested)",
+        nestedInBlockKey: OUTER_2,
+        parentContentKey: null,
+        areaKey: null,
+        layoutKey: "layout-copy",
+        isLibraryElement: false
+      }
+    ]);
+  });
+
+  it("should match settings keys only against settingsData", () => {
+    const discovered = discoverAllBlockArrays(copiedValue());
+    expect(findBlockKeyMatches(discovered, INNER_SETTINGS, "settings")).toHaveLength(2);
+    expect(findBlockKeyMatches(discovered, INNER_SETTINGS, "content")).toHaveLength(0);
+    expect(findBlockKeyMatches(discovered, INNER, "settings")).toHaveLength(0);
+  });
+
+  it("should find layout placements in BlockGrid areas, by contentKey or layout key", () => {
+    const value = {
+      layout: {
+        "Umbraco.BlockGrid": [
+          { contentKey: OUTER_1, areas: [{ key: AREA, items: [{ key: "l-1", contentKey: INNER }] }] },
+          { contentKey: OUTER_2, areas: [{ key: AREA, items: [{ key: "l-2", contentKey: INNER }] }] }
+        ]
+      },
+      contentData: [],
+      settingsData: [],
+      expose: []
+    };
+    const discovered = discoverAllBlockArrays(value);
+    expect(findBlockKeyMatches(discovered, INNER, "layout").map(m => [m.parentContentKey, m.areaKey, m.layoutKey])).toEqual([
+      [OUTER_1, AREA, "l-1"],
+      [OUTER_2, AREA, "l-2"]
+    ]);
+    expect(findBlockKeyMatches(discovered, "l-2", "layout")).toHaveLength(1);
+  });
+
+  it("should not throw for a key that matches one block or none", () => {
+    const discovered = discoverAllBlockArrays(copiedValue());
+    expect(() => assertUnambiguousBlockKey(discovered, OUTER_1, "content", "p")).not.toThrow();
+    expect(() => assertUnambiguousBlockKey(discovered, "missing", "content", "p")).not.toThrow();
+  });
+
+  it("should throw an Ambiguous block key error listing the matches", () => {
+    const discovered = discoverAllBlockArrays(copiedValue(), "property(p)");
+    let thrown: unknown;
+    try {
+      assertUnambiguousBlockKey(discovered, INNER, "content", "p");
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(ToolValidationError);
+    const problem = (thrown as ToolValidationError).toProblemDetails() as { title?: string; detail?: string; matches?: unknown[] };
+    expect(problem.title).toBe("Ambiguous block key");
+    expect(problem.detail).toContain(`matches 2 blocks in property 'p'`);
+    expect(problem.detail).toContain(`inside block '${OUTER_1}'`);
+    expect(problem.detail).toContain(`inside block '${OUTER_2}'`);
+    expect(problem.matches).toHaveLength(2);
+  });
+
+  it("should point at layout keys when a Library Element is placed more than once", () => {
+    const value = {
+      layout: {
+        "Umbraco.BlockList": [
+          { key: "l-1", contentKey: ELEMENT, isExternalContent: true },
+          { key: "l-2", contentKey: ELEMENT, isExternalContent: true }
+        ]
+      },
+      contentData: [],
+      settingsData: [],
+      expose: []
+    };
+    try {
+      assertUnambiguousBlockKey(discoverAllBlockArrays(value), ELEMENT, "layout", "p");
+      throw new Error("expected an error");
+    } catch (error) {
+      const problem = (error as ToolValidationError).toProblemDetails() as { detail?: string };
+      expect(problem.detail).toContain("pass one placement's layout key");
+    }
   });
 });
