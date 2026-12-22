@@ -2,8 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { normalizeObjectSchema } from "@modelcontextprotocol/sdk/server/zod-compat.js";
 import { expectToolSchemasAcceptUmbracoKeys, NON_RFC_UMBRACO_KEYS } from "@umbraco-cms/mcp-server-sdk/testing";
 import { availableCollections } from "../collection-registry.js";
+import { sections } from "auth/umbraco-auth-policies.js";
+import { CurrentUserResponseModel } from "@/umbraco-api/schemas/currentUserResponseModel.js";
 import { postTemporaryFileBody } from "@/umbraco-api/temporary-file/types.zod.js";
 import { WebhookBuilder } from "../webhook/__tests__/helpers/webhook-builder.js";
 
@@ -166,6 +169,46 @@ function collectKeyFields(schema: unknown, prefix: string, results: KeyField[], 
   }
 }
 
+const adminUser: CurrentUserResponseModel = {
+  allowedSections: Object.values(sections),
+  fallbackPermissions: [
+    "Umb.Document.Read",
+    "Umb.Document.Create",
+    "Umb.Document.Update",
+    "Umb.Document.Delete",
+    "Umb.Document.Publish",
+    "Umb.Document.Unpublish",
+    "Umb.Document.Rollback",
+    "Umb.Document.Move",
+    "Umb.Document.Copy",
+    "Umb.Document.Sort",
+    "Umb.Document.CultureAndHostnames",
+    "Umb.Document.PublicAccess",
+    "Umb.Document.Permissions",
+    "Umb.Document.Notifications",
+    "Umb.Document.CreateBlueprint",
+    "Umb.Document.RecycleBin",
+  ],
+  userGroupIds: [{ id: "7E76AB0F-15B8-40E0-8E8B-B1E20E998F42" }],
+  isAdmin: true,
+  id: "test-admin",
+  email: "admin@test.com",
+  userName: "admin",
+  name: "Test Admin",
+  languageIsoCode: "en-US",
+  documentStartNodeIds: [],
+  mediaStartNodeIds: [],
+  avatarUrls: [],
+  languages: [],
+  hasAccessToAllLanguages: true,
+  hasAccessToSensitiveData: true,
+} as unknown as CurrentUserResponseModel;
+
+// Only used for the malformed-string rejection sweep below: the SDK's
+// expectToolSchemasAcceptUmbracoKeys already covers tool discovery and
+// non-RFC-key acceptance via its own permissive-user enumeration.
+const allTools = availableCollections.flatMap((collection) => collection.tools(adminUser));
+
 describe("generated zod schemas use guid() not uuid()", () => {
   let content: string;
 
@@ -187,7 +230,46 @@ describe("generated zod schemas use guid() not uuid()", () => {
 
 describe("all tool input and output schemas accept non-RFC 4122 Umbraco GUIDs", () => {
   it("declares no strict uuid() on any tool input or output key field", () => {
-    expectToolSchemasAcceptUmbracoKeys(availableCollections, { minGuidFields: 800 });
+    // Real count is ~1088 as of this writing; 1050 leaves headroom for
+    // legitimate growth while still catching a collection or a large batch
+    // of tools silently dropping out of the walk.
+    expectToolSchemasAcceptUmbracoKeys(availableCollections, { minGuidFields: 1050 });
+  });
+
+  it("every GUID/UUID key field across all tool input and output schemas rejects malformed strings", () => {
+    // expectToolSchemasAcceptUmbracoKeys (above) only asserts non-RFC Umbraco
+    // keys are accepted; it never feeds a malformed value through a schema.
+    // Keep that direction covered locally per issue #792's requirement 4.
+    const failures: string[] = [];
+    let checkedFields = 0;
+
+    for (const tool of allTools) {
+      const schemas: Array<["input" | "output", unknown]> = [
+        ["input", tool.inputSchema],
+        ["output", tool.outputSchema],
+      ];
+
+      for (const [side, rawSchema] of schemas) {
+        if (!rawSchema) continue;
+        const normalized = normalizeObjectSchema(rawSchema as never) ?? rawSchema;
+        const fields: KeyField[] = [];
+        collectKeyFields(normalized, "", fields);
+
+        for (const field of fields) {
+          checkedFields++;
+          for (const badGuid of MALFORMED_GUIDS) {
+            if (field.schema.safeParse(badGuid).success) {
+              failures.push(
+                `${tool.name} (${side}) field "${field.path}" [format=${field.format}] accepted malformed GUID "${badGuid}"`
+              );
+            }
+          }
+        }
+      }
+    }
+
+    expect(checkedFields).toBeGreaterThan(0);
+    expect(failures).toEqual([]);
   });
 
   it("temporary-file postTemporaryFileBody accepts non-RFC 4122 Umbraco GUIDs and rejects malformed strings", () => {
