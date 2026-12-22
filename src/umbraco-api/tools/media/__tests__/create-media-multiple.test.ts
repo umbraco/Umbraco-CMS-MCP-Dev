@@ -32,6 +32,7 @@ const TEST_BASE64_BATCH_1 = "_Test Base64 Batch 1.png";
 const TEST_BASE64_BATCH_2 = "_Test Base64 Batch 2.png";
 const TEST_BASE64_PER_FILE_OK = "_Test Base64 Per-File OK.jpg";
 const TEST_BASE64_PER_FILE_OVER = "_Test Base64 Per-File Over.jpg";
+const TEST_BASE64_MIXED_OVER = "_Test Base64 Mixed Over.jpg";
 
 const TEST_IMAGE_PATH = join(process.cwd(), EXAMPLE_IMAGE_PATH);
 const TEST_PDF_PATH = join(process.cwd(), "/src/umbraco-api/tools/media/__tests__/test-files/example.pdf");
@@ -83,6 +84,7 @@ describe("create-media-multiple", () => {
     await MediaTestHelper.cleanup(TEST_BASE64_BATCH_2);
     await MediaTestHelper.cleanup(TEST_BASE64_PER_FILE_OK);
     await MediaTestHelper.cleanup(TEST_BASE64_PER_FILE_OVER);
+    await MediaTestHelper.cleanup(TEST_BASE64_MIXED_OVER);
   });
 
   it("should create multiple images in batch", async () => {
@@ -312,6 +314,59 @@ describe("create-media-multiple", () => {
       expect(validateErrorResult(result).detail).toMatch(/batch-wide cap of 65,536 bytes/);
       expect(await MediaTestHelper.findMedia(TEST_BASE64_BATCH_1)).toBeFalsy();
       expect(await MediaTestHelper.findMedia(TEST_BASE64_BATCH_2)).toBeFalsy();
+    });
+
+    it("rejects the whole batch on the combined cap even when one entry is also over its own per-file limit", async () => {
+      const raisedTool = createCreateMediaMultipleTool({ allowFilePath: true, base64MaxBytes: 64 * 1024 });
+      // One entry already over its own 64 KiB limit — excluded from the
+      // combined-size sum (it would fail its own check regardless) — plus two
+      // entries individually within the limit whose sum alone (~80 KiB) still
+      // exceeds the 64 KiB batch-wide cap.
+      const overOwnLimit = Buffer.concat([readFileSync(TEST_IMAGE_PATH), Buffer.alloc(64 * 1024)]).toString("base64");
+      const withinOwnLimit = Buffer.alloc(40 * 1024).toString("base64");
+
+      const result = await raisedTool.handler(
+        {
+          sourceType: "base64",
+          parentId: undefined,
+          files: [
+            { name: TEST_BASE64_MIXED_OVER, mediaTypeName: "File", fileAsBase64: overOwnLimit },
+            { name: TEST_BASE64_BATCH_1, mediaTypeName: "File", fileAsBase64: withinOwnLimit },
+            { name: TEST_BASE64_BATCH_2, mediaTypeName: "File", fileAsBase64: withinOwnLimit },
+          ],
+        },
+        createMockRequestHandlerExtra(),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(validateErrorResult(result).detail).toMatch(/batch-wide cap of 65,536 bytes/);
+      expect(await MediaTestHelper.findMedia(TEST_BASE64_MIXED_OVER)).toBeFalsy();
+      expect(await MediaTestHelper.findMedia(TEST_BASE64_BATCH_1)).toBeFalsy();
+      expect(await MediaTestHelper.findMedia(TEST_BASE64_BATCH_2)).toBeFalsy();
+    });
+
+    it("offers base64 without filePath when the host disallows local file uploads", () => {
+      const raisedTool = createCreateMediaMultipleTool({ allowFilePath: false, base64MaxBytes: 64 * 1024 });
+      const shape = raisedTool.inputSchema as unknown as ToolInputShape;
+
+      expect(shape.sourceType.options).toEqual(["url", "file", "base64"]);
+      expect(Object.keys(shape.files.element.shape)).toContain("fileAsBase64");
+      expect(raisedTool.description).not.toContain("filePath");
+    });
+
+    it("rejects a fileAsBase64 value far longer than the configured limit could ever decode to", () => {
+      const raisedTool = createCreateMediaMultipleTool({ allowFilePath: true, base64MaxBytes: 64 * 1024 });
+      const shape = raisedTool.inputSchema as unknown as ToolInputShape;
+      const fileAsBase64Schema = shape.files.element.shape.fileAsBase64 as unknown as {
+        unwrap(): { maxLength: number | null };
+      };
+
+      // 64 KiB decoded needs at most ceil(65536/3)*4 = 87,382 base64 characters;
+      // this is an order of magnitude more, so it must be rejected by schema
+      // validation (the max() bound) and never reach the handler's own checks.
+      const maxLength = fileAsBase64Schema.unwrap().maxLength;
+      expect(maxLength).not.toBeNull();
+      expect(maxLength as number).toBeLessThan(1_000_000);
     });
   });
 });

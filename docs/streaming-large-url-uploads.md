@@ -40,8 +40,9 @@ MCP timeout (`f3873059-ceec-4f43-94ce-630c5b5939d6` for the record).
   real bytes can raise the limit with `UMBRACO_BASE64_MAX_KB` (KiB; see the
   README). `create-media-multiple` only offers this source once the limit is
   raised above the default — at the default it stays single-file only
-  (`create-media`), and a raised batch is also capped on its combined
-  decoded size, not just per file.
+  (`create-media`). A raised batch is also capped on its combined decoded
+  size — the same ceiling as the per-file one, not a per-file multiple of
+  it, so several files in one batch still have to share that single budget.
 
 ## Implementation notes
 

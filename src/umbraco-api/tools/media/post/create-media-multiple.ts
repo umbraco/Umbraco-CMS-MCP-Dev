@@ -2,7 +2,7 @@ import { UmbracoManagementClient } from "@umb-management-client";
 import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
 import {
-  decodeBase64WithSizeCheck,
+  normaliseAndEstimateBase64Size,
   getMediaTypeWarning,
   uploadMediaFile,
   type MediaUploadResult,
@@ -90,12 +90,18 @@ async function mapWithConcurrency<T, R>(
 
 export function createCreateMediaMultipleTool(options: { allowFilePath: boolean; base64MaxBytes?: number }) {
   const base64MaxBytes = options.base64MaxBytes ?? DEFAULT_BASE64_MAX_BYTES;
-  // Only offer base64 once a deployment has explicitly raised the ceiling above
-  // the model-typed-by-hand default — see the create-media-multiple issue: at
-  // the default limit the schema must stay exactly as it was (no base64 source),
-  // so a model isn't invited to put several base64 files in one call.
+  // Only offer base64 once a deployment has explicitly raised the ceiling
+  // above the model-typed-by-hand default — at the default limit the schema
+  // must stay exactly as it was (no base64 source), so a model isn't invited
+  // to put several base64 files in one call.
   const base64Enabled = base64MaxBytes > DEFAULT_BASE64_MAX_BYTES;
   const base64Kib = base64MaxBytes / 1024;
+  // Generous ceiling on the base64 *string* itself (base64 expands bytes by
+  // 4/3, plus slack for a data: URL prefix or line-wrapping whitespace), so
+  // an oversized entry is rejected by schema validation before the handler
+  // — and its normalise/estimate cost — ever runs, however many entries a
+  // batch carries.
+  const maxBase64Length = Math.ceil((base64MaxBytes / 3) * 4 * 1.5) + 100;
 
   const sourceTypeValues = options.allowFilePath
     ? (base64Enabled ? (["filePath", "url", "file", "base64"] as const) : (["filePath", "url", "file"] as const))
@@ -121,12 +127,20 @@ export function createCreateMediaMultipleTool(options: { allowFilePath: boolean;
     mediaTypeName: z.string().optional().describe(`Optional override: '${MEDIA_TYPE_IMAGE}', '${MEDIA_TYPE_ARTICLE}', '${MEDIA_TYPE_AUDIO}', '${MEDIA_TYPE_VIDEO}', '${MEDIA_TYPE_VECTOR_GRAPHICS}', '${MEDIA_TYPE_FILE}', or custom media type name. If not specified, defaults to '${MEDIA_TYPE_FILE}'`),
     ...(base64Enabled
       ? {
-          fileAsBase64: z.string().optional().describe(
+          fileAsBase64: z.string().max(maxBase64Length).optional().describe(
             `Base64-encoded file data (required per-entry if sourceType is 'base64'). Each file's decoded payload must be ≤${base64Kib} KiB; the batch's combined decoded size is also capped at ${base64Kib} KiB and is checked before anything is decoded. A file over its own limit fails only that entry; a batch over the combined cap is rejected as a whole.`
           ),
         }
       : {}),
   };
+  // The cast is required, not decorative: `base64Enabled` is a plain runtime
+  // boolean (not a literal type), so TypeScript can't infer a usable type for
+  // a key spread in conditionally — without it, `fileAsBase64` would infer as
+  // `unknown` everywhere it's read below. It only widens the *static* type;
+  // the runtime object `z.object(fileEntryShape)` builds is unaffected (the
+  // field is genuinely absent at the default limit — see the schema tests),
+  // and every real read is guarded by `model.sourceType === "base64"` plus an
+  // explicit `!file.fileAsBase64` check before use.
   const fileEntrySchema = z.object(fileEntryShape) as z.ZodObject<
     typeof fileEntryShape & { fileAsBase64: z.ZodOptional<z.ZodString> }
   >;
@@ -186,8 +200,17 @@ ${filePathSection}
           if (!file.fileAsBase64) continue;
           let estimatedBytes: number;
           try {
-            ({ estimatedBytes } = decodeBase64WithSizeCheck(file.fileAsBase64));
-          } catch {
+            ({ estimatedBytes } = normaliseAndEstimateBase64Size(file.fileAsBase64));
+          } catch (error) {
+            // Expected cause: a malformed `data:` URL prefix (see
+            // normaliseBase64) — this entry fails identically, and visibly,
+            // in its own per-entry upload below (continue-on-error), so
+            // excluding it from the sum here never hides it. Logged so a
+            // future change to the shared helper's error behaviour can't
+            // silently get absorbed into "contributes 0 bytes".
+            console.warn(
+              `Skipping entry "${file.name}" from the batch-size pre-check: ${(error as Error).message}`
+            );
             continue;
           }
           if (estimatedBytes <= base64MaxBytes) {
@@ -196,7 +219,7 @@ ${filePathSection}
         }
         if (combinedWithinLimitBytes > base64MaxBytes) {
           return createToolResultError({
-            detail: `Batch rejected: the combined decoded size of this batch's base64 files is ~${combinedWithinLimitBytes.toLocaleString()} bytes, over the batch-wide cap of ${base64MaxBytes.toLocaleString()} bytes. Split the batch into smaller calls, or use sourceType="url"/"file" for larger files.`,
+            detail: `Batch rejected: the combined decoded size of this batch's files that are within their own per-file limit is ~${combinedWithinLimitBytes.toLocaleString()} bytes, over the batch-wide cap of ${base64MaxBytes.toLocaleString()} bytes. Split the batch into smaller calls, or use sourceType="url"/"file" for larger files.`,
           });
         }
       }

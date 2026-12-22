@@ -289,7 +289,7 @@ export function buildValueStructure(mediaTypeName: string, temporaryFileId: stri
  * materialising the buffer, so callers can reject an oversized payload (a
  * single file, or a batch total) before paying the decode cost.
  */
-export function decodeBase64WithSizeCheck(fileAsBase64: string): { normalised: string; estimatedBytes: number } {
+export function normaliseAndEstimateBase64Size(fileAsBase64: string): { normalised: string; estimatedBytes: number } {
   const normalised = normaliseBase64(fileAsBase64);
   const padding = normalised.endsWith("==") ? 2 : normalised.endsWith("=") ? 1 : 0;
   const estimatedBytes = Math.floor((normalised.length * 3) / 4) - padding;
@@ -391,7 +391,7 @@ export async function createFilePayload(
       // LLMs reliably truncate large base64 strings or substitute thumbnail
       // previews — both produce corrupt files. Estimate decoded size first so
       // we reject without materialising the (potentially multi-MB) buffer.
-      const { normalised, estimatedBytes } = decodeBase64WithSizeCheck(fileAsBase64);
+      const { normalised, estimatedBytes } = normaliseAndEstimateBase64Size(fileAsBase64);
       if (estimatedBytes > base64MaxBytes) {
         throw new Error(
           `base64 upload rejected: decoded payload is ~${estimatedBytes.toLocaleString()} bytes ` +
