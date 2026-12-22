@@ -25,11 +25,9 @@ import {
  * Custom configuration specific to this MCP server.
  * Add your own fields here - they will be parsed from CLI args or env vars.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- intentional extension point
 export interface CustomServerConfig {
-  // Add custom fields here, e.g.:
-  // experimentalFeatures?: boolean;
-  // customEndpoints?: string[];
+  /** Ceiling on decoded base64 media uploads, in KiB (UMBRACO_BASE64_MAX_KB). Default 10. */
+  base64MaxKb?: string;
 }
 
 // ============================================================================
@@ -44,6 +42,12 @@ export interface CustomServerConfig {
  * - Automatic parsing based on type
  */
 const customFields: ConfigFieldDefinition[] = [
+  {
+    name: "base64MaxKb",
+    envVar: "UMBRACO_BASE64_MAX_KB",
+    cliFlag: "umbraco-base64-max-kb",
+    type: "string",
+  },
   // Add custom fields here, e.g.:
   // {
   //   name: "experimentalFeatures",

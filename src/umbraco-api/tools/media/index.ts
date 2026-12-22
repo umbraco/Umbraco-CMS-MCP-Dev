@@ -36,7 +36,7 @@ import GetRecycleBinMediaOriginalParentTool from "./get/get-recycle-bin-media-or
 import GetMediaTypeSchemaTool from "./get/get-media-type-schema.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
-import { isUmbracoAtLeast, isFilePathUploadAllowed } from "../../runtime-context.js";
+import { isUmbracoAtLeast, getBase64MaxBytes, isFilePathUploadAllowed } from "../../runtime-context.js";
 import {
   type ToolCollectionExport,
 } from "@umbraco-cms/mcp-server-sdk";
@@ -64,7 +64,7 @@ export const MediaCollection: ToolCollectionExport = {
 
     if (AuthorizationPolicies.SectionAccessMedia(user)) {
       const allowFilePath = isFilePathUploadAllowed();
-      tools.push(createCreateMediaTool({ allowFilePath }));
+      tools.push(createCreateMediaTool({ allowFilePath, base64MaxBytes: getBase64MaxBytes() }));
       tools.push(createCreateMediaMultipleTool({ allowFilePath }));
       tools.push(CreateMediaFolderTool);
       tools.push(DeleteMediaTool);

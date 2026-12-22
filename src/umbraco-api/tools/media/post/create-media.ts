@@ -43,12 +43,17 @@ export const createMediaOutputSchema = z.object({
   warning: z.string().optional(),
 });
 
-export function createCreateMediaTool(options: { allowFilePath: boolean }) {
+export function createCreateMediaTool(options: {
+  allowFilePath: boolean;
+  /** Ceiling on decoded base64 uploads, from UMBRACO_BASE64_MAX_KB. Defaults to BASE64_MAX_BYTES (10 KiB). */
+  base64MaxBytes?: number;
+}) {
+  const base64MaxBytes = options.base64MaxBytes ?? BASE64_MAX_BYTES;
   const sourceTypeValues = options.allowFilePath
     ? (["filePath", "url", "file", "base64"] as const)
     : (["url", "file", "base64"] as const);
 
-  const base64Kib = BASE64_MAX_BYTES / 1024;
+  const base64Kib = base64MaxBytes / 1024;
   const filePathPrefix = options.allowFilePath ? "'filePath' for local files (Node stdio only), " : "";
   const sourceTypeDescription =
     `Media source type: ${filePathPrefix}'url' for public direct-download URLs (streamed; preferred for everything not already attached to the chat), ` +
@@ -155,6 +160,7 @@ ${filePathSection}
           fileAsBase64: model.fileAsBase64,
           parentId: model.parentId,
           temporaryFileId,
+          base64MaxBytes,
         });
         const warning = getMediaTypeWarning(result);
         return createToolResult({

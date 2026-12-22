@@ -35,8 +35,10 @@ MCP timeout (`f3873059-ceec-4f43-94ce-630c5b5939d6` for the record).
   share/viewer URLs must be transformed first — see
   `upload-from-google-drive.md`.
 - **`sourceType: "base64"`** (single-file only) — tiny inline payloads
-  (≤10 KiB decoded). Larger base64 is hard-rejected because LLMs reliably
-  truncate big base64 strings, producing corrupt files.
+  (≤10 KiB decoded by default). Larger base64 is rejected because LLMs reliably
+  truncate big base64 strings, producing corrupt files. A deployment whose
+  callers send real bytes can raise the limit with `UMBRACO_BASE64_MAX_KB`
+  (KiB; see the README).
 
 ## Implementation notes
 

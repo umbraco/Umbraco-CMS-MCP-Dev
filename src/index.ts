@@ -11,7 +11,7 @@ import { prepareStartupVersionCheck, withVersionCheckDeadline, configureApiClien
 import { loadServerConfig, clearConfigCache, allModes, allModeNames, allSliceNames } from "./config/index.js";
 import { UMBRACO_TARGET_MAJOR } from "./config/umbraco-target.generated.js";
 import { availableCollections } from "./umbraco-api/tools/collection-registry.js";
-import { setUmbracoVersion, setAllowFilePathUploads } from "./umbraco-api/runtime-context.js";
+import { setUmbracoVersion, setAllowFilePathUploads, configureBase64MaxKb } from "./umbraco-api/runtime-context.js";
 import { describeUnreachableServer, formatFatalError, isDebugEnabled } from "./startup-errors.js";
 
 const main = async () => {
@@ -24,6 +24,9 @@ const main = async () => {
   // Load and validate configuration
   const serverConfig = await loadServerConfig(true); // true = stdio mode (no logging)
   const config = serverConfig.umbraco;
+
+  // Base64 upload ceiling for create-media (UMBRACO_BASE64_MAX_KB; default 10 KiB).
+  configureBase64MaxKb(serverConfig.custom?.base64MaxKb);
 
   // Initialize fetch client with configuration
   initializeUmbracoFetch(config.auth);

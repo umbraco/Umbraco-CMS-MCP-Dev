@@ -3,6 +3,7 @@ import * as path from "path";
 import mime from "mime-types";
 import type { UmbracoManagementClient } from "@umb-management-client";
 import { validateFilePath } from "./validate-file-path.js";
+import { DEFAULT_BASE64_MAX_BYTES } from "../../../../runtime-context.js";
 import {
   CAPTURE_RAW_HTTP_RESPONSE,
   MEDIA_TYPE_ALIASES,
@@ -29,9 +30,47 @@ type HttpClientError = {
   response?: { status?: number; data?: unknown };
 };
 
-/** Hard ceiling on decoded base64 uploads. Larger files must use sourceType
- *  "url" (public direct-download URL) or "file" (host-attached chat file). */
-export const BASE64_MAX_BYTES = 10 * 1024;
+/** Default ceiling on decoded base64 uploads (10 KiB). Larger files must use
+ *  sourceType "url" (public direct-download URL) or "file" (host-attached chat
+ *  file), unless the deployment raises the ceiling with UMBRACO_BASE64_MAX_KB. */
+export const BASE64_MAX_BYTES = DEFAULT_BASE64_MAX_BYTES;
+
+/** Matches a `data:<mime>;base64,` prefix. The mime segment may itself carry
+ *  `;`-separated parameters (e.g. `;charset=utf-8`); only the mime type is
+ *  ignored/discarded, not stray `;` characters within it. */
+const DATA_URL_BASE64_PREFIX = /^data:[^,]*;base64,/;
+
+/**
+ * Cleans a base64 string before decoding: strips a leading `data:<mime>;base64,`
+ * prefix (if present) and all whitespace. Without this, `Buffer.from(..., 'base64')`
+ * silently decodes a data-URL prefix's surviving letters as misaligned file bytes,
+ * and MIME-style line-wrapped base64 (76-char lines) overestimates its decoded size
+ * because the pre-decode length check counts the newlines as payload.
+ *
+ * Throws if the input starts with `data:` but doesn't match the exact
+ * `data:<mime>;base64,` shape, rather than silently decoding it as-is.
+ */
+export function normaliseBase64(input: string): string {
+  // Trim leading whitespace first so a stray leading newline/space doesn't
+  // defeat the `data:` prefix check below (which would otherwise leave the
+  // literal `data:...;base64,` text in the "cleaned" string, to be silently
+  // decoded as misaligned bytes rather than stripped or rejected).
+  let stripped = input.trimStart();
+
+  if (stripped.startsWith("data:")) {
+    const match = stripped.match(DATA_URL_BASE64_PREFIX);
+    if (!match) {
+      throw new Error(
+        `Invalid base64 payload: expected a "data:<mime>;base64,<data>" URL but got ` +
+        `"${stripped.slice(0, 40)}${stripped.length > 40 ? "..." : ""}". ` +
+        `Strip the data: URL prefix or provide raw base64 instead.`
+      );
+    }
+    stripped = stripped.slice(match[0].length);
+  }
+
+  return stripped.replace(/\s+/g, "");
+}
 
 /**
  * Maps MIME types to file extensions using the mime-types library.
@@ -259,7 +298,8 @@ export async function createFilePayload(
   filePath: string | undefined,
   fileUrl: string | undefined,
   fileAsBase64: string | undefined,
-  fileName: string
+  fileName: string,
+  base64MaxBytes: number = BASE64_MAX_BYTES
 ): Promise<{ data: Buffer | fs.ReadStream; filename: string }> {
   switch (sourceType) {
     case "filePath": {
@@ -339,16 +379,17 @@ export async function createFilePayload(
       // LLMs reliably truncate large base64 strings or substitute thumbnail
       // previews — both produce corrupt files. Estimate decoded size first so
       // we reject without materialising the (potentially multi-MB) buffer.
-      const padding = fileAsBase64.endsWith("==") ? 2 : fileAsBase64.endsWith("=") ? 1 : 0;
-      const estimatedBytes = Math.floor((fileAsBase64.length * 3) / 4) - padding;
-      if (estimatedBytes > BASE64_MAX_BYTES) {
+      const normalised = normaliseBase64(fileAsBase64);
+      const padding = normalised.endsWith("==") ? 2 : normalised.endsWith("=") ? 1 : 0;
+      const estimatedBytes = Math.floor((normalised.length * 3) / 4) - padding;
+      if (estimatedBytes > base64MaxBytes) {
         throw new Error(
           `base64 upload rejected: decoded payload is ~${estimatedBytes.toLocaleString()} bytes ` +
-          `(limit is ${BASE64_MAX_BYTES.toLocaleString()} bytes). ` +
+          `(limit is ${base64MaxBytes.toLocaleString()} bytes). ` +
           `Use sourceType="url" with a public direct-download URL, or sourceType="file" if the file is attached to the chat.`
         );
       }
-      const buffer = Buffer.from(fileAsBase64, 'base64');
+      const buffer = Buffer.from(normalised, 'base64');
 
       let filename = fileName;
       if (!fileName.includes('.')) {
@@ -377,6 +418,8 @@ export async function uploadMediaFile(
     fileAsBase64?: string;
     parentId?: string;
     temporaryFileId: string;
+    /** Ceiling on decoded base64 uploads; defaults to BASE64_MAX_BYTES (10 KiB). */
+    base64MaxBytes?: number;
   }
 ): Promise<MediaUploadResult> {
   // Step 1: Validate media type (SVG special case - only auto-correction we do)
@@ -397,7 +440,8 @@ export async function uploadMediaFile(
     params.filePath,
     params.fileUrl,
     params.fileAsBase64,
-    params.name
+    params.name,
+    params.base64MaxBytes
   );
 
   // Step 4: Upload to temporary file endpoint
