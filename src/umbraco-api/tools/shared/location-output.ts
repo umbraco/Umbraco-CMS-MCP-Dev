@@ -2,8 +2,8 @@ import { z } from "zod";
 import { UmbracoManagementClient } from "@umb-management-client";
 import {
   createToolResult,
-  createToolResultError,
   toProblemDetails,
+  UmbracoApiError,
   type HttpResponse,
 } from "@umbraco-cms/mcp-server-sdk";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
@@ -51,7 +51,14 @@ export async function executeRenameApiCallWithPath(apiCall: ApiCall): Promise<Ca
     // Location header format: {host}/umbraco/management/api/v1/{resource}/{encodedPath}
     // The path's own slashes are encoded, so it is always the last segment.
     const encodedPath = location?.match(/\/([^/]+)$/)?.[1];
-    return encodedPath ? { path: decodeURIComponent(encodedPath) } : {};
+    if (!encodedPath) return {};
+    try {
+      return { path: decodeURIComponent(encodedPath) };
+    } catch {
+      // A malformed percent-encoding in the header is still a successful rename;
+      // omit the field rather than reporting a completed mutation as an error.
+      return {};
+    }
   });
 }
 
@@ -67,5 +74,7 @@ async function executeWithLocation(
     return createToolResult(toOutput(response.headers?.["location"] ?? response.headers?.["Location"]));
   }
 
-  return createToolResultError(toProblemDetails(response));
+  // Throw rather than build the error result directly, so this goes through the
+  // same withErrorHandling path (and its logToolError call) as every other tool.
+  throw new UmbracoApiError(toProblemDetails(response));
 }

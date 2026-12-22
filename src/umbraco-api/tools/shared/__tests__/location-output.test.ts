@@ -60,14 +60,23 @@ describe("location-output", () => {
       expect(result.isError).toBeFalsy();
       expect(result.structuredContent).toEqual({});
     });
+
+    it("still succeeds, without a path, when the Location header is malformed", async () => {
+      const result = await executeRenameApiCallWithPath(respond({ location: `${API}/script/%zz` }));
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toEqual({});
+    });
   });
 
   it.each([executeCreateApiCallWithId, executeRenameApiCallWithPath])(
-    "returns problem details as an error result (%p)",
+    "throws a UmbracoApiError with the problem details (%p)",
     async (execute) => {
-      const result = await execute(async () => ({ status: 404, headers: {}, data: { title: "Not found" } }));
-      expect(result.isError).toBe(true);
-      expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual({ status: 404, title: "Not found" });
+      await expect(
+        execute(async () => ({ status: 404, headers: {}, data: { title: "Not found" } }))
+      ).rejects.toMatchObject({
+        name: "UmbracoApiError",
+        problemDetails: { status: 404, title: "Not found" },
+      });
     }
   );
 });
