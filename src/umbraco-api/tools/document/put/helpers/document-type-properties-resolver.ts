@@ -88,12 +88,11 @@ export function validateCultureSegment(
     return `Property '${prop.alias}' varies by culture - culture is required`;
   }
 
-  // Segment validation
+  // Segment validation. A null/missing segment is always valid: it addresses the
+  // default segment, which is where a segment-variant property's ordinary content
+  // lives (matches ContentVariationExtensions.ValidateVariation in Umbraco.Core).
   if (!def.variesBySegment && prop.segment) {
     return `Property '${prop.alias}' does not vary by segment, but segment '${prop.segment}' was provided`;
-  }
-  if (def.variesBySegment && !prop.segment) {
-    return `Property '${prop.alias}' varies by segment - segment is required`;
   }
 
   return null;
