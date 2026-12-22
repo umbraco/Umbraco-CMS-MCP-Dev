@@ -210,7 +210,7 @@ describe("publish-document-with-descendants - polling failure modes", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    expect((result.content[0] as { text: string }).text).toBe("\"\"");
+    expect(result.structuredContent).toEqual({});
     expect(getResult).toHaveBeenCalledTimes(2);
   });
 
@@ -262,7 +262,7 @@ describe("publish-document-with-descendants - polling failure modes", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const body = JSON.parse((result.content[0] as { text: string }).text);
+    const body = result.structuredContent as { status: string; taskId: string; message: string };
     expect(body.status).toBe("in-progress");
     expect(body.taskId).toBe(TASK_ID);
     expect(body.message).toContain("get-document-publish-with-descendants-result");
