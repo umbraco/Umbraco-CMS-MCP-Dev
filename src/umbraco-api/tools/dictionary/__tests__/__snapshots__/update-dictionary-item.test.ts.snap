@@ -14,12 +14,8 @@ exports[`update-dictionary-item should handle non-existent dictionary item 1`] =
 
 exports[`update-dictionary-item should update a dictionary item 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
