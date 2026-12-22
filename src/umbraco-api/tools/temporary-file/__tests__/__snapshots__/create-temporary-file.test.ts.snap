@@ -1,5 +1,29 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`create-temporary-file decodes a data: URL-prefixed payload to the exact original bytes 1`] = `
+{
+  "content": [],
+  "structuredContent": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "message": "Temporary file created successfully",
+  },
+}
+`;
+
+exports[`create-temporary-file decodes a data: URL-prefixed payload to the exact original bytes 2`] = `
+{
+  "structuredContent": {
+    "items": [
+      {
+        "availableUntil": "NORMALIZED_DATE",
+        "fileName": "test-data-url.png",
+        "id": "00000000-0000-0000-0000-000000000000",
+      },
+    ],
+  },
+}
+`;
+
 exports[`create-temporary-file filename extension detection should auto-detect GIF extension when filename has no extension 1`] = `
 {
   "content": [],
@@ -51,6 +75,18 @@ exports[`create-temporary-file filename extension detection should preserve exis
     "id": "00000000-0000-0000-0000-000000000000",
     "message": "Temporary file created successfully",
   },
+}
+`;
+
+exports[`create-temporary-file rejects a data: URL without a ;base64, marker 1`] = `
+{
+  "content": [
+    {
+      "text": "{"detail":"Error creating temporary file: Invalid base64 payload: expected a \\"data:<mime>;base64,<data>\\" URL but got \\"data:text/plain,not-base64\\". Strip the data: URL prefix or provide raw base64 instead."}",
+      "type": "text",
+    },
+  ],
+  "isError": true,
 }
 `;
 

@@ -58,6 +58,43 @@ describe("create-temporary-file", () => {
     expect(createSnapshotResult(result, testId)).toMatchSnapshot();
   });
 
+  it("decodes a data: URL-prefixed payload to the exact original bytes", async () => {
+    // 1x1 PNG, prefixed the way a browser's FileReader.readAsDataURL would produce it.
+    const pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const dataUrl = `data:image/png;base64,${pngBase64}`;
+
+    const result = await CreateTemporaryFileTool.handler(
+      {
+        id: testId,
+        fileName: "test-data-url",
+        fileAsBase64: dataUrl,
+      },
+      createMockRequestHandlerExtra()
+    );
+
+    expect(createSnapshotResult(result, testId)).toMatchSnapshot();
+
+    // The data: prefix's mime type is ignored; the extension still comes
+    // from the decoded bytes, which only match PNG's magic bytes if the
+    // prefix was stripped (rather than decoded as misaligned file data).
+    const items = await TemporaryFileTestHelper.findTemporaryFiles(testId);
+    expect(items[0]?.fileName).toContain('.png');
+    expect(createSnapshotResult({ structuredContent: { items } })).toMatchSnapshot();
+  });
+
+  it("rejects a data: URL without a ;base64, marker", async () => {
+    const result = await CreateTemporaryFileTool.handler(
+      {
+        id: testId,
+        fileName: "bad.txt",
+        fileAsBase64: "data:text/plain,not-base64",
+      },
+      createMockRequestHandlerExtra()
+    );
+
+    expect(createSnapshotResult(result, testId)).toMatchSnapshot();
+  });
+
   describe("filename extension detection", () => {
     it("should auto-detect PNG extension when filename has no extension", async () => {
       // 1x1 PNG image
