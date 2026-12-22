@@ -5,6 +5,7 @@ import {
   type ToolDefinition,
   createToolResult,
   createToolResultError,
+  toProblemDetails,
   withStandardDecorators,
   type HttpResponse,
 } from "@umbraco-cms/mcp-server-sdk";
@@ -20,8 +21,12 @@ const createDocumentBlueprintFromDocumentSchema = z.object({
   name: z.string()
 });
 
+// `id` is optional: if Umbraco sends no Location header and the caller supplied
+// no id, the blueprint still exists but its id is unknown. Leaving it out keeps
+// that a success; an empty string would fail z.guid() output validation and turn
+// a completed create into an error result, inviting a duplicate on retry.
 export const createDocumentBlueprintFromDocumentOutputSchema = z.object({
-  id: z.guid(),
+  id: z.guid().optional(),
 });
 
 type CreateDocumentBlueprintFromDocumentModel = z.infer<typeof createDocumentBlueprintFromDocumentSchema>;
@@ -54,14 +59,11 @@ const CreateDocumentBlueprintFromDocumentTool = {
       // Location header format: /umbraco/management/api/v1/document-blueprint/{id}
       const locationHeader = response.headers?.['location'] || response.headers?.['Location'];
       const idMatch = locationHeader?.match(/document-blueprint\/([a-f0-9-]+)$/i);
-      return createToolResult({ id: idMatch?.[1] ?? model.id ?? "" });
+      const id = idMatch?.[1] ?? model.id;
+      return createToolResult(id ? { id } : {});
     }
 
-    const errorData: ProblemDetails = response.data || {
-      status: response.status,
-      detail: response.statusText,
-    };
-    return createToolResultError(errorData);
+    return createToolResultError(toProblemDetails(response));
   }),
 } satisfies ToolDefinition<typeof createDocumentBlueprintFromDocumentSchema.shape, typeof createDocumentBlueprintFromDocumentOutputSchema.shape>;
 
