@@ -1,5 +1,5 @@
 import { jest } from "@jest/globals";
-import { getAllDocumentTypeProperties } from "../document-type-properties-resolver.js";
+import { getAllDocumentTypeProperties, validateCultureSegment } from "../document-type-properties-resolver.js";
 import { UmbracoManagementClient } from "@umb-management-client";
 
 // Partial client mocks stub only the methods each test exercises, so they cannot satisfy the
@@ -158,5 +158,40 @@ describe("getAllDocumentTypeProperties", () => {
 
     expect(getDocumentTypeById).toHaveBeenCalledTimes(1);
     expect(getDocumentTypeById).toHaveBeenCalledWith(ROOT_ID);
+  });
+});
+
+describe("validateCultureSegment", () => {
+  const invariant = { variesByCulture: false, variesBySegment: false };
+  const segmentVariant = { variesByCulture: false, variesBySegment: true };
+  const cultureVariant = { variesByCulture: true, variesBySegment: false };
+
+  it.each([
+    ["omitted", {}],
+    ["null", { segment: null }],
+  ])("accepts the default segment (%s) on a segment-variant property", (_label, segment) => {
+    expect(validateCultureSegment({ alias: "content", ...segment }, segmentVariant)).toBeNull();
+  });
+
+  it("accepts a named segment on a segment-variant property", () => {
+    expect(validateCultureSegment({ alias: "content", segment: "vip" }, segmentVariant)).toBeNull();
+  });
+
+  it("rejects a segment on a property that does not vary by segment", () => {
+    expect(validateCultureSegment({ alias: "content", segment: "vip" }, invariant)).toBe(
+      "Property 'content' does not vary by segment, but segment 'vip' was provided"
+    );
+  });
+
+  it("still requires a culture on a culture-variant property", () => {
+    expect(validateCultureSegment({ alias: "title" }, cultureVariant)).toBe(
+      "Property 'title' varies by culture - culture is required"
+    );
+  });
+
+  it("rejects a culture on a property that does not vary by culture", () => {
+    expect(validateCultureSegment({ alias: "title", culture: "en-US" }, invariant)).toBe(
+      "Property 'title' does not vary by culture, but culture 'en-US' was provided"
+    );
   });
 });
