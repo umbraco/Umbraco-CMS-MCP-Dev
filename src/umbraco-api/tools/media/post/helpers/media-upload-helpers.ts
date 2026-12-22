@@ -35,8 +35,10 @@ type HttpClientError = {
  *  file), unless the deployment raises the ceiling with UMBRACO_BASE64_MAX_KB. */
 export const BASE64_MAX_BYTES = DEFAULT_BASE64_MAX_BYTES;
 
-/** Matches a `data:<mime>;base64,` prefix (the mime type itself is ignored/discarded). */
-const DATA_URL_BASE64_PREFIX = /^data:[^,;]*;base64,/;
+/** Matches a `data:<mime>;base64,` prefix. The mime segment may itself carry
+ *  `;`-separated parameters (e.g. `;charset=utf-8`); only the mime type is
+ *  ignored/discarded, not stray `;` characters within it. */
+const DATA_URL_BASE64_PREFIX = /^data:[^,]*;base64,/;
 
 /**
  * Cleans a base64 string before decoding: strips a leading `data:<mime>;base64,`
@@ -49,7 +51,11 @@ const DATA_URL_BASE64_PREFIX = /^data:[^,;]*;base64,/;
  * `data:<mime>;base64,` shape, rather than silently decoding it as-is.
  */
 export function normaliseBase64(input: string): string {
-  let stripped = input;
+  // Trim leading whitespace first so a stray leading newline/space doesn't
+  // defeat the `data:` prefix check below (which would otherwise leave the
+  // literal `data:...;base64,` text in the "cleaned" string, to be silently
+  // decoded as misaligned bytes rather than stripped or rejected).
+  let stripped = input.trimStart();
 
   if (stripped.startsWith("data:")) {
     const match = stripped.match(DATA_URL_BASE64_PREFIX);

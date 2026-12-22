@@ -193,6 +193,64 @@ describe("media-upload-helpers", () => {
         createFilePayload("base64", undefined, undefined, "data:text/plain,not-base64", "bad.txt"),
       ).rejects.toThrow(/data:<mime>;base64,/);
     });
+
+    it("strips a data: URL prefix even with leading whitespace before it", async () => {
+      // A leading newline/space before "data:" must not defeat the prefix
+      // check — otherwise it's silently whitespace-stripped into a literal
+      // "data:...;base64," string and decoded as misaligned garbage bytes,
+      // the exact corruption this helper exists to prevent.
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const dataUrl = `\n  data:image/png;base64,${png.toString("base64")}`;
+
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        dataUrl,
+        "leading-ws-data-url.png",
+      );
+
+      expect(Buffer.isBuffer(data)).toBe(true);
+      expect((data as Buffer).equals(png)).toBe(true);
+    });
+
+    it("strips a data: URL prefix whose mime type carries extra ;-separated parameters", async () => {
+      // A `charset` (or other) parameter before `;base64,` is still a valid
+      // data: URL shape — only the mime type itself is ignored.
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const dataUrl = `data:image/png;charset=utf-8;base64,${png.toString("base64")}`;
+
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        dataUrl,
+        "multi-param-data-url.png",
+      );
+
+      expect(Buffer.isBuffer(data)).toBe(true);
+      expect((data as Buffer).equals(png)).toBe(true);
+    });
+
+    it("accepts line-wrapped base64 with trailing whitespace after padding, just under the limit", async () => {
+      // Length not divisible by 3, so the base64 encoding ends in "="
+      // padding — trailing whitespace after that padding breaks a naive
+      // endsWith("=") check unless whitespace is stripped first.
+      const bytes = Buffer.alloc(10199, 0x42);
+      const raw = bytes.toString("base64");
+      expect(raw.endsWith("=")).toBe(true); // sanity: this payload actually has padding
+      const wrapped = (raw.match(/.{1,76}/g) ?? []).join("\n") + "\n";
+
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        wrapped,
+        "padded-wrapped.bin",
+      );
+      expect((data as Buffer).byteLength).toBe(bytes.byteLength);
+      expect((data as Buffer).equals(bytes)).toBe(true);
+    });
   });
 
   describe("createFilePayload - url source", () => {
