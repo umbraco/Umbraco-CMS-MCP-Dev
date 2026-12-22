@@ -2,12 +2,7 @@
 
 exports[`delete-member-group should delete a member group 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
   "structuredContent": {},
 }
 `;
