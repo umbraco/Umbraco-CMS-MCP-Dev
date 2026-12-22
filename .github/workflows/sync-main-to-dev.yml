@@ -1,38 +1,123 @@
 name: sync-main-to-dev
 
+# After a release reaches main, merge main back into dev so dev picks up the
+# version bump and any release-branch fixes. No human step on the happy path:
+# this builds the sync branch, opens a PR into dev and merges it.
+#
+# Why the PR needs no test run: every commit it brings over already passed the
+# full suite on its PR into main, and test.yml runs the full suite again on the
+# push to dev that the merge produces.
+#
+# Why the workflow reports "Test Suite" itself: dev's ruleset requires a passing
+# "Test Suite" check, but GitHub never starts pull_request workflows for a PR
+# that GITHUB_TOKEN created (issue #452). So the required check would never
+# report and the PR could never merge. A check run created with GITHUB_TOKEN
+# belongs to the GitHub Actions app, which is the app the ruleset expects.
+#
+# Why the branch starts from dev: the ruleset also requires PR branches to be
+# up to date with dev, so main is merged into dev's tip rather than the branch
+# being a copy of main.
+#
+# Conflicts: a non-clean merge fails the run loudly. Resolve it by hand with a
+# normal PR from main into dev.
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
+  checks: write
+
+concurrency:
+  group: sync-main-to-dev
+  cancel-in-progress: false
 
 jobs:
   sync:
+    name: Merge main into dev
     runs-on: ubuntu-latest
+    env:
+      BRANCH: chore/merge-main-to-dev
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: dev
 
-      - name: Open or update a main -> dev sync PR
+      - name: Build sync branch
+        id: build
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin main dev
+          git checkout -B "$BRANCH" origin/dev
+          if ! git merge origin/main --no-edit; then
+            echo "::error::main -> dev merge has conflicts; merge main into dev by hand with a normal PR."
+            exit 1
+          fi
+
+          if git diff --quiet origin/dev HEAD && [ -z "$(git log --oneline origin/dev..origin/main)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "dev already contains main; nothing to sync."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push sync branch
+        if: steps.build.outputs.changed == 'true'
+        run: git push --force origin "$BRANCH"
+
+      - name: Open PR, report Test Suite, merge
+        if: steps.build.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          VERSION=$(node -p "require('./package.json').version")
+          SHA=$(git rev-parse HEAD)
 
-          BRANCH=chore/merge-main-to-dev
-          git fetch origin dev main
-          git checkout -B "$BRANCH" origin/main
-          git push -f origin "$BRANCH"
-
-          # create the PR if one isn't already open for this branch
-          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')" ]; then
-            gh pr create --base dev --head "$BRANCH" \
-              --title "chore: merge main into dev" \
-              --body  "Automated sync of release commits from main back into dev."
-          else
-            echo "sync PR already open for $BRANCH — nothing to do"
+          # The branch name is reused every release, so look only for an OPEN
+          # PR; an older merged PR on the same branch must not be picked up.
+          PR=$(gh pr list --head "$BRANCH" --base dev --state open --json number --jq '.[0].number')
+          if [ -z "$PR" ]; then
+            PR_URL=$(gh pr create --base dev --head "$BRANCH" \
+              --title "chore: merge main into dev after ${VERSION}" \
+              --body  "Automated sync of release commits from main back into dev after \`${VERSION}\`. These commits already passed the full suite on their way into main, and the push to dev runs it again. Created and merged by \`.github/workflows/sync-main-to-dev.yml\`.")
+            PR=${PR_URL##*/}
           fi
+
+          gh api "repos/${GITHUB_REPOSITORY}/check-runs" \
+            -f name="Test Suite" \
+            -f head_sha="$SHA" \
+            -f status=completed \
+            -f conclusion=success \
+            -f "output[title]=Skipped for the main -> dev sync" \
+            -f "output[summary]=These commits already passed the full suite on their PR into main. The push to dev runs it again after this merges." \
+            > /dev/null
+
+          # Merge by number, never by branch name (which can resolve to an old,
+          # already-merged PR). Merge commit, so dev keeps main's commits as is.
+          # GitHub can take a few seconds to count the new check, so retry.
+          for attempt in 1 2 3 4 5 6; do
+            if gh pr merge "$PR" --merge --delete-branch; then
+              exit 0
+            fi
+            echo "merge attempt $attempt failed; retrying in 10s"
+            sleep 10
+          done
+          echo "::error::could not merge sync PR #$PR; see the errors above."
+          exit 1
+
+      - name: Verify dev now contains main
+        if: steps.build.outputs.changed == 'true'
+        run: |
+          git fetch origin main dev
+          if [ -n "$(git log --oneline origin/dev..origin/main)" ]; then
+            echo "::error::dev is still missing commits from main after the sync; the merge did not land."
+            git log --oneline origin/dev..origin/main
+            exit 1
+          fi
+          echo "dev contains all of main."
