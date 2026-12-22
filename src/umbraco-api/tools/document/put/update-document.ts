@@ -10,9 +10,13 @@ import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
   ToolValidationError,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const inputSchema = {
   id: putDocumentByIdParams.shape.id,
@@ -46,6 +50,7 @@ const UpdateDocumentTool = {
     intend to clear every property. If the document currently has values, an empty "values" array is
     rejected unless "confirmClearValues" is set to true.`,
   inputSchema: inputSchema,
+  outputSchema: emptyOutputShape,
   annotations: {
     idempotentHint: true,
   },
@@ -77,10 +82,10 @@ const UpdateDocumentTool = {
         });
       }
     }
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putDocumentById(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof inputSchema>;
+} satisfies ToolDefinition<typeof inputSchema, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateDocumentTool);
