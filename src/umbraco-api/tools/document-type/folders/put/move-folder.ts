@@ -6,9 +6,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../../shared/void-output.js";
 
 const moveDocumentTypeFolderSchema = {
   id: putDocumentTypeFolderByIdMoveParams.shape.id,
@@ -20,15 +24,16 @@ const MoveDocumentTypeFolderTool = {
   description: `Moves a document type folder (and everything inside it) to a new parent folder.
   Set data.target to { id: "<folder-id>" } to move into another document type folder, or to null to move it to the root.`,
   inputSchema: moveDocumentTypeFolderSchema,
+  outputSchema: emptyOutputShape,
   annotations: {
     idempotentHint: true,
   },
   slices: ['move', 'folders'],
   handler: (async (model: { id: string; data: z.infer<typeof putDocumentTypeFolderByIdMoveBody> }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putDocumentTypeFolderByIdMove(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof moveDocumentTypeFolderSchema>;
+} satisfies ToolDefinition<typeof moveDocumentTypeFolderSchema, EmptyOutputShape>;
 
 export default withStandardDecorators(MoveDocumentTypeFolderTool);

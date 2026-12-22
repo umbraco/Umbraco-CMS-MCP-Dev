@@ -2,12 +2,8 @@
 
 exports[`delete-stylesheet-folder should delete a stylesheet folder 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

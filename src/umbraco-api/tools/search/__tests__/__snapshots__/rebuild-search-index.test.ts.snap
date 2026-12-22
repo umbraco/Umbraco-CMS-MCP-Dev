@@ -14,11 +14,7 @@ exports[`rebuild-search-index should handle a non-existent index alias 1`] = `
 
 exports[`rebuild-search-index should trigger a rebuild of a single index 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

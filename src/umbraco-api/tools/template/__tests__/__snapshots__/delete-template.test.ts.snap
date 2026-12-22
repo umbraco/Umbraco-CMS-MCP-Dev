@@ -2,12 +2,8 @@
 
 exports[`delete-template should delete a template 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

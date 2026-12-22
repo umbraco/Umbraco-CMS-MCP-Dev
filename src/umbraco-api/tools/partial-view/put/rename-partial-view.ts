@@ -4,9 +4,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  renamedPathOutputShape,
+  executeRenameApiCallWithPath,
+  type RenamedPathOutputShape,
+} from "../../shared/location-output.js";
 
 const renamePartialViewSchema = z.object({
   path: putPartialViewByPathRenameParams.shape.path,
@@ -17,6 +21,7 @@ const RenamePartialViewTool = {
   name: "rename-partial-view",
   description: "Renames a partial view",
   inputSchema: renamePartialViewSchema.shape,
+  outputSchema: renamedPathOutputShape,
   annotations: {
     idempotentHint: true,
   },
@@ -25,10 +30,10 @@ const RenamePartialViewTool = {
     // URL encode the path to handle forward slashes properly
     const normalizedPath = encodeURIComponent(model.path);
 
-    return executeVoidApiCall((client) =>
+    return executeRenameApiCallWithPath((client) =>
       client.putPartialViewByPathRename(normalizedPath, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof renamePartialViewSchema.shape>;
+} satisfies ToolDefinition<typeof renamePartialViewSchema.shape, RenamedPathOutputShape>;
 
 export default withStandardDecorators(RenamePartialViewTool);

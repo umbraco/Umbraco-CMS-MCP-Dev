@@ -2,11 +2,7 @@
 
 exports[`move-element-folder should move an element folder to a new parent 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
