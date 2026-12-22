@@ -2,6 +2,7 @@ import { z } from "zod";
 import { availableCollections } from "../collection-registry.js";
 import { sections } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/currentUserResponseModel.js";
+import { emptyOutputShape } from "../shared/void-output.js";
 
 /**
  * This test validates that ALL MCP tools have correctly-formed outputSchemas.
@@ -85,9 +86,13 @@ describe("outputSchema validation for all tools", () => {
   it.each(toolsWithOutputSchema)(
     "%s: outputSchema values must all be ZodType instances",
     (_name, tool) => {
-      // An empty shape is valid: void mutation tools declare one so the
-      // tool-types registry exposes `output: {}` instead of `unknown`.
       const entries = Object.entries(tool.outputSchema as Record<string, unknown>);
+      // Only void mutation tools may declare an empty shape, and only via the
+      // shared emptyOutputShape (so the tool-types registry exposes `output: {}`
+      // on purpose). Any other empty shape is a mistake.
+      if (entries.length === 0) {
+        expect(tool.outputSchema).toBe(emptyOutputShape);
+      }
 
       for (const [key, value] of entries) {
         if (!(value instanceof z.ZodType)) {
