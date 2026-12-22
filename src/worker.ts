@@ -28,6 +28,7 @@ import { umbracoCloudSiteRouting } from "@umbraco-cms/mcp-hosted/cloud";
 import { collections, allModes, allModeNames, allSliceNames } from "./collections.js";
 import { UMBRACO_TARGET_MAJOR } from "./config/umbraco-target.generated.js";
 import { UmbracoManagementClient } from "./umbraco-api/umbraco-management-client.js";
+import { configureBase64MaxKb } from "./umbraco-api/runtime-context.js";
 import packageJson from "../package.json" with { type: "json" };
 
 // ============================================================================
@@ -79,6 +80,9 @@ export class UmbracoMcpAgent extends McpAgent<HostedMcpEnv, unknown, AuthProps> 
       console.warn("[mcp-hosted] could not read MCP session id for telemetry:", error);
       sessionId = undefined;
     }
+    // Base64 upload ceiling for create-media, from the deployment's
+    // UMBRACO_BASE64_MAX_KB var (default 10 KiB). Set before the tool list is built.
+    configureBase64MaxKb((this.env as HostedMcpEnv & { UMBRACO_BASE64_MAX_KB?: string | number }).UMBRACO_BASE64_MAX_KB);
     this.server = await createPerRequestServer(
       serverOptions,
       this.env,
