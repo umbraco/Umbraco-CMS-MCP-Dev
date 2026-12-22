@@ -130,6 +130,28 @@ describe("media-upload-helpers", () => {
       );
       expect((data as Buffer).byteLength).toBe(10 * 1024);
     });
+
+    it("accepts a payload over 10 KiB when the ceiling is raised (UMBRACO_BASE64_MAX_KB)", async () => {
+      const bytes = Buffer.alloc(11 * 1024, 0x41);
+
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        bytes.toString("base64"),
+        "raised-limit.bin",
+        64 * 1024,
+      );
+      expect((data as Buffer).byteLength).toBe(bytes.byteLength);
+    });
+
+    it("rejects a payload above a raised ceiling, quoting that ceiling", async () => {
+      const tooBig = Buffer.alloc(65 * 1024, 0x41).toString("base64");
+
+      await expect(
+        createFilePayload("base64", undefined, undefined, tooBig, "over-raised.bin", 64 * 1024),
+      ).rejects.toThrow(/base64 upload rejected: decoded payload is ~[\d,]+ bytes \(limit is 65,536 bytes\)/);
+    });
   });
 
   describe("createFilePayload - url source", () => {
