@@ -2,11 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import {
-  normalizeObjectSchema,
-  type AnySchema,
-  type ZodRawShapeCompat,
-} from "@modelcontextprotocol/sdk/server/zod-compat.js";
+import { normalizeObjectSchema } from "@modelcontextprotocol/sdk/server/zod-compat.js";
+import { expectToolSchemasAcceptUmbracoKeys, NON_RFC_UMBRACO_KEYS } from "@umbraco-cms/mcp-server-sdk/testing";
 import { availableCollections } from "../collection-registry.js";
 import { sections } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/currentUserResponseModel.js";
@@ -32,12 +29,12 @@ const zodFilePath = path.resolve(
   "../../api/umbracoManagementAPI.zod.ts"
 );
 
-const VALID_UMBRACO_GUIDS = [
-  "000005e3-0000-0000-0000-000000000000", // sequential version ID (version 0, variant 0)
-  "42d9a83d-5d30-5407-d6d2-be57b1161476", // non-RFC 4122 variant nibble
+const EXTRA_VALID_UMBRACO_GUIDS = [
   "00000000-0000-0000-0000-000000000000", // blank GUID
   "a1b2c3d4-e5f6-4789-abcd-0123456789ab", // standard RFC 4122 v4 UUID
 ];
+
+const VALID_UMBRACO_GUIDS = [...NON_RFC_UMBRACO_KEYS, ...EXTRA_VALID_UMBRACO_GUIDS];
 
 const MALFORMED_GUIDS = [
   "not-a-guid",
@@ -207,13 +204,10 @@ const adminUser: CurrentUserResponseModel = {
   hasAccessToSensitiveData: true,
 } as unknown as CurrentUserResponseModel;
 
-const allTools = availableCollections.flatMap((collection) => {
-  try {
-    return collection.tools(adminUser);
-  } catch {
-    return [];
-  }
-});
+// Only used for the malformed-string rejection sweep below: the SDK's
+// expectToolSchemasAcceptUmbracoKeys already covers tool discovery and
+// non-RFC-key acceptance via its own permissive-user enumeration.
+const allTools = availableCollections.flatMap((collection) => collection.tools(adminUser));
 
 describe("generated zod schemas use guid() not uuid()", () => {
   let content: string;
@@ -235,39 +229,36 @@ describe("generated zod schemas use guid() not uuid()", () => {
 });
 
 describe("all tool input and output schemas accept non-RFC 4122 Umbraco GUIDs", () => {
-  it("should discover tools and key fields across collections", () => {
-    expect(allTools.length).toBeGreaterThan(0);
+  it("declares no strict uuid() on any tool input or output key field", () => {
+    // Real count on the v18 line is ~1045 as of this writing; 1000 leaves headroom for
+    // legitimate growth while still catching a collection or a large batch
+    // of tools silently dropping out of the walk.
+    expectToolSchemasAcceptUmbracoKeys(availableCollections, { minGuidFields: 1000 });
   });
 
-  it("every GUID/UUID key field across all tool input and output schemas accepts non-RFC 4122 Umbraco GUIDs and rejects malformed strings", () => {
+  it("every GUID/UUID key field across all tool input and output schemas rejects malformed strings", () => {
+    // expectToolSchemasAcceptUmbracoKeys (above) only asserts non-RFC Umbraco
+    // keys are accepted; it never feeds a malformed value through a schema.
+    // Keep that direction covered locally per issue #792's requirement 4.
     const failures: string[] = [];
     let checkedFields = 0;
 
     for (const tool of allTools) {
-      const schemas: Array<["input" | "output", AnySchema | ZodRawShapeCompat | undefined]> = [
+      const schemas: Array<["input" | "output", unknown]> = [
         ["input", tool.inputSchema],
         ["output", tool.outputSchema],
       ];
 
       for (const [side, rawSchema] of schemas) {
         if (!rawSchema) continue;
-        const normalized = normalizeObjectSchema(rawSchema) ?? rawSchema;
+        const normalized = normalizeObjectSchema(rawSchema as never) ?? rawSchema;
         const fields: KeyField[] = [];
         collectKeyFields(normalized, "", fields);
 
         for (const field of fields) {
           checkedFields++;
-          for (const validGuid of VALID_UMBRACO_GUIDS) {
-            const res = field.schema.safeParse(validGuid);
-            if (!res.success) {
-              failures.push(
-                `${tool.name} (${side}) field "${field.path}" [format=${field.format}] rejected valid Umbraco GUID "${validGuid}"`
-              );
-            }
-          }
           for (const badGuid of MALFORMED_GUIDS) {
-            const res = field.schema.safeParse(badGuid);
-            if (res.success) {
+            if (field.schema.safeParse(badGuid).success) {
               failures.push(
                 `${tool.name} (${side}) field "${field.path}" [format=${field.format}] accepted malformed GUID "${badGuid}"`
               );
@@ -312,4 +303,3 @@ describe("all tool input and output schemas accept non-RFC 4122 Umbraco GUIDs", 
     }
   });
 });
-
