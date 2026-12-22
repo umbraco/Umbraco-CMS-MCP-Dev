@@ -14,22 +14,14 @@ exports[`update-partial-view should handle non-existent partial view 1`] = `
 
 exports[`update-partial-view should update a partial view 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
 exports[`update-partial-view should update partial view with empty content 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

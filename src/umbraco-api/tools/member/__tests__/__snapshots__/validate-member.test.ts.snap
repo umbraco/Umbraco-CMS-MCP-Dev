@@ -14,11 +14,7 @@ exports[`validate-member should handle validation errors for invalid member data
 
 exports[`validate-member should validate a member successfully 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

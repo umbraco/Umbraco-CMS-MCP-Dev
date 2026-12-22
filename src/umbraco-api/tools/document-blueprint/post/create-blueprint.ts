@@ -3,9 +3,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  createdIdOutputShape,
+  executeCreateApiCallWithId,
+  type CreatedIdOutputShape,
+} from "../../shared/location-output.js";
 
 // Flattened schema - prevents LLM JSON stringification of parent object
 const createDocumentBlueprintSchema = z.object({
@@ -33,6 +37,7 @@ const CreateDocumentBlueprintTool = {
   name: "create-document-blueprint",
   description: `Creates a new document blueprint.`,
   inputSchema: createDocumentBlueprintSchema.shape,
+  outputSchema: createdIdOutputShape,
   slices: ['create'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes("Umb.Document.CreateBlueprint"),
   handler: (async (model: CreateDocumentBlueprintSchema) => {
@@ -45,10 +50,11 @@ const CreateDocumentBlueprintTool = {
       parent: model.parentId ? { id: model.parentId } : undefined,
     };
 
-    return executeVoidApiCall((client) =>
-      client.postDocumentBlueprint(payload, CAPTURE_RAW_HTTP_RESPONSE)
+    return executeCreateApiCallWithId((client) =>
+      client.postDocumentBlueprint(payload, CAPTURE_RAW_HTTP_RESPONSE),
+      model.id
     );
   }),
-} satisfies ToolDefinition<typeof createDocumentBlueprintSchema.shape>;
+} satisfies ToolDefinition<typeof createDocumentBlueprintSchema.shape, CreatedIdOutputShape>;
 
 export default withStandardDecorators(CreateDocumentBlueprintTool);

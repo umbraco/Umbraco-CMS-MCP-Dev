@@ -14,12 +14,10 @@ exports[`rename-partial-view should handle non-existent partial view 1`] = `
 
 exports[`rename-partial-view should rename a partial view 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {
+    "path": "/_TestRenamedPartialView.cshtml",
+  },
 }
 `;
 
@@ -37,11 +35,9 @@ exports[`rename-partial-view should rename a partial view folder 1`] = `
 
 exports[`rename-partial-view should rename a partial view in a folder 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {
+    "path": "/_TestRenameFolder/_TestRenamedPartialView.cshtml",
+  },
 }
 `;

@@ -5,9 +5,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const SortDocumentRootChildrenTool = {
   name: "sort-document-root-children",
@@ -17,16 +21,17 @@ const SortDocumentRootChildrenTool = {
 
   When sorting by Name, an optional culture selects which variant name to sort by; the culture is not validated, so documents that do not vary by it (or an unrecognised culture) fall back to the invariant name.`,
   inputSchema: putDocumentRootSortChildrenBody.shape,
+  outputSchema: emptyOutputShape,
   annotations: {
     idempotentHint: true,
   },
   slices: ['sort'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoDocumentPermissions.Sort),
   handler: (async (model: z.infer<typeof putDocumentRootSortChildrenBody>) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putDocumentRootSortChildren(model, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof putDocumentRootSortChildrenBody.shape>;
+} satisfies ToolDefinition<typeof putDocumentRootSortChildrenBody.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(SortDocumentRootChildrenTool);

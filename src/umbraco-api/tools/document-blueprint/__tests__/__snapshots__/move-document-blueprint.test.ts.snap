@@ -14,22 +14,14 @@ exports[`move-document-blueprint should handle moving non-existent blueprint 1`]
 
 exports[`move-document-blueprint should handle moving to non-existent folder 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
 exports[`move-document-blueprint should move a document blueprint 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

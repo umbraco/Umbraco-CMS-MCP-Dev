@@ -2,11 +2,7 @@
 
 exports[`put-document-domains should add a domain for a valid document 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

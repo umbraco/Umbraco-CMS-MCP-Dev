@@ -14,11 +14,7 @@ exports[`validate-document-type should handle invalid document type model 1`] = 
 
 exports[`validate-document-type should validate a valid document type 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

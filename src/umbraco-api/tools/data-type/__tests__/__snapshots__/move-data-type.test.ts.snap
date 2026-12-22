@@ -26,11 +26,7 @@ exports[`move-data-type should handle moving to non-existent folder 1`] = `
 
 exports[`move-data-type should move a data type 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

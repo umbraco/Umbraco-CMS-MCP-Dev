@@ -14,11 +14,7 @@ exports[`delete-document-recycle-bin-item should handle non-existent document in
 
 exports[`delete-document-recycle-bin-item should permanently delete document from recycle bin 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

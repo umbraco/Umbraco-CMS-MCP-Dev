@@ -14,11 +14,7 @@ exports[`upload-user-current-avatar should handle non-existent temporary file id
 
 exports[`upload-user-current-avatar should upload avatar for current user 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
