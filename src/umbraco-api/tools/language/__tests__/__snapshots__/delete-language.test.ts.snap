@@ -2,12 +2,7 @@
 
 exports[`delete-language should delete a language 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
   "structuredContent": {},
 }
 `;
