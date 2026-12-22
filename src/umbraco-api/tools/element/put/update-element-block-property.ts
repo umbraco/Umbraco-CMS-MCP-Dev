@@ -14,6 +14,7 @@ import {
 } from "../../document/put/helpers/document-type-properties-resolver.js";
 import { matchesProperty, getPropertyKey } from "../../document/put/helpers/property-matching.js";
 import {
+  assertUnambiguousBlockKey,
   discoverAllBlockArrays,
   findBlockByKey,
   findExternalLayoutReference,
@@ -96,6 +97,8 @@ const UpdateElementBlockPropertyTool = {
   - Support for both content and settings blocks
   - Batch updates to multiple blocks in a single call
   - Deep traversal of nested block structures
+  - A contentKey (or settings key) that matches more than one block anywhere in the property is
+    refused with an "Ambiguous block key" error listing each match's location; nothing is changed
   - Full i18n support with culture and segment parameters
   - Culture/segment requirements validated against property variance flags
 
@@ -150,6 +153,14 @@ const UpdateElementBlockPropertyTool = {
           propertyValue: elementProperty.value
         }
       });
+    }
+
+    // Refuse, before changing anything, a key that matches more than one block anywhere in the
+    // property (e.g. a copied block that kept its nested blocks' keys): updating "the" block would
+    // silently edit whichever one is found first.
+    const propertyKey = getPropertyKey(model.propertyAlias, model.culture, model.segment);
+    for (const update of model.updates) {
+      assertUnambiguousBlockKey(discoveredArrays, update.contentKey, update.blockType, propertyKey);
     }
 
     // Step 4: Process updates

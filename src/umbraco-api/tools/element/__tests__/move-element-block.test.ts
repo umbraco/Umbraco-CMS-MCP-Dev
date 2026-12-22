@@ -154,6 +154,62 @@ describe("move-element-block", () => {
       expect(root[0].areas[0].items.map((l) => l.contentKey)).toEqual([KEY_D, KEY_C]);
     });
 
+    it("should move a root block into an area and back out to the root", async () => {
+      // Arrange
+      const elementId = await createElement(ALIASES.blockGrid, gridValue());
+
+      // Act - into A's area, after C
+      const into = await call({
+        elementId,
+        propertyAlias: ALIASES.blockGrid,
+        contentKey: KEY_B,
+        target: { position: "after", relativeToContentKey: KEY_C, parentContentKey: KEY_A, areaKey: ELEMENT_BLOCK_AREA_KEY }
+      });
+
+      // Assert
+      expect(createSnapshotResult(into, elementId)).toMatchSnapshot();
+      const intoOutput = validateStructuredContent(into, moveElementBlockOutputSchema);
+      expect(intoOutput.blockOrder).toEqual([KEY_C, KEY_B, KEY_D]);
+      expect(intoOutput.parentContentKey).toBe(KEY_A);
+      expect(intoOutput.areaKey).toBe(ELEMENT_BLOCK_AREA_KEY);
+      let root = (await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockGrid) as { layout: Record<string, GridLayoutItem[]> }).layout["Umbraco.BlockGrid"];
+      expect(root.map((l) => l.contentKey)).toEqual([KEY_A]);
+      expect(root[0].areas[0].items.map((l) => l.contentKey)).toEqual([KEY_C, KEY_B, KEY_D]);
+
+      // Act - back to the root, first
+      const out = await call({
+        elementId,
+        propertyAlias: ALIASES.blockGrid,
+        contentKey: KEY_B,
+        target: { position: "first", parentContentKey: null, areaKey: null }
+      });
+
+      // Assert
+      const outOutput = validateStructuredContent(out, moveElementBlockOutputSchema);
+      expect(outOutput.blockOrder).toEqual([KEY_B, KEY_A]);
+      expect(outOutput.parentContentKey).toBeNull();
+      root = (await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockGrid) as { layout: Record<string, GridLayoutItem[]> }).layout["Umbraco.BlockGrid"];
+      expect(root.map((l) => l.contentKey)).toEqual([KEY_B, KEY_A]);
+      expect(root[1].areas[0].items.map((l) => l.contentKey)).toEqual([KEY_C, KEY_D]);
+    });
+
+    it("should refuse a move into the block's own area", async () => {
+      // Arrange
+      const elementId = await createElement(ALIASES.blockGrid, gridValue());
+
+      // Act
+      const result = await call({
+        elementId,
+        propertyAlias: ALIASES.blockGrid,
+        contentKey: KEY_A,
+        target: { position: "last", parentContentKey: KEY_A, areaKey: ELEMENT_BLOCK_AREA_KEY }
+      });
+
+      // Assert
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(validateErrorResult(result))).toContain("Cannot move a block into itself");
+    });
+
     it("should refuse a relative block in a different container", async () => {
       // Arrange
       const elementId = await createElement(ALIASES.blockGrid, gridValue());
@@ -169,6 +225,41 @@ describe("move-element-block", () => {
       // Assert
       expect(result.isError).toBe(true);
       expect(JSON.stringify(validateErrorResult(result))).toContain("Target in a different container");
+    });
+
+    it("should refuse a contentKey that matches blocks in two areas, moving nothing", async () => {
+      // Arrange - Root: [A (area: [C, D]), B (area: [C])]; C's key appears twice
+      const elementId = await createElement(ALIASES.blockGrid, {
+        layout: {
+          "Umbraco.BlockGrid": [
+            gridLayoutItem(KEY_A, 12, [{ key: ELEMENT_BLOCK_AREA_KEY, items: [gridLayoutItem(KEY_C, 6), gridLayoutItem(KEY_D, 4)] }]),
+            gridLayoutItem(KEY_B, 12, [{ key: ELEMENT_BLOCK_AREA_KEY, items: [gridLayoutItem(KEY_C, 6)] }])
+          ]
+        },
+        contentData: [
+          block(KEY_A, infra.containerTypeId),
+          block(KEY_B, infra.containerTypeId),
+          block(KEY_C, infra.blockElementTypeId),
+          block(KEY_D, infra.blockElementTypeId),
+          block(KEY_C, infra.blockElementTypeId)
+        ],
+        settingsData: [],
+        expose: [expose(KEY_A), expose(KEY_B), expose(KEY_C), expose(KEY_D)]
+      });
+      const before = await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockGrid);
+
+      // Act
+      const result = await call({ elementId, propertyAlias: ALIASES.blockGrid, contentKey: KEY_C, target: { position: "last" } });
+
+      // Assert - rejected, naming both placements, and nothing moved
+      expect(result.isError).toBe(true);
+      const error = validateErrorResult(result) as { title?: string; matches?: Array<{ parentContentKey: string | null; areaKey: string | null }> };
+      expect(error.title).toBe("Ambiguous block key");
+      expect(error.matches?.map(m => [m.parentContentKey, m.areaKey])).toEqual([
+        [KEY_A, ELEMENT_BLOCK_AREA_KEY],
+        [KEY_B, ELEMENT_BLOCK_AREA_KEY]
+      ]);
+      expect(await ElementBlockTestHelper.getPropertyValue(elementId, ALIASES.blockGrid)).toEqual(before);
     });
   });
 

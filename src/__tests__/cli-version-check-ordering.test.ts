@@ -175,6 +175,7 @@ describe("CLI version-check ordering (regression for #426 / PR #540 review)", ()
     jest.unstable_mockModule("../umbraco-api/runtime-context.js", () => ({
       setUmbracoVersion: jest.fn(),
       setAllowFilePathUploads: jest.fn(),
+      configureBase64MaxKb: jest.fn(),
     }));
 
     // Safety net: if any mock above is incomplete, main()'s catch handler
@@ -387,7 +388,7 @@ describe("CLI version-check ordering (regression for #426 / PR #540 review)", ()
     mockModules(state, handleCliCommands);
     const getServerInformation = jest.fn(async () => ({ version }));
     mockClient(getServerInformation);
-    const runtimeContext = { setUmbracoVersion: jest.fn(), setAllowFilePathUploads: jest.fn() };
+    const runtimeContext = { setUmbracoVersion: jest.fn(), setAllowFilePathUploads: jest.fn(), configureBase64MaxKb: jest.fn() };
     jest.unstable_mockModule("../umbraco-api/runtime-context.js", () => runtimeContext);
 
     await import("../index.js");

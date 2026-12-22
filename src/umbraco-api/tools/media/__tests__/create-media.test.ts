@@ -1,8 +1,9 @@
-import CreateMediaTool, { createMediaOutputSchema } from "../post/create-media.js";
+import CreateMediaTool, { createCreateMediaTool, createMediaOutputSchema } from "../post/create-media.js";
 import { z } from "zod";
 import { MediaTestHelper } from "./helpers/media-test-helper.js";
 import { UmbracoManagementClient } from "@umb-management-client";
 import { join } from "path";
+import { readFileSync } from "fs";
 import { EXAMPLE_IMAGE_PATH } from "@/constants/constants.js";
 import {
   createMockRequestHandlerExtra,
@@ -18,6 +19,8 @@ const TEST_FILE_INJECTED_NAME = "_Test Host File Injected";
 const TEST_BASE64_IMAGE_NAME = "_Test Base64 Image Upload";
 const TEST_BASE64_NO_EXT_NAME = "_Test Base64 No Extension";
 const TEST_SEED_IMAGE_NAME = "_Test Seed Image (URL fixture)";
+const TEST_BASE64_RAISED_NAME = "_Test Base64 Raised Limit.jpg";
+const TEST_BASE64_DEFAULT_LIMIT_NAME = "_Test Base64 Default Limit.jpg";
 
 const TEST_IMAGE_PATH = join(process.cwd(), EXAMPLE_IMAGE_PATH);
 const TEST_PDF_PATH = join(process.cwd(), "/src/umbraco-api/tools/media/__tests__/test-files/example.pdf");
@@ -71,6 +74,8 @@ describe("create-media", () => {
     await MediaTestHelper.cleanup(TEST_FILE_INJECTED_NAME);
     await MediaTestHelper.cleanup(`${TEST_BASE64_IMAGE_NAME}.png`);
     await MediaTestHelper.cleanup(TEST_BASE64_NO_EXT_NAME);
+    await MediaTestHelper.cleanup(TEST_BASE64_RAISED_NAME);
+    await MediaTestHelper.cleanup(TEST_BASE64_DEFAULT_LIMIT_NAME);
   });
 
   it("should create image media", async () => {
@@ -169,6 +174,45 @@ describe("create-media", () => {
     expect(createSnapshotResult(result)).toMatchSnapshot();
     const found = await MediaTestHelper.findMedia(`${TEST_BASE64_IMAGE_NAME}.png`);
     expect(found).toBeDefined();
+  });
+
+  describe("base64 upload ceiling (UMBRACO_BASE64_MAX_KB)", () => {
+    // The example JPEG (~9 KiB) plus trailing padding, so the payload is over the
+    // default 10 KiB ceiling. Uploaded as File so Umbraco stores the bytes as-is.
+    const overDefaultBase64 = Buffer.concat([readFileSync(TEST_IMAGE_PATH), Buffer.alloc(4 * 1024)]).toString("base64");
+
+    it("creates media from a payload over 10 KiB when the ceiling is raised", async () => {
+      const raisedTool = createCreateMediaTool({ allowFilePath: true, base64MaxBytes: 64 * 1024 });
+
+      const result = await raisedTool.handler(
+        { ...UNSET_OPTIONAL_INPUTS, sourceType: "base64", name: TEST_BASE64_RAISED_NAME, mediaTypeName: "File", fileAsBase64: overDefaultBase64 },
+        createMockRequestHandlerExtra(),
+      );
+
+      expect(result.isError).toBeFalsy();
+      expect((result.structuredContent as CreateMediaOutput | undefined)?.name).toBe(TEST_BASE64_RAISED_NAME);
+      const found = await MediaTestHelper.findMedia(TEST_BASE64_RAISED_NAME);
+      expect(found).toBeTruthy();
+    });
+
+    it("rejects the same payload at the default 10 KiB ceiling without creating the media item", async () => {
+      const result = await CreateMediaTool.handler(
+        { ...UNSET_OPTIONAL_INPUTS, sourceType: "base64", name: TEST_BASE64_DEFAULT_LIMIT_NAME, mediaTypeName: "File", fileAsBase64: overDefaultBase64 },
+        createMockRequestHandlerExtra(),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(validateErrorResult(result).detail).toMatch(/limit is 10,240 bytes/);
+      const found = await MediaTestHelper.findMedia(TEST_BASE64_DEFAULT_LIMIT_NAME);
+      expect(found).toBeFalsy();
+    });
+
+    it("quotes the configured ceiling in the tool and field descriptions", () => {
+      const raisedTool = createCreateMediaTool({ allowFilePath: true, base64MaxBytes: 64 * 1024 });
+
+      expect(raisedTool.description).toContain("≤64 KiB decoded");
+      expect(CreateMediaTool.description).toContain("≤10 KiB decoded");
+    });
   });
 
   describe("filename extension detection for base64", () => {
