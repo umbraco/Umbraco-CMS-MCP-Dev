@@ -3,6 +3,7 @@ import * as path from "path";
 import mime from "mime-types";
 import type { UmbracoManagementClient } from "@umb-management-client";
 import { validateFilePath } from "./validate-file-path.js";
+import { DEFAULT_BASE64_MAX_BYTES } from "../../../../runtime-context.js";
 import {
   CAPTURE_RAW_HTTP_RESPONSE,
   MEDIA_TYPE_ALIASES,
@@ -29,9 +30,10 @@ type HttpClientError = {
   response?: { status?: number; data?: unknown };
 };
 
-/** Hard ceiling on decoded base64 uploads. Larger files must use sourceType
- *  "url" (public direct-download URL) or "file" (host-attached chat file). */
-export const BASE64_MAX_BYTES = 10 * 1024;
+/** Default ceiling on decoded base64 uploads (10 KiB). Larger files must use
+ *  sourceType "url" (public direct-download URL) or "file" (host-attached chat
+ *  file), unless the deployment raises the ceiling with UMBRACO_BASE64_MAX_KB. */
+export const BASE64_MAX_BYTES = DEFAULT_BASE64_MAX_BYTES;
 
 /**
  * Maps MIME types to file extensions using the mime-types library.
@@ -259,7 +261,8 @@ export async function createFilePayload(
   filePath: string | undefined,
   fileUrl: string | undefined,
   fileAsBase64: string | undefined,
-  fileName: string
+  fileName: string,
+  base64MaxBytes: number = BASE64_MAX_BYTES
 ): Promise<{ data: Buffer | fs.ReadStream; filename: string }> {
   switch (sourceType) {
     case "filePath": {
@@ -341,10 +344,10 @@ export async function createFilePayload(
       // we reject without materialising the (potentially multi-MB) buffer.
       const padding = fileAsBase64.endsWith("==") ? 2 : fileAsBase64.endsWith("=") ? 1 : 0;
       const estimatedBytes = Math.floor((fileAsBase64.length * 3) / 4) - padding;
-      if (estimatedBytes > BASE64_MAX_BYTES) {
+      if (estimatedBytes > base64MaxBytes) {
         throw new Error(
           `base64 upload rejected: decoded payload is ~${estimatedBytes.toLocaleString()} bytes ` +
-          `(limit is ${BASE64_MAX_BYTES.toLocaleString()} bytes). ` +
+          `(limit is ${base64MaxBytes.toLocaleString()} bytes). ` +
           `Use sourceType="url" with a public direct-download URL, or sourceType="file" if the file is attached to the chat.`
         );
       }
@@ -377,6 +380,8 @@ export async function uploadMediaFile(
     fileAsBase64?: string;
     parentId?: string;
     temporaryFileId: string;
+    /** Ceiling on decoded base64 uploads; defaults to BASE64_MAX_BYTES (10 KiB). */
+    base64MaxBytes?: number;
   }
 ): Promise<MediaUploadResult> {
   // Step 1: Validate media type (SVG special case - only auto-correction we do)
@@ -397,7 +402,8 @@ export async function uploadMediaFile(
     params.filePath,
     params.fileUrl,
     params.fileAsBase64,
-    params.name
+    params.name,
+    params.base64MaxBytes
   );
 
   // Step 4: Upload to temporary file endpoint
