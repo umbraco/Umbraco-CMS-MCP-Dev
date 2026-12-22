@@ -14,11 +14,7 @@ exports[`restore-document-from-recycle-bin should handle non-existent document 1
 
 exports[`restore-document-from-recycle-bin should restore a document from recycle bin 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

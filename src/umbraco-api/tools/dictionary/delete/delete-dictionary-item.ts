@@ -2,23 +2,28 @@ import { deleteDictionaryByIdParams } from "@/umbraco-api/umbracoManagementAPI.z
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const DeleteDictionaryItemTool = {
   name: "delete-dictionary-item",
   description: "Deletes a dictionary item by Id",
   inputSchema: deleteDictionaryByIdParams.shape,
+  outputSchema: emptyOutputShape,
   annotations: {
     destructiveHint: true,
   },
   slices: ['delete'],
   handler: (async ({ id }: { id: string }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.deleteDictionaryById(id, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof deleteDictionaryByIdParams.shape>;
+} satisfies ToolDefinition<typeof deleteDictionaryByIdParams.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(DeleteDictionaryItemTool);

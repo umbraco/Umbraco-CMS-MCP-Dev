@@ -2,12 +2,8 @@
 
 exports[`delete-document should delete a document 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

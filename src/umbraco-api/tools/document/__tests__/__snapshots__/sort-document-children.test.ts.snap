@@ -2,11 +2,7 @@
 
 exports[`sort-document-children should sort a document's children by Name in Descending order 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

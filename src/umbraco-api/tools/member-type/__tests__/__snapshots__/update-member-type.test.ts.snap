@@ -14,12 +14,8 @@ exports[`update-member-type should handle non-existent member type 1`] = `
 
 exports[`update-member-type should update a member type 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

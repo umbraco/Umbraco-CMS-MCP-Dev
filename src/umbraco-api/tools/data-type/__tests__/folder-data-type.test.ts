@@ -43,6 +43,7 @@ describe("data-type-folder", () => {
       const found = await DataTypeTestHelper.findDataType(TEST_FOLDER_NAME);
       expect(found).toBeDefined();
       expect(found!.isFolder).toBe(true);
+      expect(result.structuredContent).toEqual({ id: found!.id });
     });
 
     it("should create a folder with parent", async () => {
@@ -64,6 +65,7 @@ describe("data-type-folder", () => {
       const found = await DataTypeTestHelper.findDataType(TEST_FOLDER_NAME);
       expect(found).toBeDefined();
       expect(found!.isFolder).toBe(true);
+      expect(result.structuredContent).toEqual({ id: found!.id });
     });
   });
 

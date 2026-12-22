@@ -2,11 +2,7 @@
 
 exports[`restore-element-folder should restore an element folder from the recycle bin 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

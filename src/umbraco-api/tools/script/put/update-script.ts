@@ -7,9 +7,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const updateScriptSchema = {
   path: putScriptByPathParams.shape.path,
@@ -20,13 +24,14 @@ const UpdateScriptTool = {
   name: "update-script",
   description: "Updates a script by path",
   inputSchema: updateScriptSchema,
+  outputSchema: emptyOutputShape,
   annotations: { idempotentHint: true },
   slices: ['update'],
   handler: (async (model: { path: string; data: UpdateScriptRequestModel }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putScriptByPath(model.path, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof updateScriptSchema>;
+} satisfies ToolDefinition<typeof updateScriptSchema, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateScriptTool);

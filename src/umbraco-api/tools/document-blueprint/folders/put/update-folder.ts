@@ -7,9 +7,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../../shared/void-output.js";
 
 const updateDocumentBlueprintFolderSchema = z.object({
   id: putDocumentBlueprintFolderByIdParams.shape.id,
@@ -22,13 +26,14 @@ const UpdateDocumentBlueprintFolderTool = {
   name: "update-document-blueprint-folder",
   description: "Updates a document blueprint folder",
   inputSchema: updateDocumentBlueprintFolderSchema.shape,
+  outputSchema: emptyOutputShape,
   annotations: { idempotentHint: true },
   slices: ['update', 'folders'],
   handler: (async ({ id, data }: UpdateDocumentBlueprintFolderParams) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putDocumentBlueprintFolderById(id, data as UpdateFolderResponseModel, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof updateDocumentBlueprintFolderSchema.shape>;
+} satisfies ToolDefinition<typeof updateDocumentBlueprintFolderSchema.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateDocumentBlueprintFolderTool);

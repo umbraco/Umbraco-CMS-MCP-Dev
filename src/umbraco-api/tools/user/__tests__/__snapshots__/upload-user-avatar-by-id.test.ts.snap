@@ -26,11 +26,7 @@ exports[`upload-user-avatar-by-id should handle non-existent user id 1`] = `
 
 exports[`upload-user-avatar-by-id should upload avatar for user by id 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
