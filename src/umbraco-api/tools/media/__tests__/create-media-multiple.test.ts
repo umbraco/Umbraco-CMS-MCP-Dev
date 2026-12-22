@@ -1,15 +1,22 @@
-import CreateMediaMultipleTool, { createMediaMultipleOutputSchema } from "../post/create-media-multiple.js";
+import CreateMediaMultipleTool, { createCreateMediaMultipleTool, createMediaMultipleOutputSchema } from "../post/create-media-multiple.js";
 import CreateMediaTool, { createMediaOutputSchema } from "../post/create-media.js";
 import { z } from "zod";
 import { MediaTestHelper } from "./helpers/media-test-helper.js";
 import { UmbracoManagementClient } from "@umb-management-client";
 import { join } from "path";
+import { readFileSync } from "fs";
 import { EXAMPLE_IMAGE_PATH } from "@/constants/constants.js";
 import {
   createMockRequestHandlerExtra,
   createSnapshotResult,
   setupTestEnvironment,
+  validateErrorResult,
 } from "@umbraco-cms/mcp-server-sdk/testing";
+
+type ToolInputShape = {
+  sourceType: z.ZodEnum;
+  files: z.ZodArray<z.ZodObject<Record<string, z.ZodTypeAny>>>;
+};
 
 const TEST_BATCH_IMAGE_1 = "_Test Batch Image 1";
 const TEST_BATCH_IMAGE_2 = "_Test Batch Image 2";
@@ -21,9 +28,14 @@ const TEST_URL_BATCH_IMAGE_2 = "_Test URL Batch Image 2";
 const TEST_FILE_BATCH_IMAGE_1 = "_Test File Batch Image 1";
 const TEST_FILE_BATCH_IMAGE_2 = "_Test File Batch Image 2";
 const TEST_SEED_IMAGE_NAME = "_Test Seed Image (URL fixture, multiple)";
+const TEST_BASE64_BATCH_1 = "_Test Base64 Batch 1.png";
+const TEST_BASE64_BATCH_2 = "_Test Base64 Batch 2.png";
+const TEST_BASE64_PER_FILE_OK = "_Test Base64 Per-File OK.jpg";
+const TEST_BASE64_PER_FILE_OVER = "_Test Base64 Per-File Over.jpg";
 
 const TEST_IMAGE_PATH = join(process.cwd(), EXAMPLE_IMAGE_PATH);
 const TEST_PDF_PATH = join(process.cwd(), "/src/umbraco-api/tools/media/__tests__/test-files/example.pdf");
+const TEST_BASE64_IMAGE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
 
 // See create-media.test.ts for the rationale: seed the URL fixture instead of
 // hardcoding a media path that depends on a specific Umbraco DB state.
@@ -67,6 +79,10 @@ describe("create-media-multiple", () => {
     await MediaTestHelper.cleanup(TEST_URL_BATCH_IMAGE_2);
     await MediaTestHelper.cleanup(TEST_FILE_BATCH_IMAGE_1);
     await MediaTestHelper.cleanup(TEST_FILE_BATCH_IMAGE_2);
+    await MediaTestHelper.cleanup(TEST_BASE64_BATCH_1);
+    await MediaTestHelper.cleanup(TEST_BASE64_BATCH_2);
+    await MediaTestHelper.cleanup(TEST_BASE64_PER_FILE_OK);
+    await MediaTestHelper.cleanup(TEST_BASE64_PER_FILE_OVER);
   });
 
   it("should create multiple images in batch", async () => {
@@ -205,5 +221,97 @@ describe("create-media-multiple", () => {
     expect(sc.results[1].error).toMatch(/sourceType is 'file' but no file object/);
     expect(await MediaTestHelper.findMedia(TEST_FILE_BATCH_IMAGE_1)).toBeDefined();
     expect(await MediaTestHelper.findMedia(TEST_FILE_BATCH_IMAGE_2)).toBeUndefined();
+  });
+
+  describe("base64 support (UMBRACO_BASE64_MAX_KB)", () => {
+    it("has no base64 source at the default limit (schema and description unchanged)", () => {
+      const shape = CreateMediaMultipleTool.inputSchema as unknown as ToolInputShape;
+      expect(shape.sourceType.options).not.toContain("base64");
+      expect(Object.keys(shape.files.element.shape)).not.toContain("fileAsBase64");
+      expect(CreateMediaMultipleTool.description).toContain("Note: base64 is not supported for batch uploads due to token usage.");
+      expect(shape.sourceType.description).toContain("Base64 is not supported for batch uploads due to token usage");
+    });
+
+    it("offers a base64 source, capped per-file and for the batch, once the limit is raised", () => {
+      const raisedTool = createCreateMediaMultipleTool({ allowFilePath: true, base64MaxBytes: 64 * 1024 });
+      const shape = raisedTool.inputSchema as unknown as ToolInputShape;
+
+      expect(shape.sourceType.options).toContain("base64");
+      expect(Object.keys(shape.files.element.shape)).toContain("fileAsBase64");
+      expect(shape.sourceType.description).toContain("≤64 KiB decoded");
+      expect(raisedTool.description).toContain("64 KiB");
+      expect(raisedTool.description).not.toContain("Base64 is not supported for batch uploads");
+    });
+
+    it("uploads a small base64 batch when the limit is raised", async () => {
+      const raisedTool = createCreateMediaMultipleTool({ allowFilePath: true, base64MaxBytes: 64 * 1024 });
+
+      const result = await raisedTool.handler(
+        {
+          sourceType: "base64",
+          parentId: undefined,
+          files: [
+            { name: TEST_BASE64_BATCH_1, mediaTypeName: "Image", fileAsBase64: TEST_BASE64_IMAGE },
+            { name: TEST_BASE64_BATCH_2, mediaTypeName: "Image", fileAsBase64: TEST_BASE64_IMAGE },
+          ],
+        },
+        createMockRequestHandlerExtra(),
+      );
+
+      const sc = result.structuredContent as CreateMediaMultipleOutput;
+      expect(sc?.summary).toBe("Processed 2 files: 2 succeeded, 0 failed");
+      expect(await MediaTestHelper.findMedia(TEST_BASE64_BATCH_1)).toBeDefined();
+      expect(await MediaTestHelper.findMedia(TEST_BASE64_BATCH_2)).toBeDefined();
+    });
+
+    it("fails only the entry that is over the per-file limit, continuing the rest of the batch", async () => {
+      const raisedTool = createCreateMediaMultipleTool({ allowFilePath: true, base64MaxBytes: 64 * 1024 });
+      // ~9 KiB example JPEG plus padding puts this single file over 64 KiB on its own.
+      const overPerFileBase64 = Buffer.concat([readFileSync(TEST_IMAGE_PATH), Buffer.alloc(64 * 1024)]).toString("base64");
+
+      const result = await raisedTool.handler(
+        {
+          sourceType: "base64",
+          parentId: undefined,
+          files: [
+            { name: TEST_BASE64_PER_FILE_OK, mediaTypeName: "File", fileAsBase64: TEST_BASE64_IMAGE },
+            { name: TEST_BASE64_PER_FILE_OVER, mediaTypeName: "File", fileAsBase64: overPerFileBase64 },
+          ],
+        },
+        createMockRequestHandlerExtra(),
+      );
+
+      const sc = result.structuredContent as CreateMediaMultipleOutput;
+      expect(sc?.summary).toBe("Processed 2 files: 1 succeeded, 1 failed");
+      expect(sc.results[0]).toMatchObject({ success: true, name: TEST_BASE64_PER_FILE_OK });
+      expect(sc.results[1]).toMatchObject({ success: false, name: TEST_BASE64_PER_FILE_OVER });
+      expect(sc.results[1].error).toMatch(/limit is 65,536 bytes/);
+      expect(await MediaTestHelper.findMedia(TEST_BASE64_PER_FILE_OK)).toBeDefined();
+      expect(await MediaTestHelper.findMedia(TEST_BASE64_PER_FILE_OVER)).toBeUndefined();
+    });
+
+    it("rejects the whole batch before uploading anything when the combined decoded size is over the batch-wide cap", async () => {
+      const raisedTool = createCreateMediaMultipleTool({ allowFilePath: true, base64MaxBytes: 64 * 1024 });
+      // Two files, each individually within the 64 KiB per-file limit, whose
+      // combined decoded size (~80 KiB) is over the batch-wide cap (also 64 KiB).
+      const perFileWithinLimit = Buffer.alloc(40 * 1024).toString("base64");
+
+      const result = await raisedTool.handler(
+        {
+          sourceType: "base64",
+          parentId: undefined,
+          files: [
+            { name: TEST_BASE64_BATCH_1, mediaTypeName: "File", fileAsBase64: perFileWithinLimit },
+            { name: TEST_BASE64_BATCH_2, mediaTypeName: "File", fileAsBase64: perFileWithinLimit },
+          ],
+        },
+        createMockRequestHandlerExtra(),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(validateErrorResult(result).detail).toMatch(/batch-wide cap of 65,536 bytes/);
+      expect(await MediaTestHelper.findMedia(TEST_BASE64_BATCH_1)).toBeFalsy();
+      expect(await MediaTestHelper.findMedia(TEST_BASE64_BATCH_2)).toBeFalsy();
+    });
   });
 });

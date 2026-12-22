@@ -34,11 +34,14 @@ MCP timeout (`f3873059-ceec-4f43-94ce-630c5b5939d6` for the record).
   Unsplash / etc.). The URL must be a direct-download link with no auth;
   share/viewer URLs must be transformed first — see
   `upload-from-google-drive.md`.
-- **`sourceType: "base64"`** (single-file only) — tiny inline payloads
-  (≤10 KiB decoded by default). Larger base64 is rejected because LLMs reliably
-  truncate big base64 strings, producing corrupt files. A deployment whose
-  callers send real bytes can raise the limit with `UMBRACO_BASE64_MAX_KB`
-  (KiB; see the README).
+- **`sourceType: "base64"`** — tiny inline payloads (≤10 KiB decoded by
+  default). Larger base64 is rejected because LLMs reliably truncate big
+  base64 strings, producing corrupt files. A deployment whose callers send
+  real bytes can raise the limit with `UMBRACO_BASE64_MAX_KB` (KiB; see the
+  README). `create-media-multiple` only offers this source once the limit is
+  raised above the default — at the default it stays single-file only
+  (`create-media`), and a raised batch is also capped on its combined
+  decoded size, not just per file.
 
 ## Implementation notes
 

@@ -65,7 +65,7 @@ export const MediaCollection: ToolCollectionExport = {
     if (AuthorizationPolicies.SectionAccessMedia(user)) {
       const allowFilePath = isFilePathUploadAllowed();
       tools.push(createCreateMediaTool({ allowFilePath, base64MaxBytes: getBase64MaxBytes() }));
-      tools.push(createCreateMediaMultipleTool({ allowFilePath }));
+      tools.push(createCreateMediaMultipleTool({ allowFilePath, base64MaxBytes: getBase64MaxBytes() }));
       tools.push(CreateMediaFolderTool);
       tools.push(DeleteMediaTool);
       tools.push(UpdateMediaTool);

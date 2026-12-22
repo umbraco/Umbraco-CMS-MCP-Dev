@@ -2,10 +2,12 @@ import { UmbracoManagementClient } from "@umb-management-client";
 import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
 import {
+  decodeBase64WithSizeCheck,
   getMediaTypeWarning,
   uploadMediaFile,
   type MediaUploadResult,
 } from "./helpers/media-upload-helpers.js";
+import { DEFAULT_BASE64_MAX_BYTES } from "../../../runtime-context.js";
 import { buildSourceTypeSection } from "./helpers/source-type-helpers.js";
 import {
   isStreamingUploadAvailable,
@@ -86,26 +88,52 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-export function createCreateMediaMultipleTool(options: { allowFilePath: boolean }) {
+export function createCreateMediaMultipleTool(options: { allowFilePath: boolean; base64MaxBytes?: number }) {
+  const base64MaxBytes = options.base64MaxBytes ?? DEFAULT_BASE64_MAX_BYTES;
+  // Only offer base64 once a deployment has explicitly raised the ceiling above
+  // the model-typed-by-hand default — see the create-media-multiple issue: at
+  // the default limit the schema must stay exactly as it was (no base64 source),
+  // so a model isn't invited to put several base64 files in one call.
+  const base64Enabled = base64MaxBytes > DEFAULT_BASE64_MAX_BYTES;
+  const base64Kib = base64MaxBytes / 1024;
+
   const sourceTypeValues = options.allowFilePath
-    ? (["filePath", "url", "file"] as const)
-    : (["url", "file"] as const);
+    ? (base64Enabled ? (["filePath", "url", "file", "base64"] as const) : (["filePath", "url", "file"] as const))
+    : (base64Enabled ? (["url", "file", "base64"] as const) : (["url", "file"] as const));
 
   const filePathPrefix = options.allowFilePath ? "'filePath' for local files (most efficient, Node stdio only), " : "";
-  const sourceTypeDescription =
-    `Media source type: ${filePathPrefix}'url' for public direct-download URLs (streamed), ` +
-    `'file' for host-injected attachments — the connector populates each entry's 'file' object automatically when the user attached or generated files in this chat. ` +
-    "Base64 is not supported for batch uploads due to token usage — use single-file create-media for tiny inline payloads.";
+  const sourceTypeDescription = base64Enabled
+    ? `Media source type: ${filePathPrefix}'url' for public direct-download URLs (streamed), ` +
+      `'file' for host-injected attachments — the connector populates each entry's 'file' object automatically when the user attached or generated files in this chat. ` +
+      `'base64' for TINY inline payloads only — each file must be ≤${base64Kib} KiB decoded, and the batch's combined decoded size is also capped at ${base64Kib} KiB.`
+    : `Media source type: ${filePathPrefix}'url' for public direct-download URLs (streamed), ` +
+      `'file' for host-injected attachments — the connector populates each entry's 'file' object automatically when the user attached or generated files in this chat. ` +
+      "Base64 is not supported for batch uploads due to token usage — use single-file create-media for tiny inline payloads.";
+
+  // Built via a plain object (not z.object(...).extend(...)) so the field is
+  // genuinely absent from the schema at the default limit, not merely
+  // undocumented — an LLM reading the raw JSON schema must not see it either.
+  const fileEntryShape = {
+    name: z.string().describe("The name of the media item"),
+    filePath: z.string().optional().describe("Absolute path to the file (required if sourceType is 'filePath')"),
+    fileUrl: z.string().url().optional().describe("[raw] Public direct-download URL (required if sourceType is 'url'). Drive / Dropbox share links must be converted to their direct-download equivalent first — see the create-media tool description for the format. Streamed, so multi-MB files round-trip without timing out."),
+    file: fileObjectSchema.optional().describe("[raw] Host-injected file reference (required if sourceType is 'file'). ChatGPT's connector populates this per entry automatically when files are attached."),
+    mediaTypeName: z.string().optional().describe(`Optional override: '${MEDIA_TYPE_IMAGE}', '${MEDIA_TYPE_ARTICLE}', '${MEDIA_TYPE_AUDIO}', '${MEDIA_TYPE_VIDEO}', '${MEDIA_TYPE_VECTOR_GRAPHICS}', '${MEDIA_TYPE_FILE}', or custom media type name. If not specified, defaults to '${MEDIA_TYPE_FILE}'`),
+    ...(base64Enabled
+      ? {
+          fileAsBase64: z.string().optional().describe(
+            `Base64-encoded file data (required per-entry if sourceType is 'base64'). Each file's decoded payload must be ≤${base64Kib} KiB; the batch's combined decoded size is also capped at ${base64Kib} KiB and is checked before anything is decoded. A file over its own limit fails only that entry; a batch over the combined cap is rejected as a whole.`
+          ),
+        }
+      : {}),
+  };
+  const fileEntrySchema = z.object(fileEntryShape) as z.ZodObject<
+    typeof fileEntryShape & { fileAsBase64: z.ZodOptional<z.ZodString> }
+  >;
 
   const schema = z.object({
     sourceType: z.enum(sourceTypeValues).describe(sourceTypeDescription),
-    files: z.array(z.object({
-      name: z.string().describe("The name of the media item"),
-      filePath: z.string().optional().describe("Absolute path to the file (required if sourceType is 'filePath')"),
-      fileUrl: z.string().url().optional().describe("[raw] Public direct-download URL (required if sourceType is 'url'). Drive / Dropbox share links must be converted to their direct-download equivalent first — see the create-media tool description for the format. Streamed, so multi-MB files round-trip without timing out."),
-      file: fileObjectSchema.optional().describe("[raw] Host-injected file reference (required if sourceType is 'file'). ChatGPT's connector populates this per entry automatically when files are attached."),
-      mediaTypeName: z.string().optional().describe(`Optional override: '${MEDIA_TYPE_IMAGE}', '${MEDIA_TYPE_ARTICLE}', '${MEDIA_TYPE_AUDIO}', '${MEDIA_TYPE_VIDEO}', '${MEDIA_TYPE_VECTOR_GRAPHICS}', '${MEDIA_TYPE_FILE}', or custom media type name. If not specified, defaults to '${MEDIA_TYPE_FILE}'`),
-    })).max(MAX_BATCH_SIZE).describe(`Array of files to upload (maximum ${MAX_BATCH_SIZE} files per batch)`),
+    files: z.array(fileEntrySchema).max(MAX_BATCH_SIZE).describe(`Array of files to upload (maximum ${MAX_BATCH_SIZE} files per batch)`),
     parentId: z.guid().optional().describe("Parent folder ID (defaults to root)"),
   });
 
@@ -115,6 +143,9 @@ export function createCreateMediaMultipleTool(options: { allowFilePath: boolean 
   const filePathSection = buildSourceTypeSection(options.allowFilePath, [
     'url - Stream from any public direct-download URL (Drive / Dropbox / etc.).',
     "file - Stream a host-attached file. The connector injects { download_url, file_id, ... } per entry automatically when the user attached or generated files in this chat — prefer this over 'url' for chat-bound files.",
+    ...(base64Enabled
+      ? [`base64 - ONLY for tiny inline payloads; each file and the batch's combined decoded size are both capped at ${base64Kib} KiB.`]
+      : []),
   ]);
 
   const tool = {
@@ -126,7 +157,9 @@ export function createCreateMediaMultipleTool(options: { allowFilePath: boolean 
   Source Types:
 ${filePathSection}
 
-  Note: base64 is not supported for batch uploads due to token usage.
+  ${base64Enabled
+    ? `Note: base64 is TINY-inline-payload only — each file and the batch's combined decoded size are both capped at ${base64Kib} KiB.`
+    : "Note: base64 is not supported for batch uploads due to token usage."}
 
   The tool processes up to ${UPLOAD_CONCURRENCY} uploads in parallel and returns detailed results for each file in input order. If some files fail, others continue processing (continue-on-error strategy).`,
     inputSchema: schema.shape,
@@ -138,6 +171,34 @@ ${filePathSection}
         return createToolResultError({
           detail: `Batch upload limited to ${MAX_BATCH_SIZE} files per call. You provided ${model.files.length} files. Please split into multiple batches.`
         });
+      }
+
+      // Batch-wide cap on base64, checked before decoding anything: without it
+      // a full batch of near-the-limit files could together exceed the host's
+      // memory budget even though every file is individually within bounds.
+      // Entries already over their own per-file limit are excluded from this
+      // sum — they fail their own check below (continue-on-error), same as any
+      // other per-entry failure; only files that would otherwise succeed count
+      // toward the combined cap.
+      if (model.sourceType === "base64") {
+        let combinedWithinLimitBytes = 0;
+        for (const file of model.files) {
+          if (!file.fileAsBase64) continue;
+          let estimatedBytes: number;
+          try {
+            ({ estimatedBytes } = decodeBase64WithSizeCheck(file.fileAsBase64));
+          } catch {
+            continue;
+          }
+          if (estimatedBytes <= base64MaxBytes) {
+            combinedWithinLimitBytes += estimatedBytes;
+          }
+        }
+        if (combinedWithinLimitBytes > base64MaxBytes) {
+          return createToolResultError({
+            detail: `Batch rejected: the combined decoded size of this batch's base64 files is ~${combinedWithinLimitBytes.toLocaleString()} bytes, over the batch-wide cap of ${base64MaxBytes.toLocaleString()} bytes. Split the batch into smaller calls, or use sourceType="url"/"file" for larger files.`,
+          });
+        }
       }
 
       const client = UmbracoManagementClient.getClient();
@@ -153,7 +214,7 @@ ${filePathSection}
             // Host-injected file: resolve to its download_url and stream when
             // we're in hosted mode. Stdio/Jest falls through to the buffered
             // url path below, using the same download_url.
-            let effectiveSourceType: "filePath" | "url";
+            let effectiveSourceType: "filePath" | "url" | "base64";
             let effectiveFileUrl = file.fileUrl;
             if (model.sourceType === "file") {
               if (!file.file?.download_url) {
@@ -166,6 +227,15 @@ ${filePathSection}
               }
               effectiveSourceType = "url";
               effectiveFileUrl = file.file.download_url;
+            } else if (model.sourceType === "base64") {
+              if (!file.fileAsBase64) {
+                return {
+                  success: false,
+                  name: file.name,
+                  error: "sourceType is 'base64' but no fileAsBase64 value was provided for this entry.",
+                };
+              }
+              effectiveSourceType = "base64";
             } else {
               effectiveSourceType = model.sourceType;
             }
@@ -194,9 +264,10 @@ ${filePathSection}
               mediaTypeName,
               filePath: file.filePath,
               fileUrl: effectiveFileUrl,
-              fileAsBase64: undefined,
+              fileAsBase64: effectiveSourceType === "base64" ? file.fileAsBase64 : undefined,
               parentId: model.parentId,
               temporaryFileId,
+              base64MaxBytes,
             });
             return toSuccessResult(upload);
           } catch (error) {
