@@ -1,6 +1,6 @@
 {
   "name": "@umbraco-cms/mcp-dev",
-  "version": "19.0.0",
+  "version": "19.0.1",
   "type": "module",
   "description": "A model context protocol (MCP) server for Umbraco CMS",
   "main": "dist/index.js",
@@ -106,7 +106,7 @@
     "rimraf": "^6.1.5",
     "ts-jest": "^29.3.2",
     "ts-node": "^10.9.2",
-    "tsup": "^8.4.0",
+    "tsup": "^9",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.76.0",
     "wrangler": "^4.176.0"
@@ -114,9 +114,6 @@
   "overrides": {
     "agents": {
       "@modelcontextprotocol/sdk": "$@modelcontextprotocol/sdk"
-    },
-    "tsup": {
-      "esbuild": "^0.28.1"
     },
     "typedoc": {
       "minimatch": "^11.0.8"
