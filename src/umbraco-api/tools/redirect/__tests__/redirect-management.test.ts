@@ -3,8 +3,8 @@ import { DocumentTestHelper } from "../../document/__tests__/helpers/document-te
 import GetRedirectByIdTool from "../get/get-redirect-by-id.js";
 import DeleteRedirectTool from "../delete/delete-redirect.js";
 import GetAllRedirectsTool from "../get/get-all-redirects.js";
+import type { RedirectUrlResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
-  BLANK_UUID,
   encodeCursor,
 } from "@umbraco-cms/mcp-server-sdk";
 import {
@@ -43,7 +43,7 @@ describe("Redirect Management Tools", () => {
       createMockRequestHandlerExtra()
     );
     const data = validateToolResponse(GetAllRedirectsTool, result);
-    const redirect = data.items.find((r: any) => r.document.id === documentId);
+    const redirect = data.items.find((r) => r.document.id === documentId);
     if (!redirect) {
       throw new Error("Redirect not found after rename");
     }
@@ -111,12 +111,12 @@ describe("Redirect Management Tools", () => {
         createMockRequestHandlerExtra()
       );
       const allData = validateToolResponse(GetAllRedirectsTool, allResult);
-      const ours = allData.items.find((r: any) => r.id === redirectId);
+      const ours = allData.items.find((r) => r.id === redirectId);
       if (!ours) {
         throw new Error("Expected redirect not found in unfiltered results");
       }
 
-      const urlFragment = (ours as any).originalUrl.replace(/^\//, "").slice(0, 8);
+      const urlFragment = ours.originalUrl.replace(/^\//, "").slice(0, 8);
 
       // Create a second, unrelated redirect whose url does not contain urlFragment,
       // so a loose "is our redirect present" assertion can't pass by accident -
@@ -139,12 +139,12 @@ describe("Redirect Management Tools", () => {
         );
         const unfilteredData = validateToolResponse(GetAllRedirectsTool, unfilteredResult);
         const secondRedirect = unfilteredData.items.find(
-          (r: any) => r.document.id === secondBuilder.getId()
+          (r) => r.document.id === secondBuilder.getId()
         );
         if (!secondRedirect) {
           throw new Error("Second redirect not found after rename");
         }
-        expect((secondRedirect as any).originalUrl).not.toContain(urlFragment);
+        expect(secondRedirect.originalUrl).not.toContain(urlFragment);
 
         const result = await GetAllRedirectsTool.handler(
           { filter: urlFragment },
@@ -154,8 +154,8 @@ describe("Redirect Management Tools", () => {
 
         // The filter must include our matching redirect and exclude the unrelated one -
         // narrowing the result set, not just happening to still contain it.
-        expect(data.items.some((r: any) => r.id === redirectId)).toBe(true);
-        expect(data.items.some((r: any) => r.id === (secondRedirect as any).id)).toBe(false);
+        expect(data.items.some((r) => r.id === redirectId)).toBe(true);
+        expect(data.items.some((r) => r.id === secondRedirect.id)).toBe(false);
         expect(data.items.length).toBeLessThan(unfilteredData.items.length);
       } finally {
         await DocumentTestHelper.cleanup(secondName);
@@ -207,8 +207,8 @@ describe("Redirect Management Tools", () => {
         expect(secondPage.items.length).toBeGreaterThanOrEqual(1);
 
         // The pages should not overlap
-        const firstIds = (firstPage.items as any[]).map((r) => r.id);
-        const secondIds = (secondPage.items as any[]).map((r) => r.id);
+        const firstIds = (firstPage.items as RedirectUrlResponseModel[]).map((r) => r.id);
+        const secondIds = (secondPage.items as RedirectUrlResponseModel[]).map((r) => r.id);
         expect(new Set([...firstIds, ...secondIds]).size).toBe(firstIds.length + secondIds.length);
       } finally {
         await DocumentTestHelper.cleanup(secondName);

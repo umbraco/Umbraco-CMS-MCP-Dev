@@ -6,6 +6,7 @@ import { UmbracoDocumentPermissions } from "../constants.js";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
+  createToolResult,
   createToolResultError,
   toProblemDetails,
   withStandardDecorators,
@@ -17,11 +18,19 @@ const inputSchema = {
   data: z.object(putDocumentByIdPublishWithDescendantsBody.shape),
 };
 
+// Empty on success. When polling times out, carries the taskId to follow up with.
+export const publishDocumentWithDescendantsOutputSchema = z.object({
+  status: z.literal("in-progress").optional(),
+  taskId: z.guid().optional(),
+  message: z.string().optional(),
+});
+
 const PublishDocumentWithDescendantsTool = {
   name: "publish-document-with-descendants",
   description: `Publishes a document and its descendants by Id. This is an asynchronous operation that may take time for large document trees.
   The tool polls for completion for up to 60 seconds. If the publish is still running or ambiguous when that limit is reached, follow up with get-document-publish-with-descendants-result using the returned taskId.`,
   inputSchema: inputSchema,
+  outputSchema: publishDocumentWithDescendantsOutputSchema.shape,
   annotations: {
     // Unlike the other document put/ tools, this one starts a new async,
     // recursive publish task on every call rather than converging to the
@@ -31,7 +40,7 @@ const PublishDocumentWithDescendantsTool = {
   },
   slices: ['publish'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoDocumentPermissions.Publish),
-  handler: (async (model: { id: string; data: any }) => {
+  handler: (async (model: z.infer<z.ZodObject<typeof inputSchema>>) => {
     const client = UmbracoManagementClient.getClient();
 
     // Start the async publish operation
@@ -42,14 +51,7 @@ const PublishDocumentWithDescendantsTool = {
 
     // If already complete, return immediately
     if (initialResponse.isComplete) {
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: "\"\"",
-          },
-        ],
-      };
+      return createToolResult({});
     }
 
     // Poll for completion with timeout (max 1 minute)
@@ -84,14 +86,7 @@ const PublishDocumentWithDescendantsTool = {
       if (statusResponse.status >= 200 && statusResponse.status < 300) {
         const data = statusResponse.data as { taskId: string; isComplete: boolean } | undefined;
         if (data?.isComplete) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: "\"\"",
-              },
-            ],
-          };
+          return createToolResult({});
         }
         // Not complete yet - keep polling
         continue;
@@ -110,19 +105,12 @@ const PublishDocumentWithDescendantsTool = {
 
     // Timeout reached. This is NOT an error - nothing has failed, the publish
     // may simply still be running on a large tree.
-    return {
-      content: [
-        {
-          type: "text" as const,
-          text: JSON.stringify({
-            status: "in-progress",
-            taskId: initialResponse.taskId,
-            message: `Publishing is still in progress after 60 seconds. Use get-document-publish-with-descendants-result with id "${model.id}" and taskId "${initialResponse.taskId}" to check whether it has finished.`
-          }),
-        },
-      ],
-    };
+    return createToolResult({
+      status: "in-progress",
+      taskId: initialResponse.taskId,
+      message: `Publishing is still in progress after 60 seconds. Use get-document-publish-with-descendants-result with id "${model.id}" and taskId "${initialResponse.taskId}" to check whether it has finished.`
+    });
   }),
-} satisfies ToolDefinition<typeof inputSchema>;
+} satisfies ToolDefinition<typeof inputSchema, typeof publishDocumentWithDescendantsOutputSchema.shape>;
 
 export default withStandardDecorators(PublishDocumentWithDescendantsTool);

@@ -57,11 +57,11 @@ describe("create-element-folder", () => {
   it("should create a folder at root and return a real guid", async () => {
     // Arrange & Act
     const result = await CreateElementFolderTool.handler(
-      { name: TEST_FOLDER_NAME } as any,
+      { name: TEST_FOLDER_NAME, id: undefined, parent: undefined },
       createMockRequestHandlerExtra()
     );
 
-    // Assert - tool returns void (204 no-content), confirm no error
+    // Assert - confirm no error
     expect(result.isError).toBeFalsy();
 
     // Assert - verify the folder was actually created and has a real guid
@@ -73,6 +73,7 @@ describe("create-element-folder", () => {
 
     expect(created).toBeDefined();
     expect(created!.id).toMatch(UUID_REGEX);
+    expect(result.structuredContent).toEqual({ id: created!.id });
   });
 
   it("should create a folder under a parent folder and return a real guid", async () => {
@@ -83,12 +84,13 @@ describe("create-element-folder", () => {
     const result = await CreateElementFolderTool.handler(
       {
         name: TEST_CHILD_FOLDER_NAME,
+        id: undefined,
         parent: { id: parentBuilder.getId() },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
-    // Assert - tool returns void (204 no-content), confirm no error
+    // Assert - confirm no error
     expect(result.isError).toBeFalsy();
 
     // Assert - verify the child folder was created under the parent and has a real guid
@@ -102,5 +104,6 @@ describe("create-element-folder", () => {
 
     expect(created).toBeDefined();
     expect(created!.id).toMatch(UUID_REGEX);
+    expect(result.structuredContent).toEqual({ id: created!.id });
   });
 });

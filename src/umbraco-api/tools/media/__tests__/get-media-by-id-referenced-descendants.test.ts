@@ -77,7 +77,7 @@ describe("get-media-by-id-referenced-descendants", () => {
     const result = await GetMediaByIdReferencedDescendantsTool.handler(
       {
         id: parentFolder.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -94,7 +94,7 @@ describe("get-media-by-id-referenced-descendants", () => {
     const result = await GetMediaByIdReferencedDescendantsTool.handler(
       {
         id: BLANK_UUID,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -119,7 +119,7 @@ describe("get-media-by-id-referenced-descendants", () => {
     const result = await GetMediaByIdReferencedDescendantsTool.handler(
       {
         id: parentFolder.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -143,7 +143,7 @@ describe("get-media-by-id-referenced-descendants", () => {
     const result = await GetMediaByIdReferencedDescendantsTool.handler(
       {
         id: singleMedia.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

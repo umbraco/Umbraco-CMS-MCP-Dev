@@ -7,9 +7,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const updateDataTypeSchema = {
   id: putDataTypeByIdParams.shape.id,
@@ -20,15 +24,16 @@ const UpdateDataTypeTool = {
   name: "update-data-type",
   description: "Updates a data type by Id",
   inputSchema: updateDataTypeSchema,
+  outputSchema: emptyOutputShape,
   annotations: {
     idempotentHint: true,
   },
   slices: ['update'],
   handler: (async (model: { id: string; data: UpdateDataTypeRequestModel }) => {
-    return executeVoidApiCall((client) => 
+    return executeVoidApiCallWithEmptyOutput((client) => 
       client.putDataTypeById(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof updateDataTypeSchema>;
+} satisfies ToolDefinition<typeof updateDataTypeSchema, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateDataTypeTool);

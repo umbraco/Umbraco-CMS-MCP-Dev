@@ -5,6 +5,7 @@ import { DocumentBlueprintTestHelper } from "./helpers/document-blueprint-test-h
 import { ROOT_DOCUMENT_TYPE_ID } from "../../../../constants/constants.js";
 import {
   createMockRequestHandlerExtra,
+  createSnapshotResult,
   normalizeObject,
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";
@@ -32,18 +33,19 @@ describe("create-document-blueprint", () => {
 
     // Create the blueprint
     const result = await CreateDocumentBlueprintTool.handler(
-      blueprintModel,
+      { id: undefined, parentId: undefined, ...blueprintModel },
       createMockRequestHandlerExtra()
     );
 
     // Verify the handler response using snapshot
-    expect(result).toMatchSnapshot();
+    expect(createSnapshotResult(result)).toMatchSnapshot();
 
     // Verify the created item exists and matches expected values
     const item = await DocumentBlueprintTestHelper.findDocumentBlueprint(
       TEST_BLUEPRINT_NAME
     );
     expect(item).toBeDefined();
+    expect(result.structuredContent).toEqual({ id: item!.id });
     expect(normalizeObject(item!)).toMatchSnapshot();
   });
 
@@ -55,13 +57,13 @@ describe("create-document-blueprint", () => {
 
     // First create the blueprint
     await CreateDocumentBlueprintTool.handler(
-      blueprintModel,
+      { id: undefined, parentId: undefined, ...blueprintModel },
       createMockRequestHandlerExtra()
     );
 
     // Try to create it again
     const result = await CreateDocumentBlueprintTool.handler(
-      blueprintModel,
+      { id: undefined, parentId: undefined, ...blueprintModel },
       createMockRequestHandlerExtra()
     );
 
@@ -78,6 +80,7 @@ describe("create-document-blueprint", () => {
     // Arrange: Create blueprint with flattened parentId for tool
     const result = await CreateDocumentBlueprintTool.handler(
       {
+        id: undefined,
         values: [],
         variants: [{
           culture: null,
@@ -88,18 +91,19 @@ describe("create-document-blueprint", () => {
           id: ROOT_DOCUMENT_TYPE_ID
         },
         parentId: folderBuilder.getId()  // Flattened parent ID
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
     // Assert: Verify the handler response
-    expect(result).toMatchSnapshot();
+    expect(createSnapshotResult(result)).toMatchSnapshot();
 
     // Assert: Verify the created item exists with correct parent
     const item = await DocumentBlueprintTestHelper.findDocumentBlueprint(
       TEST_BLUEPRINT_WITH_PARENT_NAME
     );
     expect(item).toBeDefined();
+    expect(result.structuredContent).toEqual({ id: item!.id });
     expect(item!.parent).toBeDefined();
     expect(item!.parent!.id).toBe(folderBuilder.getId());
     expect(normalizeObject(item!)).toMatchSnapshot();

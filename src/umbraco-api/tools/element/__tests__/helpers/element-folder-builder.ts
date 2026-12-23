@@ -1,7 +1,6 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import { postElementFolderBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { CreateFolderRequestModel } from "@/umbraco-api/schemas/index.js";
-import { ElementTestHelper } from "./element-test-helper.js";
 import type { ElementTreeItemResponseModel } from "@/umbraco-api/schemas/elementTreeItemResponseModel.js";
 
 export class ElementFolderBuilder {

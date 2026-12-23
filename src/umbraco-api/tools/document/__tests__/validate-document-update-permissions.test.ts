@@ -3,7 +3,7 @@ import { DocumentTestHelper } from "./helpers/document-test-helper.js";
 import { UserGroupBuilder } from "../../user-group/__tests__/helpers/user-group-builder.js";
 import { UserBuilder } from "../../user/__tests__/helpers/user-builder.js";
 import { UmbracoManagementClient } from "@umb-management-client";
-import { CAPTURE_RAW_HTTP_RESPONSE } from "@umbraco-cms/mcp-server-sdk";
+import { CAPTURE_RAW_HTTP_RESPONSE, type HttpResponse } from "@umbraco-cms/mcp-server-sdk";
 import { setupTestEnvironment } from "@umbraco-cms/mcp-server-sdk/testing";
 import { ROOT_DOCUMENT_TYPE_ID } from "../../../../constants/constants.js";
 
@@ -149,7 +149,8 @@ describe("validate-document-update - permission enforcement", () => {
     // endpoint (validate-document's underlying call), which requires Create -
     // confirming the group really has no Create permission and isn't just falling
     // back to some broader access.
-    const createValidateResponse: any = await adminClient.postDocumentValidate(
+    // CAPTURE_RAW_HTTP_RESPONSE makes the client return the raw response, not the typed body.
+    const createValidateResponse = (await adminClient.postDocumentValidate(
       {
         values: [],
         variants: [
@@ -163,12 +164,13 @@ describe("validate-document-update - permission enforcement", () => {
         ...CAPTURE_RAW_HTTP_RESPONSE,
         headers: { Authorization: `Bearer ${restrictedToken}` },
       }
-    );
+    )) as unknown as HttpResponse;
     expect(createValidateResponse.status).toBe(403);
 
     // The actual fix under test: validate-document-update's underlying PUT endpoint
     // must succeed for this same restricted user, since it only checks Update.
-    const updateValidateResponse: any = await adminClient.putDocumentByIdValidate(
+    // CAPTURE_RAW_HTTP_RESPONSE makes the client return the raw response, not the typed body.
+    const updateValidateResponse = (await adminClient.putDocumentByIdValidate(
       documentId,
       {
         values: [],
@@ -179,7 +181,7 @@ describe("validate-document-update - permission enforcement", () => {
         ...CAPTURE_RAW_HTTP_RESPONSE,
         headers: { Authorization: `Bearer ${restrictedToken}` },
       }
-    );
+    )) as unknown as HttpResponse;
     expect(updateValidateResponse.status).toBe(200);
   });
 });

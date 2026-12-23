@@ -2,11 +2,7 @@
 
 exports[`sort-media-root-children should sort root-level media items by Name in Descending order 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

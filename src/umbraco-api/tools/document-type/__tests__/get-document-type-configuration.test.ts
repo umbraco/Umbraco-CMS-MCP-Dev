@@ -8,7 +8,7 @@ import {
 describe("get-document-type-configuration", () => {
   setupTestEnvironment();
   it("should get the global document type configuration", async () => {
-    const result = await GetDocumentTypeConfigurationTool.handler({} as any, createMockRequestHandlerExtra());
+    const result = await GetDocumentTypeConfigurationTool.handler({}, createMockRequestHandlerExtra());
     const config = validateToolResponse(GetDocumentTypeConfigurationTool, result);
     expect(config).toMatchSnapshot();
   });

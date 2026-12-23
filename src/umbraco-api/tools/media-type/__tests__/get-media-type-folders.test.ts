@@ -31,7 +31,7 @@ describe("get-media-type-folders", () => {
       expect(parsed.total).toBeGreaterThanOrEqual(0);
 
       // Verify each item has expected properties
-      parsed.items.forEach((item: any) => {
+      parsed.items.forEach((item) => {
         expect(typeof item.id).toBe('string');
         expect(typeof item.name).toBe('string');
         expect(item.icon === null || typeof item.icon === 'string').toBe(true);
@@ -62,12 +62,12 @@ describe("get-media-type-folders", () => {
         createMockRequestHandlerExtra()
       );
 
-      const firstParsed = validateToolResponse(GetMediaTypeFoldersTool, firstResult);
+      const firstParsed = validateToolResponse(GetMediaTypeFoldersTool, firstResult) as CursorPaginatedResult;
 
       // If there's a next page, fetch it
-      if ((firstParsed as any).nextCursor) {
+      if (firstParsed.nextCursor) {
         const result = await GetMediaTypeFoldersTool.handler(
-          { cursor: (firstParsed as any).nextCursor },
+          { cursor: firstParsed.nextCursor },
           createMockRequestHandlerExtra()
         );
 

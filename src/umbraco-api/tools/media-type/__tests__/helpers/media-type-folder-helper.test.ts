@@ -1,6 +1,5 @@
 import { MediaTypeFolderBuilder } from "./media-type-folder-builder.js";
 import { MediaTypeFolderTestHelper } from "./media-type-folder-helper.js";
-import { jest } from "@jest/globals";
 
 describe("MediaTypeFolderTestHelper", () => {
   let builder: MediaTypeFolderBuilder;

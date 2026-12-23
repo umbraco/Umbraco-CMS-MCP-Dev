@@ -10,7 +10,11 @@ import {
   findLayoutLocation,
   rekeyRteBlockElement
 } from "./helpers/block-builder.js";
-import { loadDocumentBlockContext, saveDocumentValues } from "./helpers/document-block-context.js";
+import {
+  assertUnambiguousLayoutKeys,
+  loadDocumentBlockContext,
+  saveDocumentValues
+} from "./helpers/document-block-context.js";
 import { updateBlockPropertyOutputSchema } from "./update-block-property.js";
 import {
   type ToolDefinition,
@@ -49,6 +53,8 @@ const DisconnectDocumentBlockFromLibraryTool = {
   - The local copy is exposed in the cultures the Element is published in (otherwise invariant, or the
     document's cultures for a culture-variant element type).
   - The block keeps its position, settings, and (BlockGrid) areas. The Element stays in the Library.
+  - A key that matches more than one block anywhere in the property (nested blocks included) is
+    refused with an "Ambiguous block key" error listing each match's location; nothing is changed.
   - The document is saved, not published.
 
   Example: { documentId: "...", propertyAlias: "mainContent", contentKey: "<element id or layout key>" }`,
@@ -64,6 +70,7 @@ const DisconnectDocumentBlockFromLibraryTool = {
     const ctx = await loadDocumentBlockContext(model);
     const { kind, container, blockConfigs } = ctx;
     const propertyKey = getPropertyKey(model.propertyAlias, model.culture, model.segment);
+    assertUnambiguousLayoutKeys(ctx, model, [model.contentKey]);
 
     const location = findLayoutLocation(container.layoutItems, model.contentKey);
     if (!location) {

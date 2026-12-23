@@ -43,7 +43,7 @@ describe("delete-media-recycle-bin-item", () => {
     const result = await DeleteMediaRecycleBinItemTool.handler(
       {
         id: mediaInRecycleBin!.id,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -61,7 +61,7 @@ describe("delete-media-recycle-bin-item", () => {
     const result = await DeleteMediaRecycleBinItemTool.handler(
       {
         id: BLANK_UUID,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

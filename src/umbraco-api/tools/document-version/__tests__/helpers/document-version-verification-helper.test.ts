@@ -155,7 +155,7 @@ describe("DocumentVersionVerificationHelper", () => {
 
       expect(Array.isArray(normalized)).toBe(true);
       expect(normalized).toHaveLength(2);
-      normalized.forEach((version: any) => {
+      normalized.forEach((version) => {
         expect(version.id).toBe(BLANK_UUID);
         expect(version.createDate).toBe("NORMALIZED_DATE");
       });

@@ -22,7 +22,7 @@ describe("MemberTestHelper", () => {
   });
 
   it("findMember should find a member by email", async () => {
-    const builder = await new MemberBuilder()
+    await new MemberBuilder()
       .withName(TEST_MEMBER_NAME)
       .withEmail(TEST_MEMBER_EMAIL)
       .withUsername(TEST_MEMBER_EMAIL)
@@ -32,7 +32,7 @@ describe("MemberTestHelper", () => {
 
     const found = await MemberTestHelper.findMember(TEST_MEMBER_EMAIL);
     expect(found).toBeDefined();
-    expect(found.username).toBe(TEST_MEMBER_EMAIL);
+    expect(found!.username).toBe(TEST_MEMBER_EMAIL);
   });
 
   it("findMember should return undefined for non-existent member", async () => {
@@ -41,7 +41,7 @@ describe("MemberTestHelper", () => {
   });
 
   it("cleanup should remove a member", async () => {
-    const builder = await new MemberBuilder()
+    await new MemberBuilder()
       .withName(TEST_MEMBER_NAME)
       .withEmail(TEST_MEMBER_EMAIL)
       .withUsername(TEST_MEMBER_EMAIL)

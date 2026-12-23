@@ -40,7 +40,7 @@ describe("get-document-type-blueprint", () => {
     const result = await GetDocumentTypeBlueprintTool.handler(
       {
         id: docTypeBuilder.getId(),
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Normalize and verify the handler response using snapshot
@@ -51,7 +51,7 @@ describe("get-document-type-blueprint", () => {
     const result = await GetDocumentTypeBlueprintTool.handler(
       {
         id: BLANK_UUID,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Verify the error response using snapshot
@@ -69,7 +69,7 @@ describe("get-document-type-blueprint", () => {
     const result = await GetDocumentTypeBlueprintTool.handler(
       {
         id: docTypeBuilder.getId(),
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Verify the handler response using snapshot

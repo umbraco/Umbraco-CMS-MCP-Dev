@@ -2,12 +2,8 @@
 
 exports[`delete-webhook should delete a webhook 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

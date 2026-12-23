@@ -21,7 +21,7 @@ describe("get-data-type-by-id-array", () => {
   it("should get no data types for empty request", async () => {
     // Act - Get data types with empty ID array
     const result = await GetDataTypesByIdArrayTool.handler(
-      {} as any,
+      { id: undefined },
       createMockRequestHandlerExtra()
     );
 

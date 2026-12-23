@@ -23,7 +23,6 @@ describe("update-document-properties", () => {
   const TEST_DOCUMENT_NAME = "_Test Document Properties";
   const INITIAL_TITLE = "_Initial Title";
   const UPDATED_TITLE = "_Updated Title";
-  const SECOND_PROPERTY_VALUE = "_Second Property Value";
   const INVALID_ALIAS = "nonExistentProperty";
   setupTestEnvironment();
 
@@ -140,7 +139,7 @@ describe("update-document-properties", () => {
 
     // Verify the error content structure (ProblemDetails format)
     expect(result.isError).toBe(true);
-    const responseData = validateErrorResult(result) as { title: string; invalidAliases: string[]; availableProperties: any[] };
+    const responseData = validateErrorResult(result) as { title: string; invalidAliases: string[]; availableProperties: unknown[] };
     expect(responseData.title).toBe("Invalid property aliases");
     expect(responseData.invalidAliases).toContain(INVALID_ALIAS);
     expect(Array.isArray(responseData.availableProperties)).toBe(true);

@@ -2,6 +2,7 @@ import { UmbracoManagementClient } from "@umb-management-client";
 import {
   BLANK_UUID,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { UserResponseModel } from "@/umbraco-api/schemas/index.js";
 
 export const DEFAULT_LANGUAGE_ISO_CODE = "en-US";
 
@@ -11,7 +12,7 @@ export class UserTestHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getUserById(id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -20,7 +21,7 @@ export class UserTestHelper {
     const client = UmbracoManagementClient.getClient();
     const response = await client.getUserById(id);
     // Skip Zod validation due to datetime format issues
-    const output = response as any;
+    const output: UserResponseModel = response;
     if (forSnapshot) {
       output.id = BLANK_UUID;
       if (output.createDate) output.createDate = "NORMALIZED_DATE";
@@ -33,7 +34,7 @@ export class UserTestHelper {
 
   static async findUsers(email?: string, forSnapshot: boolean = false) {
     const client = UmbracoManagementClient.getClient();
-    let response;
+    let response: { items: UserResponseModel[] };
 
     if (email) {
       // Use filter endpoint to search by email
@@ -44,10 +45,10 @@ export class UserTestHelper {
     }
 
     // Skip Zod validation due to datetime format issues
-    const result = response as any;
+    const result = response;
     return result.items
-      .filter((item: any) => !email || item.email === email)
-      .map((item: any) => {
+      .filter((item) => !email || item.email === email)
+      .map((item) => {
         if (forSnapshot) {
           item.id = BLANK_UUID;
           if (item.createDate) item.createDate = "NORMALIZED_DATE";

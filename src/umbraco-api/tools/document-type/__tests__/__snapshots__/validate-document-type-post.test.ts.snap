@@ -14,11 +14,7 @@ exports[`validate-document-type-post should handle invalid document type model (
 
 exports[`validate-document-type-post should validate a valid document type (POST) 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

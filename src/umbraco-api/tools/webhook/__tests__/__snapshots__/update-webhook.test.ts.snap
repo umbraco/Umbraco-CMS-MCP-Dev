@@ -14,11 +14,7 @@ exports[`update-webhook should handle non-existent webhook 1`] = `
 
 exports[`update-webhook should update a webhook 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

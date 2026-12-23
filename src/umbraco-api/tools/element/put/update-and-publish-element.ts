@@ -8,9 +8,13 @@ import { UmbracoElementPermissions } from "../constants.js";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const inputSchema = {
   id: putElementByIdUpdateAndPublishParams.shape.id,
@@ -32,16 +36,17 @@ const UpdateAndPublishElementTool = {
   - Send the full set of values AND variants — they are replaced wholesale, so any value or variant you omit is removed.
   - Include one variant entry per existing culture; do not drop variants you aren't changing.`,
   inputSchema: inputSchema,
+  outputSchema: emptyOutputShape,
   annotations: {
     idempotentHint: true,
   },
   slices: ['update'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoElementPermissions.Publish),
-  handler: (async (model: { id: string; data: any }) => {
-    return executeVoidApiCall((client) =>
+  handler: (async (model: z.infer<z.ZodObject<typeof inputSchema>>) => {
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putElementByIdUpdateAndPublish(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof inputSchema>;
+} satisfies ToolDefinition<typeof inputSchema, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateAndPublishElementTool);

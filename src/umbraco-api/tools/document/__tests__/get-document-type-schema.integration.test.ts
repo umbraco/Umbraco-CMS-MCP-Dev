@@ -33,13 +33,13 @@ describe("get-document-type-schema (integration)", () => {
       .withProperty("title", "Title", dataTypeBuilder.getId())
       .create();
 
-    const result: any = await GetDocumentTypeSchemaTool.handler(
+    const result = await GetDocumentTypeSchemaTool.handler(
       { id: docTypeBuilder.getId() },
       createMockRequestHandlerExtra()
     );
 
     expect(documentTypeSchemaOutputSchema.safeParse(result.structuredContent).success).toBe(true);
-    expect(result.structuredContent.schema).toBeDefined();
-    expect(result.structuredContent.schema).not.toBeNull();
+    expect(result.structuredContent!.schema).toBeDefined();
+    expect(result.structuredContent!.schema).not.toBeNull();
   });
 });

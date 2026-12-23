@@ -31,7 +31,7 @@ describe("set-element-version-prevent-cleanup", () => {
     const client = UmbracoManagementClient.getClient();
 
     // Fetch versions to get a version ID
-    const versionsResponse = await client.getElementVersion({ elementId }) as any;
+    const versionsResponse = await client.getElementVersion({ elementId });
     expect(versionsResponse.items.length).toBeGreaterThan(0);
     const versionId = versionsResponse.items[0].id;
 

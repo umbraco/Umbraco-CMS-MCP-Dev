@@ -2,12 +2,8 @@
 
 exports[`delete-media should delete a media item 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

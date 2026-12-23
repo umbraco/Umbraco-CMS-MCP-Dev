@@ -4,15 +4,16 @@ import {
   getLogViewerSavedSearchResponse,
 } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { z } from "zod";
+import type { PagedLogTemplateResponseModel, SavedLogSearchResponseModel } from "@/umbraco-api/schemas/index.js";
 
 type LogViewerLog = z.infer<typeof getLogViewerLogResponse>;
 type LogViewerSavedSearch = z.infer<typeof getLogViewerSavedSearchResponse>;
 
 export class LogViewerTestHelper {
-  static async findSavedSearch(name: string): Promise<any> {
+  static async findSavedSearch(name: string): Promise<SavedLogSearchResponseModel | undefined> {
     const client = UmbracoManagementClient.getClient();
     const response = await client.getLogViewerSavedSearch({ take: 100 });
-    return response.items.find((item: any) => item.name === name);
+    return response.items.find((item) => item.name === name);
   }
 
   static async cleanup(name: string): Promise<void> {
@@ -45,7 +46,7 @@ export class LogViewerTestHelper {
     }
   }
 
-  static verifyMessageTemplateResponse(response: any) {
+  static verifyMessageTemplateResponse(response: PagedLogTemplateResponseModel) {
     // Verify the response structure
     expect(response).toEqual(
       expect.objectContaining({

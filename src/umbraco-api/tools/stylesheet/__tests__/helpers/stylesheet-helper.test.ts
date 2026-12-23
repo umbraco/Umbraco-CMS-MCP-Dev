@@ -63,7 +63,7 @@ describe("StylesheetHelper", () => {
 
     // Assert
     expect(found).toBeDefined();
-    expect(found.name).toBe(TEST_STYLESHEET_NAME + ".css");
+    expect(found!.name).toBe(TEST_STYLESHEET_NAME + ".css");
   });
 
   it("should find stylesheet items with snapshot normalization", async () => {

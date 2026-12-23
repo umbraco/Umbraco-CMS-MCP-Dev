@@ -6,8 +6,8 @@ import DeleteUserDataTool from "./delete/delete-user-data.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const UserDataCollection: ToolCollectionExport = {
   metadata: {
@@ -16,8 +16,8 @@ export const UserDataCollection: ToolCollectionExport = {
     description: 'Personal key-value storage for authenticated users - manage preferences, settings, and application state',
     dependencies: []
   },
-  tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [];
+  tools: () => {
+    const tools: CollectionTools = [];
 
     // User Data is scoped to the authenticated user, available to all authenticated users
     tools.push(CreateUserDataTool);

@@ -7,6 +7,7 @@ import {
   withStandardDecorators,
   detectFileExtensionFromBuffer,
 } from "@umbraco-cms/mcp-server-sdk";
+import { normaliseBase64 } from "../../media/post/helpers/media-upload-helpers.js";
 
 // MCP-friendly schema that accepts base64 encoded file data
 const createTemporaryFileSchema = z.object({
@@ -38,7 +39,7 @@ const CreateTemporaryFileTool = {
     try {
       // Decode base64 directly into a Buffer — no temp file, no fs.writeFileSync.
       // Cloudflare Workers' unenv polyfill doesn't implement fs.writeFileSync.
-      const fileContent = Buffer.from(model.fileAsBase64, 'base64');
+      const fileContent = Buffer.from(normaliseBase64(model.fileAsBase64), 'base64');
 
       // Ensure fileName has an extension - add one based on magic bytes if missing
       let fileName = model.fileName;

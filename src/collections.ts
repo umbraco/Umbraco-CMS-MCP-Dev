@@ -31,4 +31,4 @@ export { configureApiClient, initializeUmbracoFetch } from "@umbraco-cms/mcp-ser
 // a host combining several products' collections in one process) need to
 // reproduce that same setup themselves, so it must be reachable from here
 // too. See #563.
-export { setUmbracoVersion, setAllowFilePathUploads } from "./umbraco-api/runtime-context.js";
+export { setUmbracoVersion, setAllowFilePathUploads, configureBase64MaxKb } from "./umbraco-api/runtime-context.js";

@@ -58,7 +58,7 @@ describe("get-recycle-bin-element-referenced-by", () => {
       .create();
 
     // Create a document that references the element
-    const referencingDoc = await new DocumentBuilder()
+    await new DocumentBuilder()
       .withName(TEST_DOCUMENT_NAME)
       .withDocumentType(docTypeBuilder.getId())
       .withValue("elementRef", elementId)

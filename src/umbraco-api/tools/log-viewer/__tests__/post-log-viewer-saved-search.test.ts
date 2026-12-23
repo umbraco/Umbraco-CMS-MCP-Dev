@@ -36,8 +36,8 @@ describe("post-log-viewer-saved-search", () => {
     // Verify the created item exists and matches expected values
     const item = await LogViewerTestHelper.findSavedSearch(TEST_SEARCH_NAME);
     expect(item).toBeDefined();
-    expect(item.name).toBe(TEST_SEARCH_NAME);
-    expect(item.query).toBe("level:Error");
+    expect(item!.name).toBe(TEST_SEARCH_NAME);
+    expect(item!.query).toBe("level:Error");
   });
 
   it("should handle existing saved search", async () => {
@@ -77,7 +77,7 @@ describe("post-log-viewer-saved-search", () => {
 
     const item = await LogViewerTestHelper.findSavedSearch(TEST_SEARCH_NAME);
     expect(item).toBeDefined();
-    expect(item.name).toBe(TEST_SEARCH_NAME);
-    expect(item.query).toBe("level:Error AND message:test");
+    expect(item!.name).toBe(TEST_SEARCH_NAME);
+    expect(item!.query).toBe("level:Error AND message:test");
   });
 });

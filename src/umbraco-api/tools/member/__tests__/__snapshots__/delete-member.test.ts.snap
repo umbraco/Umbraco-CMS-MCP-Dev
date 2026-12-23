@@ -2,12 +2,8 @@
 
 exports[`delete-member should delete a member by ID 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

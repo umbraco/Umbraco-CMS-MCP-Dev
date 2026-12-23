@@ -1,7 +1,6 @@
 import { DocumentTestHelper } from "./helpers/document-test-helper.js";
 import GetDocumentAncestorsTool from "../items/get/get-ancestors.js";
 import GetDocumentChildrenTool from "../items/get/get-children.js";
-import GetDocumentRootTool from "../items/get/get-root.js";
 import { DocumentBuilder } from "./helpers/document-builder.js";
 import {
   BLANK_UUID,

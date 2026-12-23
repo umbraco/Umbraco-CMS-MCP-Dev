@@ -2,12 +2,8 @@
 
 exports[`delete-document-type should delete a document type 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
