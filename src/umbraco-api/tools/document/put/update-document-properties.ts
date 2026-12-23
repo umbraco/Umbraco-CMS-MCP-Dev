@@ -49,7 +49,7 @@ type UpdateDocumentPropertiesModel = {
   id: string;
   properties: Array<{
     alias: string;
-    value?: any;
+    value?: unknown;
     culture?: string | null;
     segment?: string | null;
   }>;
@@ -93,13 +93,13 @@ const UpdateDocumentPropertiesTool = {
     const varianceErrors: string[] = [];
     const propertiesToUpdate: Array<{
       alias: string;
-      value: any;
+      value: unknown;
       culture?: string | null;
       segment?: string | null;
     }> = [];
     const propertiesToAdd: Array<{
       alias: string;
-      value: any;
+      value: unknown;
       culture?: string | null;
       segment?: string | null;
     }> = [];

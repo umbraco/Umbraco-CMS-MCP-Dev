@@ -26,12 +26,10 @@ exports[`rename-script should handle renaming script to same name 1`] = `
 
 exports[`rename-script should handle renaming with folder path (tests path handling) 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {
+    "path": "/_TestRenameFolder/_TestRenamedScript.js",
+  },
 }
 `;
 
@@ -49,22 +47,18 @@ exports[`rename-script should handle script folder rename attempt 1`] = `
 
 exports[`rename-script should rename a script 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {
+    "path": "/_TestRenamedScript.js",
+  },
 }
 `;
 
 exports[`rename-script should rename a script in a folder 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {
+    "path": "/_TestRenameFolder/_TestRenamedScript.js",
+  },
 }
 `;

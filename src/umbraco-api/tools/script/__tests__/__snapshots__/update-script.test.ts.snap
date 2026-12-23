@@ -14,11 +14,7 @@ exports[`update-script should handle non-existent script 1`] = `
 
 exports[`update-script should update a script 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

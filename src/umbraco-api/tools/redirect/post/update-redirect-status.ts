@@ -3,9 +3,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 type SchemaParams = z.infer<typeof postRedirectManagementStatusQueryParams>;
 
@@ -20,15 +24,16 @@ const UpdateRedirectStatusTool = {
   Parameters:
   - status: The new status, either "Enabled" or "Disabled" (string). Ignored on 17.6+.`,
   inputSchema: postRedirectManagementStatusQueryParams.shape,
+  outputSchema: emptyOutputShape,
   annotations: {
     idempotentHint: true,
   },
   slices: ['update'],
   handler: (async ({ status }: SchemaParams) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.postRedirectManagementStatus({ status }, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof postRedirectManagementStatusQueryParams.shape>;
+} satisfies ToolDefinition<typeof postRedirectManagementStatusQueryParams.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateRedirectStatusTool);

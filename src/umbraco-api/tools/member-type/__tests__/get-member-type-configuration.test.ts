@@ -10,7 +10,7 @@ describe("get-member-type-configuration", () => {
 
   it("should get the global member type configuration", async () => {
     const result = await GetMemberTypeConfigurationTool.handler(
-      {} as any,
+      {},
       createMockRequestHandlerExtra()
     );
 

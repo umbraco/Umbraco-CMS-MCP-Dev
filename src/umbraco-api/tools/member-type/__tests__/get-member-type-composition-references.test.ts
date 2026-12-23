@@ -27,7 +27,7 @@ describe("get-member-type-composition-references", () => {
       .create();
 
     // Create a parent member type that uses the composition
-    const parentBuilder = await new MemberTypeBuilder()
+    await new MemberTypeBuilder()
       .withName(TEST_MEMBER_TYPE_NAME)
       .withComposition(compositionBuilder.getId())
       .create();
@@ -42,7 +42,7 @@ describe("get-member-type-composition-references", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberTypeCompositionReferencesTool, result);
-    const parsed = data.items as unknown as any[];
+    const parsed = data.items;
     const idToNormalize = parsed[0]?.id;
 
     // Normalize IDs and dates for snapshot testing
@@ -68,7 +68,7 @@ describe("get-member-type-composition-references", () => {
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetMemberTypeCompositionReferencesTool, result);
-    const parsed = data.items as unknown as any[];
+    const parsed = data.items;
     const idToNormalize = parsed[0]?.id;
 
     // Normalize IDs and dates for snapshot testing

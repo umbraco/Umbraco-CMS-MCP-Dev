@@ -39,7 +39,7 @@ describe("get-document-publish", () => {
 
     // Parse and check published state
     const data = validateToolResponse(GetDocumentPublishTool, result);
-    expect(data.variants.some((v: any) => v.state === "Published")).toBe(
+    expect(data.variants.some((v) => v.state === "Published")).toBe(
       true
     );
   });

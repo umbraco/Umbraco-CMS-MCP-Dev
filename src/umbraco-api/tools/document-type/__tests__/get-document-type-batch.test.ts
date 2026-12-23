@@ -63,7 +63,7 @@ describe("get-document-type-batch", () => {
     const data = validateToolResponse(GetDocumentTypeBatchTool, result);
     expect(data.total).toBe(2);
     expect(data.items).toHaveLength(2);
-    const names = data.items.map((i: any) => i.name).sort();
+    const names = data.items.map((i) => i.name).sort();
     expect(names).toEqual([TEST_DOCTYPE_NAME, TEST_DOCTYPE_NAME_2].sort());
     expect(createSnapshotResult(result)).toMatchSnapshot();
   });

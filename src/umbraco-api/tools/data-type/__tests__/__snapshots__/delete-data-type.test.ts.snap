@@ -2,12 +2,8 @@
 
 exports[`delete-data-type should delete a data type 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

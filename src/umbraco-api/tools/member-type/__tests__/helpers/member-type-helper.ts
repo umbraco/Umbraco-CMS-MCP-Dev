@@ -1,13 +1,15 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import { MemberTypeTreeItemResponseModel } from "@/umbraco-api/schemas/memberTypeTreeItemResponseModel.js";
 
+type IdNormalisable = { id?: string | null; parent?: { id?: string | null } | null };
+
 export class MemberTypeTestHelper {
   static async verifyMemberType(id: string): Promise<boolean> {
     try {
       const client = UmbracoManagementClient.getClient();
       await client.getItemMemberType({ id: [id] });
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -72,15 +74,16 @@ export class MemberTypeTestHelper {
     }
   }
 
-  static normaliseIds(item: any) {
+  static normaliseIds<T extends IdNormalisable>(item: T): T {
     if (!item) return item;
-    const result = { ...item };
+    const result: IdNormalisable = { ...item };
     if (result.id) {
       result.id = "00000000-0000-0000-0000-000000000000";
     }
     if (result.parent?.id) {
       result.parent.id = "00000000-0000-0000-0000-000000000000";
     }
-    return result;
+    // Shallow copy of item with only id fields overwritten, so it still matches T.
+    return result as T;
   }
 }

@@ -2,23 +2,28 @@ import { deletePartialViewFolderByPathParams } from "@/umbraco-api/umbracoManage
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const DeletePartialViewFolderTool = {
   name: "delete-partial-view-folder",
   description: "Deletes a partial view folder by its path",
   inputSchema: deletePartialViewFolderByPathParams.shape,
+  outputSchema: emptyOutputShape,
   annotations: {
     destructiveHint: true,
   },
   slices: ['delete', 'folders'],
   handler: (async ({ path }: { path: string }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.deletePartialViewFolderByPath(path, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof deletePartialViewFolderByPathParams.shape>;
+} satisfies ToolDefinition<typeof deletePartialViewFolderByPathParams.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(DeletePartialViewFolderTool);

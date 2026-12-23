@@ -2,23 +2,28 @@ import { deleteUserDataByIdParams } from "@/umbraco-api/umbracoManagementAPI.zod
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const DeleteUserDataTool = {
   name: "delete-user-data",
   description: "Deletes user data by its id",
   inputSchema: deleteUserDataByIdParams.shape,
+  outputSchema: emptyOutputShape,
   annotations: {
     destructiveHint: true,
   },
   slices: ['delete'],
   handler: (async ({ id }: { id: string }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.deleteUserDataById(id, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof deleteUserDataByIdParams.shape>;
+} satisfies ToolDefinition<typeof deleteUserDataByIdParams.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(DeleteUserDataTool);

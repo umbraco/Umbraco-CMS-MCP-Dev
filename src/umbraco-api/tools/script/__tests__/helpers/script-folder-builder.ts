@@ -1,5 +1,5 @@
 import { UmbracoManagementClient } from "@umb-management-client";
-import { CreateScriptFolderRequestModel } from "@/umbraco-api/schemas/index.js";
+import { ScriptItemResponseModel, CreateScriptFolderRequestModel } from "@/umbraco-api/schemas/index.js";
 import { postScriptFolderBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { ScriptTestHelper } from "./script-test-helper.js";
 
@@ -8,7 +8,7 @@ export class ScriptFolderBuilder {
     name: ""
   };
 
-  private createdItem: any = null;
+  private createdItem: ScriptItemResponseModel | null = null;
 
   withName(name: string): ScriptFolderBuilder {
     this.model.name = name;
@@ -53,7 +53,7 @@ export class ScriptFolderBuilder {
     return this.createdItem.path;
   }
 
-  getItem(): any {
+  getItem(): ScriptItemResponseModel {
     if (!this.createdItem) {
       throw new Error("No script folder has been created yet");
     }
@@ -68,7 +68,7 @@ export class ScriptFolderBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getScriptFolderByPath(this.createdItem.path);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

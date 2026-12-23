@@ -1,11 +1,12 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import { CreateStylesheetFolderRequestModel } from "@/umbraco-api/schemas/index.js";
 import { postStylesheetFolderBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
+import type { StylesheetTreeItem } from "./stylesheet-helper.js";
 
 export class StylesheetFolderBuilder {
   private model: Partial<CreateStylesheetFolderRequestModel> = {};
   private createdPath: string | null = null;
-  private createdItem: any | null = null;
+  private createdItem: StylesheetTreeItem | null = null;
 
   withName(name: string): StylesheetFolderBuilder {
     this.model.name = name;
@@ -51,7 +52,7 @@ export class StylesheetFolderBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getStylesheetFolderByPath(this.createdPath);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -63,7 +64,7 @@ export class StylesheetFolderBuilder {
     return this.createdPath;
   }
 
-  getItem(): any {
+  getItem(): StylesheetTreeItem {
     if (!this.createdItem) {
       throw new Error("No stylesheet folder has been created yet");
     }

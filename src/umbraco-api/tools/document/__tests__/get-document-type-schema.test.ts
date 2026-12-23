@@ -6,6 +6,16 @@ import { UmbracoManagementClient } from "@umb-management-client";
 import { setUmbracoVersion } from "../../../runtime-context.js";
 import { createMockRequestHandlerExtra } from "@umbraco-cms/mcp-server-sdk/testing";
 
+// Partial client mocks stub only the methods each test exercises, so they cannot satisfy the
+// full client type and are cast via `unknown`.
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
+
+// Shape of the schema synthesized on <17.4 (only the fields these tests read).
+type SynthesizedSchema = {
+  title?: unknown;
+  properties: Record<string, { editorAlias?: unknown; example?: unknown }>;
+};
+
 const DOC_TYPE_ID = "11111111-1111-1111-1111-111111111111";
 
 describe("get-document-type-schema (wrapper)", () => {
@@ -25,9 +35,9 @@ describe("get-document-type-schema (wrapper)", () => {
     const fakeSchema = { "/document-type/x": { root: { type: "object" } } };
     clientSpy.mockReturnValue({
       getDocumentTypeByIdSchema: jest.fn(async () => ({ data: fakeSchema })),
-    } as any);
+    } as unknown as ManagementClient);
 
-    const result: any = await GetDocumentTypeSchemaTool.handler(
+    const result = await GetDocumentTypeSchemaTool.handler(
       { id: DOC_TYPE_ID },
       createMockRequestHandlerExtra()
     );
@@ -51,16 +61,16 @@ describe("get-document-type-schema (wrapper)", () => {
         statusText: "Not Found",
         data: problemDetails,
       })),
-    } as any);
+    } as unknown as ManagementClient);
 
-    const result: any = await GetDocumentTypeSchemaTool.handler(
+    const result = await GetDocumentTypeSchemaTool.handler(
       { id: DOC_TYPE_ID },
       createMockRequestHandlerExtra()
     );
 
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toBeUndefined();
-    expect(JSON.parse(result.content[0].text)).toEqual(problemDetails);
+    expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual(problemDetails);
   });
 
   it("on <17.4 synthesizes a schema by walking document type properties", async () => {
@@ -90,15 +100,15 @@ describe("get-document-type-schema (wrapper)", () => {
     clientSpy.mockReturnValue({
       getDocumentTypeById: jest.fn(async () => docType),
       getDataTypeById: jest.fn(async () => dataType),
-    } as any);
+    } as unknown as ManagementClient);
 
-    const result: any = await GetDocumentTypeSchemaTool.handler(
+    const result = await GetDocumentTypeSchemaTool.handler(
       { id: DOC_TYPE_ID },
       createMockRequestHandlerExtra()
     );
 
     expect(documentTypeSchemaOutputSchema.safeParse(result.structuredContent).success).toBe(true);
-    const synthesized = result.structuredContent.schema as any;
+    const synthesized = result.structuredContent!.schema as SynthesizedSchema;
     expect(synthesized.title).toBe("Blog Post");
     expect(synthesized.properties.title.editorAlias).toBe("Umbraco.TextBox");
     expect(synthesized.properties.title.example).toBe("some string");

@@ -21,11 +21,11 @@ describe("get-property-type-is-used", () => {
   });
 
   it.skip("should check if a property type is used with both parameters", async () => {
-    const params = getPropertyTypeIsUsedQueryParams.parse({
+    const params = { contentTypeId: undefined, propertyAlias: undefined, ...getPropertyTypeIsUsedQueryParams.parse({
       contentTypeId: headerControlsId!,
       propertyAlias: titlePropertyAlias,
-    });
-    const result = await GetPropertyTypeIsUsedTool.handler(params as any, createMockRequestHandlerExtra());
+    }) };
+    const result = await GetPropertyTypeIsUsedTool.handler(params, createMockRequestHandlerExtra());
 
     // Validate response against tool's output schema
     const data = validateToolResponse(GetPropertyTypeIsUsedTool, result);
@@ -35,8 +35,8 @@ describe("get-property-type-is-used", () => {
   });
 
   it("should handle empty parameters", async () => {
-    const params = getPropertyTypeIsUsedQueryParams.parse({});
-    const result = await GetPropertyTypeIsUsedTool.handler(params as any, createMockRequestHandlerExtra());
+    const params = { contentTypeId: undefined, propertyAlias: undefined, ...getPropertyTypeIsUsedQueryParams.parse({}) };
+    const result = await GetPropertyTypeIsUsedTool.handler(params, createMockRequestHandlerExtra());
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
   });
 });

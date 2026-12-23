@@ -14,12 +14,8 @@ exports[`update-template should handle non-existent template 1`] = `
 
 exports[`update-template should update a template 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

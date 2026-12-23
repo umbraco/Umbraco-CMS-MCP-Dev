@@ -39,7 +39,7 @@ describe("move-media", () => {
       .create();
 
     const result = await MoveMediaTool.handler(
-      { id: contentBuilder.getId(), data: { target: { id: folderTargetBuilder.getId() } } } as any,
+      { id: contentBuilder.getId(), data: { target: { id: folderTargetBuilder.getId() } } },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBeFalsy();
@@ -59,7 +59,7 @@ describe("move-media", () => {
       .create();
 
     const result = await MoveMediaTool.handler(
-      { id: contentBuilder.getId(), data: { target: { id: BLANK_UUID } } } as any,
+      { id: contentBuilder.getId(), data: { target: { id: BLANK_UUID } } },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBe(true);
@@ -68,7 +68,7 @@ describe("move-media", () => {
 
   it("should handle moving non-existent media", async () => {
     const result = await MoveMediaTool.handler(
-      { id: BLANK_UUID, data: { target: { id: BLANK_UUID } } } as any,
+      { id: BLANK_UUID, data: { target: { id: BLANK_UUID } } },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBe(true);

@@ -6,7 +6,6 @@ import {
 } from "@umbraco-cms/mcp-server-sdk";
 import {
   createMockRequestHandlerExtra,
-  getResultText,
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
@@ -29,7 +28,7 @@ describe("delete-document-type", () => {
     const result = await DeleteDocumentTypeTool.handler(
       {
         id: builder.getId(),
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Verify the handler response using snapshot
@@ -46,7 +45,7 @@ describe("delete-document-type", () => {
     const result = await DeleteDocumentTypeTool.handler(
       {
         id: BLANK_UUID,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
 
     // Verify the error response using snapshot

@@ -4,6 +4,18 @@ import {
   BLANK_UUID,
 } from "@umbraco-cms/mcp-server-sdk";
 
+type NormalizableVersion = {
+  id?: string;
+  createDate?: string;
+  publishDate?: string | null;
+};
+
+type NormalizedVersion<T> = Omit<T, "id" | "createDate" | "publishDate"> & {
+  id: string;
+  createDate?: string;
+  publishDate?: string | null;
+};
+
 export class DocumentVersionVerificationHelper {
   static async findDocumentVersions(
     documentId: string,
@@ -13,10 +25,10 @@ export class DocumentVersionVerificationHelper {
     const client = UmbracoManagementClient.getClient();
     const response = await client.getDocumentVersion({ documentId, culture });
     // Skip Zod validation for now due to datetime format issues
-    const result = response as any;
+    const result = response;
 
     if (forSnapshot) {
-      return result.items.map((item: any) => ({
+      return result.items.map((item) => ({
         ...item,
         id: BLANK_UUID,
       }));
@@ -32,7 +44,7 @@ export class DocumentVersionVerificationHelper {
     const client = UmbracoManagementClient.getClient();
     const response = await client.getDocumentVersionById(versionId);
     // Skip Zod validation for now due to datetime format issues
-    const output = response as any;
+    const output = response;
     
     if (forSnapshot) {
       return {
@@ -48,10 +60,12 @@ export class DocumentVersionVerificationHelper {
     await DocumentTestHelper.cleanup(documentName);
   }
 
-  static normalizeIds(
-    versions: any | any[]
-  ): any | any[] {
-    const normalizeVersion = (version: any) => ({
+  static normalizeIds<T extends NormalizableVersion>(versions: T[]): NormalizedVersion<T>[];
+  static normalizeIds<T extends NormalizableVersion>(versions: T): NormalizedVersion<T>;
+  static normalizeIds<T extends NormalizableVersion>(
+    versions: T | T[]
+  ): NormalizedVersion<T> | NormalizedVersion<T>[] {
+    const normalizeVersion = (version: T): NormalizedVersion<T> => ({
       ...version,
       id: BLANK_UUID,
       // Normalize dates for consistent snapshots

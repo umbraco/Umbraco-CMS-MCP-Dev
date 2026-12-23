@@ -21,8 +21,8 @@ import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import { isUmbracoAtLeast } from "../../runtime-context.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const UserCollection: ToolCollectionExport = {
   metadata: {
@@ -32,7 +32,7 @@ export const UserCollection: ToolCollectionExport = {
     dependencies: ['temporary-file']
   },
   tools: (user: CurrentUserResponseModel, options?: { umbracoVersion?: string }) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     // Self-service tools (available to all authenticated users)
     tools.push(GetUserCurrentTool);

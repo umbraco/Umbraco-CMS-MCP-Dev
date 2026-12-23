@@ -2,12 +2,8 @@
 
 exports[`delete-document-blueprint should delete a document blueprint 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

@@ -28,8 +28,10 @@ describe("create-dictionary-item", () => {
   it("should create a dictionary item", async () => {
     const result = await CreateDictionaryItemTool.handler({
       name: TEST_DICTIONARY_NAME,
+      parentId: undefined,
+      id: undefined,
       translations: [{ isoCode: DEFAULT_ISO_CODE, translation: TEST_DICTIONARY_TRANSLATION }]
-    } as any, createMockRequestHandlerExtra());
+    }, createMockRequestHandlerExtra());
 
     // Validate structured response
     const responseData = validateToolResponse(CreateDictionaryItemTool, result);
@@ -47,14 +49,18 @@ describe("create-dictionary-item", () => {
     // First create the item
     await CreateDictionaryItemTool.handler({
       name: EXISTING_DICTIONARY_NAME,
+      parentId: undefined,
+      id: undefined,
       translations: [{ isoCode: DEFAULT_ISO_CODE, translation: EXISTING_DICTIONARY_TRANSLATION }]
-    } as any, createMockRequestHandlerExtra());
+    }, createMockRequestHandlerExtra());
 
     // Try to create it again
     const result = await CreateDictionaryItemTool.handler({
       name: EXISTING_DICTIONARY_NAME,
+      parentId: undefined,
+      id: undefined,
       translations: [{ isoCode: DEFAULT_ISO_CODE, translation: EXISTING_DICTIONARY_TRANSLATION }]
-    } as any, createMockRequestHandlerExtra());
+    }, createMockRequestHandlerExtra());
 
     // Verify the error response using snapshot
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
@@ -74,8 +80,9 @@ describe("create-dictionary-item", () => {
     const result = await CreateDictionaryItemTool.handler({
       name: "_Test Child Dictionary",
       parentId: parentBuilder.getId(),
+      id: undefined,
       translations: [{ isoCode: DEFAULT_ISO_CODE, translation: "_Child Translation" }]
-    } as any, createMockRequestHandlerExtra());
+    }, createMockRequestHandlerExtra());
 
     // Validate structured response
     const responseData = validateToolResponse(CreateDictionaryItemTool, result);

@@ -32,9 +32,9 @@ describe("get-data-type-tree-search", () => {
     // Assert
     const data = validateToolResponse(GetDataTypeTreeSearchTool, result);
     expect(data.total).toBeGreaterThanOrEqual(1);
-    expect(data.items.some((i: any) => i.name === TEST_DATATYPE_NAME)).toBe(true);
+    expect(data.items.some((i) => i.name === TEST_DATATYPE_NAME)).toBe(true);
     // Tree-node shape includes hasChildren — distinguishes from item search.
-    const match = data.items.find((i: any) => i.name === TEST_DATATYPE_NAME);
+    const match = data.items.find((i) => i.name === TEST_DATATYPE_NAME);
     expect(match?.hasChildren).toBeDefined();
     expect(createSnapshotResult(result)).toMatchSnapshot();
   });

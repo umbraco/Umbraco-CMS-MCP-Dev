@@ -1,7 +1,9 @@
-import CreateMediaTool from "../post/create-media.js";
+import CreateMediaTool, { createCreateMediaTool, createMediaOutputSchema } from "../post/create-media.js";
+import { z } from "zod";
 import { MediaTestHelper } from "./helpers/media-test-helper.js";
 import { UmbracoManagementClient } from "@umb-management-client";
 import { join } from "path";
+import { readFileSync } from "fs";
 import { EXAMPLE_IMAGE_PATH } from "@/constants/constants.js";
 import {
   createMockRequestHandlerExtra,
@@ -17,6 +19,8 @@ const TEST_FILE_INJECTED_NAME = "_Test Host File Injected";
 const TEST_BASE64_IMAGE_NAME = "_Test Base64 Image Upload";
 const TEST_BASE64_NO_EXT_NAME = "_Test Base64 No Extension";
 const TEST_SEED_IMAGE_NAME = "_Test Seed Image (URL fixture)";
+const TEST_BASE64_RAISED_NAME = "_Test Base64 Raised Limit.jpg";
+const TEST_BASE64_DEFAULT_LIMIT_NAME = "_Test Base64 Default Limit.jpg";
 
 const TEST_IMAGE_PATH = join(process.cwd(), EXAMPLE_IMAGE_PATH);
 const TEST_PDF_PATH = join(process.cwd(), "/src/umbraco-api/tools/media/__tests__/test-files/example.pdf");
@@ -27,16 +31,27 @@ const TEST_BASE64_IMAGE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 // depending on a particular Umbraco demo-site media-folder state.
 let testImageUrl: string;
 
+type CreateMediaOutput = z.infer<typeof createMediaOutputSchema>;
+
+// Handler args are the schema OUTPUT type, where optional fields are required-but-undefined.
+const UNSET_OPTIONAL_INPUTS = {
+  filePath: undefined,
+  fileUrl: undefined,
+  file: undefined,
+  fileAsBase64: undefined,
+  parentId: undefined,
+};
+
 describe("create-media", () => {
   setupTestEnvironment();
 
   beforeAll(async () => {
     await MediaTestHelper.cleanup(TEST_SEED_IMAGE_NAME);
     const result = await CreateMediaTool.handler(
-      { sourceType: "filePath", name: TEST_SEED_IMAGE_NAME, mediaTypeName: "Image", filePath: TEST_IMAGE_PATH } as any,
+      { ...UNSET_OPTIONAL_INPUTS, sourceType: "filePath", name: TEST_SEED_IMAGE_NAME, mediaTypeName: "Image", filePath: TEST_IMAGE_PATH },
       createMockRequestHandlerExtra(),
     );
-    const seedId = (result.structuredContent as any)?.id;
+    const seedId = (result.structuredContent as CreateMediaOutput | undefined)?.id;
     if (!seedId) {
       throw new Error(`Failed to seed URL fixture: ${JSON.stringify(result.content)}`);
     }
@@ -59,11 +74,13 @@ describe("create-media", () => {
     await MediaTestHelper.cleanup(TEST_FILE_INJECTED_NAME);
     await MediaTestHelper.cleanup(`${TEST_BASE64_IMAGE_NAME}.png`);
     await MediaTestHelper.cleanup(TEST_BASE64_NO_EXT_NAME);
+    await MediaTestHelper.cleanup(TEST_BASE64_RAISED_NAME);
+    await MediaTestHelper.cleanup(TEST_BASE64_DEFAULT_LIMIT_NAME);
   });
 
   it("should create image media", async () => {
     const result = await CreateMediaTool.handler(
-      { sourceType: "filePath", name: TEST_IMAGE_NAME, mediaTypeName: "Image", filePath: TEST_IMAGE_PATH } as any,
+      { ...UNSET_OPTIONAL_INPUTS, sourceType: "filePath", name: TEST_IMAGE_NAME, mediaTypeName: "Image", filePath: TEST_IMAGE_PATH },
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -74,7 +91,7 @@ describe("create-media", () => {
 
   it("should create file media", async () => {
     const result = await CreateMediaTool.handler(
-      { sourceType: "filePath", name: TEST_FILE_NAME, mediaTypeName: "File", filePath: TEST_PDF_PATH } as any,
+      { ...UNSET_OPTIONAL_INPUTS, sourceType: "filePath", name: TEST_FILE_NAME, mediaTypeName: "File", filePath: TEST_PDF_PATH },
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -84,7 +101,7 @@ describe("create-media", () => {
 
   it("should handle non-existent file path", async () => {
     const result = await CreateMediaTool.handler(
-      { sourceType: "filePath", name: TEST_IMAGE_NAME, mediaTypeName: "Image", filePath: "/non/existent/file.jpg" } as any,
+      { ...UNSET_OPTIONAL_INPUTS, sourceType: "filePath", name: TEST_IMAGE_NAME, mediaTypeName: "Image", filePath: "/non/existent/file.jpg" },
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -93,7 +110,7 @@ describe("create-media", () => {
 
   it("should handle invalid media type", async () => {
     const result = await CreateMediaTool.handler(
-      { sourceType: "filePath", name: TEST_IMAGE_NAME, mediaTypeName: "NonExistentMediaType", filePath: TEST_IMAGE_PATH } as any,
+      { ...UNSET_OPTIONAL_INPUTS, sourceType: "filePath", name: TEST_IMAGE_NAME, mediaTypeName: "NonExistentMediaType", filePath: TEST_IMAGE_PATH },
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -102,7 +119,7 @@ describe("create-media", () => {
 
   it("should create media from URL", async () => {
     const result = await CreateMediaTool.handler(
-      { sourceType: "url", name: TEST_URL_IMAGE_NAME, mediaTypeName: "Image", fileUrl: testImageUrl } as any,
+      { ...UNSET_OPTIONAL_INPUTS, sourceType: "url", name: TEST_URL_IMAGE_NAME, mediaTypeName: "Image", fileUrl: testImageUrl },
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -120,6 +137,7 @@ describe("create-media", () => {
   it("should create media from a host-injected file object", async () => {
     const result = await CreateMediaTool.handler(
       {
+        ...UNSET_OPTIONAL_INPUTS,
         sourceType: "file",
         name: TEST_FILE_INJECTED_NAME,
         mediaTypeName: "Image",
@@ -129,19 +147,19 @@ describe("create-media", () => {
           mime_type: "image/jpeg",
           file_name: "example.jpg",
         },
-      } as any,
+      },
       createMockRequestHandlerExtra(),
     );
     expect(result.isError).toBeFalsy();
-    expect((result.structuredContent as any)?.name).toBe(TEST_FILE_INJECTED_NAME);
-    expect((result.structuredContent as any)?.id).toMatch(/^[a-f0-9-]{36}$/);
+    expect((result.structuredContent as CreateMediaOutput | undefined)?.name).toBe(TEST_FILE_INJECTED_NAME);
+    expect((result.structuredContent as CreateMediaOutput | undefined)?.id).toMatch(/^[a-f0-9-]{36}$/);
     const found = await MediaTestHelper.findMedia(TEST_FILE_INJECTED_NAME);
     expect(found).toBeDefined();
   });
 
   it("should error clearly when sourceType=file but the file object is missing", async () => {
     const result = await CreateMediaTool.handler(
-      { sourceType: "file", name: "_Test File Missing", mediaTypeName: "Image" } as any,
+      { ...UNSET_OPTIONAL_INPUTS, sourceType: "file", name: "_Test File Missing", mediaTypeName: "Image" },
       createMockRequestHandlerExtra(),
     );
     expect(result.isError).toBe(true);
@@ -150,12 +168,51 @@ describe("create-media", () => {
 
   it("should create media from base64", async () => {
     const result = await CreateMediaTool.handler(
-      { sourceType: "base64", name: `${TEST_BASE64_IMAGE_NAME}.png`, mediaTypeName: "Image", fileAsBase64: TEST_BASE64_IMAGE } as any,
+      { ...UNSET_OPTIONAL_INPUTS, sourceType: "base64", name: `${TEST_BASE64_IMAGE_NAME}.png`, mediaTypeName: "Image", fileAsBase64: TEST_BASE64_IMAGE },
       createMockRequestHandlerExtra()
     );
     expect(createSnapshotResult(result)).toMatchSnapshot();
     const found = await MediaTestHelper.findMedia(`${TEST_BASE64_IMAGE_NAME}.png`);
     expect(found).toBeDefined();
+  });
+
+  describe("base64 upload ceiling (UMBRACO_BASE64_MAX_KB)", () => {
+    // The example JPEG (~9 KiB) plus trailing padding, so the payload is over the
+    // default 10 KiB ceiling. Uploaded as File so Umbraco stores the bytes as-is.
+    const overDefaultBase64 = Buffer.concat([readFileSync(TEST_IMAGE_PATH), Buffer.alloc(4 * 1024)]).toString("base64");
+
+    it("creates media from a payload over 10 KiB when the ceiling is raised", async () => {
+      const raisedTool = createCreateMediaTool({ allowFilePath: true, base64MaxBytes: 64 * 1024 });
+
+      const result = await raisedTool.handler(
+        { ...UNSET_OPTIONAL_INPUTS, sourceType: "base64", name: TEST_BASE64_RAISED_NAME, mediaTypeName: "File", fileAsBase64: overDefaultBase64 },
+        createMockRequestHandlerExtra(),
+      );
+
+      expect(result.isError).toBeFalsy();
+      expect((result.structuredContent as CreateMediaOutput | undefined)?.name).toBe(TEST_BASE64_RAISED_NAME);
+      const found = await MediaTestHelper.findMedia(TEST_BASE64_RAISED_NAME);
+      expect(found).toBeTruthy();
+    });
+
+    it("rejects the same payload at the default 10 KiB ceiling without creating the media item", async () => {
+      const result = await CreateMediaTool.handler(
+        { ...UNSET_OPTIONAL_INPUTS, sourceType: "base64", name: TEST_BASE64_DEFAULT_LIMIT_NAME, mediaTypeName: "File", fileAsBase64: overDefaultBase64 },
+        createMockRequestHandlerExtra(),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(validateErrorResult(result).detail).toMatch(/limit is 10,240 bytes/);
+      const found = await MediaTestHelper.findMedia(TEST_BASE64_DEFAULT_LIMIT_NAME);
+      expect(found).toBeFalsy();
+    });
+
+    it("quotes the configured ceiling in the tool and field descriptions", () => {
+      const raisedTool = createCreateMediaTool({ allowFilePath: true, base64MaxBytes: 64 * 1024 });
+
+      expect(raisedTool.description).toContain("≤64 KiB decoded");
+      expect(CreateMediaTool.description).toContain("≤10 KiB decoded");
+    });
   });
 
   describe("filename extension detection for base64", () => {
@@ -164,7 +221,7 @@ describe("create-media", () => {
       const pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
       const result = await CreateMediaTool.handler(
-        { sourceType: "base64", name: TEST_BASE64_NO_EXT_NAME, mediaTypeName: "Image", fileAsBase64: pngBase64 } as any,
+        { ...UNSET_OPTIONAL_INPUTS, sourceType: "base64", name: TEST_BASE64_NO_EXT_NAME, mediaTypeName: "Image", fileAsBase64: pngBase64 },
         createMockRequestHandlerExtra()
       );
 
@@ -181,7 +238,7 @@ describe("create-media", () => {
       const pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
       const result = await CreateMediaTool.handler(
-        { sourceType: "base64", name: `${testName}.png`, mediaTypeName: "Image", fileAsBase64: pngBase64 } as any,
+        { ...UNSET_OPTIONAL_INPUTS, sourceType: "base64", name: `${testName}.png`, mediaTypeName: "Image", fileAsBase64: pngBase64 },
         createMockRequestHandlerExtra()
       );
 
@@ -201,7 +258,7 @@ describe("create-media", () => {
       const jpegBase64 = Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]).toString('base64');
 
       const result = await CreateMediaTool.handler(
-        { sourceType: "base64", name: testName, mediaTypeName: "Image", fileAsBase64: jpegBase64 } as any,
+        { ...UNSET_OPTIONAL_INPUTS, sourceType: "base64", name: testName, mediaTypeName: "Image", fileAsBase64: jpegBase64 },
         createMockRequestHandlerExtra()
       );
 

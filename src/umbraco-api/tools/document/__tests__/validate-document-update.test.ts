@@ -57,7 +57,7 @@ describe("validate-document-update", () => {
           variants: [{ name: documentName, culture: null, segment: null }],
           template: null,
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
     expect(result).toMatchSnapshot();
@@ -72,7 +72,7 @@ describe("validate-document-update", () => {
           variants: [{ name: documentName, culture: null, segment: null }],
           template: null,
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
@@ -87,7 +87,7 @@ describe("validate-document-update", () => {
           variants: [{ name: TEST_DOCUMENT_NAME, culture: null, segment: null }],
           template: null,
         },
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
     expect(result.isError).toBe(true);

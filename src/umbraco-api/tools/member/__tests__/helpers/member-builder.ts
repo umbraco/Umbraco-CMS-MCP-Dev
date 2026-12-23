@@ -1,5 +1,5 @@
 import { UmbracoManagementClient } from "@umb-management-client";
-import { CreateMemberRequestModel } from "@/umbraco-api/schemas/index.js";
+import { CreateMemberRequestModel, MemberResponseModel } from "@/umbraco-api/schemas/index.js";
 import { postMemberBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { MemberTestHelper } from "./member-test-helper.js";
 
@@ -9,7 +9,7 @@ export class MemberBuilder {
     variants: [],
     isApproved: true,
   };
-  private createdItem: any = null;
+  private createdItem: MemberResponseModel | null | undefined = null;
 
   withName(name: string): MemberBuilder {
     this.model.variants = [
@@ -49,7 +49,7 @@ export class MemberBuilder {
 
   withValue(
     alias: string,
-    value: any,
+    value: unknown,
     culture: string | null = null,
     segment: string | null = null
   ): MemberBuilder {
@@ -101,7 +101,7 @@ export class MemberBuilder {
     return this.createdItem.id;
   }
 
-  getCreatedItem(): any {
+  getCreatedItem(): MemberResponseModel {
     if (!this.createdItem) {
       throw new Error("No member has been created yet");
     }

@@ -14,12 +14,8 @@ exports[`update-member-group should handle non-existent member group 1`] = `
 
 exports[`update-member-group should update a member group 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

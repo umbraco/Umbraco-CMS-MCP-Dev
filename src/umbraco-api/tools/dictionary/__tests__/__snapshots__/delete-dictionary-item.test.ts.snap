@@ -2,12 +2,8 @@
 
 exports[`delete-dictionary-item should delete a dictionary item 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

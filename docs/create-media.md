@@ -7,7 +7,7 @@ file. The handler dispatches on `sourceType`:
 |--------------|-------------|------------------------------|
 | `url` | Public, direct-download URL. Drive, Dropbox, Unsplash, S3 public, etc. | Streamed via a custom multipart `ReadableStream` with `duplex: "half"`. No buffer copies; source download + Umbraco upload run concurrently. Multi-MB files round-trip without timing out. |
 | `file` | Host (ChatGPT) attached or generated the file in this chat. | `_meta: { "openai/fileParams": ["file"] }` makes ChatGPT's connector populate a `{ download_url, file_id, mime_type, file_name }` object; the handler then streams from `download_url` through the same path as `url`. |
-| `base64` | Tiny inline data. | Buffered through the orval client. Cheap for <10 KB; trips token limits past that. |
+| `base64` | Tiny inline data. | Buffered through the orval client. Capped at 10 KiB decoded by default; a deployment can raise the cap with `UMBRACO_BASE64_MAX_KB` / `--umbraco-base64-max-kb` (KiB) when its callers send real bytes rather than model-typed base64. |
 | `filePath` | Local filesystem path. | Buffered through the orval client. Node stdio only — no filesystem on Workers, so the source-type is omitted from the schema there. |
 
 The `_meta` declaration is the key bit. ChatGPT's connector only injects a

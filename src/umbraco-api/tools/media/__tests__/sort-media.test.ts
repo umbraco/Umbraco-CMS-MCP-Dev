@@ -30,7 +30,7 @@ describe("sort-media", () => {
 
   it("should sort media items", async () => {
     const folderBuilder = await new MediaBuilder().withName(TEST_MEDIA_NAME).withFolderMediaType().create();
-    const media1Builder = await new MediaBuilder()
+    await new MediaBuilder()
       .withName(TEST_MEDIA_NAME)
       .withImageMediaType()
       .withImageValue(tempFileBuilder.getId())
@@ -43,21 +43,21 @@ describe("sort-media", () => {
       .withParent(folderBuilder.getId())
       .create();
 
-    var folderOrder = await folderBuilder.getChildren();
+    const folderOrder = await folderBuilder.getChildren();
 
     const result = await SortMediaTool.handler(
-      { parent: { id: folderBuilder.getId() }, sorting: [{ id: media2Builder.getId(), sortOrder: 0 }] } as any,
+      { parent: { id: folderBuilder.getId() }, sorting: [{ id: media2Builder.getId(), sortOrder: 0 }] },
       createMockRequestHandlerExtra()
     );
 
-    var folderReOrdered = await folderBuilder.getChildren();
+    const folderReOrdered = await folderBuilder.getChildren();
     expect(folderReOrdered.items).toEqual(folderOrder.items.reverse());
     expect(result).toMatchSnapshot();
   });
 
   it("should handle non-existent parent", async () => {
     const result = await SortMediaTool.handler(
-      { parent: { id: BLANK_UUID }, sorting: [] } as any,
+      { parent: { id: BLANK_UUID }, sorting: [] },
       createMockRequestHandlerExtra()
     );
     expect(result).toBeDefined();

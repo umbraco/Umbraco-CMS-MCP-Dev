@@ -5,6 +5,10 @@ import {
   getPartialViewByPathResponse,
   getPartialViewFolderByPathResponse,
 } from "@/umbraco-api/umbracoManagementAPI.zod.js";
+import { z } from "zod";
+
+export type PartialViewTreeItem = z.infer<typeof getTreePartialViewRootResponse>["items"][number];
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
 
 export const DEFAULT_PARTIAL_VIEW_CONTENT = "@* Default partial view content *@\n<p>Default content</p>";
 
@@ -14,7 +18,7 @@ export class PartialViewHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getPartialViewByPath(path);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -24,7 +28,7 @@ export class PartialViewHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getPartialViewFolderByPath(path);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -41,11 +45,11 @@ export class PartialViewHelper {
     return getPartialViewFolderByPathResponse.parse(response);
   }
 
-  static findByName(items: any[], name: string) {
+  static findByName(items: PartialViewTreeItem[], name: string) {
     return items.find((item) => item.name === name);
   }
 
-  static async findPartialView(name: string): Promise<any | undefined> {
+  static async findPartialView(name: string): Promise<PartialViewTreeItem | undefined> {
     try {
       const client = UmbracoManagementClient.getClient();
 
@@ -58,7 +62,7 @@ export class PartialViewHelper {
       }
 
       // Recursively check children
-      const checkChildren = async (items: any[]): Promise<any | undefined> => {
+      const checkChildren = async (items: PartialViewTreeItem[]): Promise<PartialViewTreeItem | undefined> => {
         for (const item of items) {
           if (item.hasChildren) {
             try {
@@ -132,16 +136,16 @@ export class PartialViewHelper {
         // For files, just delete directly
         try {
           await client.deletePartialViewByPath(mainItem.path);
-        } catch (error) {
+        } catch {
           // Ignore deletion errors during cleanup
         }
       }
-    } catch (error) {
+    } catch {
       // Ignore all cleanup errors - same pattern as other entity helpers
     }
   }
 
-  private static async cleanupFolderRecursively(folderPath: string, client: any): Promise<void> {
+  private static async cleanupFolderRecursively(folderPath: string, client: ManagementClient): Promise<void> {
     try {
       // Get all children of this folder
       const childrenResponse = await client.getTreePartialViewChildren({
@@ -170,7 +174,7 @@ export class PartialViewHelper {
       } catch (error) {
         console.error(`Error cleaning up folder ${folderPath}:`, error);
       }
-    } catch (error) {
+    } catch {
       // If we can't get children, try to delete the folder anyway
       try {
         await client.deletePartialViewFolderByPath(folderPath);

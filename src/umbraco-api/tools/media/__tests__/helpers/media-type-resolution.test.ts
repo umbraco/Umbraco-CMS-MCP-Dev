@@ -9,6 +9,7 @@
 import {
   clearMediaTypeIdCache,
   setCustomTransport,
+  type CustomTransport,
   FOLDER_MEDIA_TYPE_ID,
   IMAGE_MEDIA_TYPE_ID,
   FILE_MEDIA_TYPE_ID,
@@ -20,7 +21,8 @@ import {
 } from "@umbraco-cms/mcp-server-sdk/testing";
 import CreateMediaFolderTool from "../../post/create-media-folder.js";
 import CreateMediaTool from "../../post/create-media.js";
-import CreateMediaMultipleTool from "../../post/create-media-multiple.js";
+import CreateMediaMultipleTool, { createMediaMultipleOutputSchema } from "../../post/create-media-multiple.js";
+import { z } from "zod";
 import {
   fetchMediaTypeId,
   uploadMediaFile,
@@ -55,12 +57,17 @@ const PRE_8_14_SITE: FakeMediaType[] = UPGRADED_SITE.filter((mt) =>
 
 const CREATED_MEDIA_ID = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
 
-let postedMedia: any[] = [];
+// The media body the upload helpers POST (includes editorAlias on each value).
+type PostedMedia = { mediaType: { id: string }; values: Array<{ editorAlias?: string; value?: unknown }> };
+type CreateMediaMultipleOutput = z.infer<typeof createMediaMultipleOutputSchema>;
+
+let postedMedia: PostedMedia[] = [];
 
 function serveSite(mediaTypes: FakeMediaType[]) {
   postedMedia = [];
-  setCustomTransport((async (config: any, options: any) => {
-    const { url, method, params, data } = config;
+  setCustomTransport((async (config: Parameters<CustomTransport>[0], options: Parameters<CustomTransport>[1]) => {
+    const { url, method, params } = config;
+    const data = config.data as PostedMedia;
 
     if (method === "GET" && url === `${API}/item/media-type/search`) {
       const query = String(params?.query ?? "").toLowerCase();
@@ -101,7 +108,7 @@ function serveSite(mediaTypes: FakeMediaType[]) {
     }
 
     throw new Error(`Unexpected request in fake site: ${method} ${url}`);
-  }) as any);
+  }) as CustomTransport);
 }
 
 const TINY_PNG_BASE64 =
@@ -139,7 +146,7 @@ describe("media type resolution on upgraded sites", () => {
       serveSite(UPGRADED_SITE);
 
       const result = await CreateMediaFolderTool.handler(
-        { name: "Upgraded Folder" } as any,
+        { name: "Upgraded Folder", parentId: undefined },
         createMockRequestHandlerExtra()
       );
 
@@ -154,7 +161,7 @@ describe("media type resolution on upgraded sites", () => {
       serveSite(UPGRADED_SITE.filter((mt) => mt.alias !== "Folder"));
 
       const result = await CreateMediaFolderTool.handler(
-        { name: "No Folder Type" } as any,
+        { name: "No Folder Type", parentId: undefined },
         createMockRequestHandlerExtra()
       );
 
@@ -267,16 +274,20 @@ describe("media type resolution on upgraded sites", () => {
 
   describe("tool results", () => {
     const base64Input = {
-      sourceType: "base64",
+      sourceType: "base64" as const,
       name: "clip.mp4",
       mediaTypeName: "Video",
       fileAsBase64: TINY_PNG_BASE64,
+      filePath: undefined,
+      fileUrl: undefined,
+      file: undefined,
+      parentId: undefined,
     };
 
     it("create-media says the video was created as File on a site without Video", async () => {
       serveSite(PRE_8_14_SITE);
 
-      const result = await CreateMediaTool.handler(base64Input as any, createMockRequestHandlerExtra());
+      const result = await CreateMediaTool.handler(base64Input, createMockRequestHandlerExtra());
 
       expect(result.isError).toBeFalsy();
       expect(getStructuredContent(result)).toEqual({
@@ -290,7 +301,7 @@ describe("media type resolution on upgraded sites", () => {
     it("create-media keeps the plain success message when Video exists", async () => {
       serveSite(UPGRADED_SITE);
 
-      const result = await CreateMediaTool.handler(base64Input as any, createMockRequestHandlerExtra());
+      const result = await CreateMediaTool.handler(base64Input, createMockRequestHandlerExtra());
 
       expect(getStructuredContent(result)).toEqual({
         message: `Media "clip.mp4" created successfully`,
@@ -308,11 +319,12 @@ describe("media type resolution on upgraded sites", () => {
         const result = await CreateMediaMultipleTool.handler(
           {
             sourceType: "url",
+            parentId: undefined,
             files: [
               { name: "clip.mp4", fileUrl: "https://files.example/clip.mp4", mediaTypeName: "Video" },
               { name: "doc.txt", fileUrl: "https://files.example/doc.txt" },
             ],
-          } as any,
+          },
           createMockRequestHandlerExtra()
         );
 
@@ -327,7 +339,7 @@ describe("media type resolution on upgraded sites", () => {
             { success: true, name: "doc.txt", id: CREATED_MEDIA_ID },
           ],
         });
-        expect((getStructuredContent(result) as any).results[1]).not.toHaveProperty("warning");
+        expect((getStructuredContent(result) as CreateMediaMultipleOutput).results[1]).not.toHaveProperty("warning");
       } finally {
         globalThis.fetch = realFetch;
       }

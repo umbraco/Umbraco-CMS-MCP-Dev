@@ -1,8 +1,11 @@
 import { sections } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/currentUserResponseModel.js";
-import { setUmbracoVersion, setAllowFilePathUploads } from "../collections.js";
-import { getUmbracoVersion, isUmbracoAtLeast } from "../umbraco-api/runtime-context.js";
+import { setUmbracoVersion, setAllowFilePathUploads, configureBase64MaxKb } from "../collections.js";
+import { getBase64MaxBytes, getUmbracoVersion, isUmbracoAtLeast } from "../umbraco-api/runtime-context.js";
 import { MediaCollection } from "../umbraco-api/tools/media/index.js";
+import { z } from "zod";
+
+type CreateMediaInputShape = { sourceType: z.ZodEnum };
 
 // Regression test for #563: in-process consumers that import
 // "@umbraco-cms/mcp-dev/collections" instead of spawning the stdio process
@@ -27,6 +30,7 @@ describe("./collections exports the runtime setters src/index.ts uses at startup
   afterEach(() => {
     setUmbracoVersion("18.0.0");
     setAllowFilePathUploads(false);
+    configureBase64MaxKb(undefined);
   });
 
   it("wires setUmbracoVersion from ./collections to the shared runtime-context version state", () => {
@@ -45,11 +49,22 @@ describe("./collections exports the runtime setters src/index.ts uses at startup
     setAllowFilePathUploads(false);
     const createMediaWithout = MediaCollection.tools(userMock).find((t) => t.name === "create-media");
     expect(createMediaWithout).toBeDefined();
-    expect((createMediaWithout!.inputSchema as any).sourceType.options).not.toContain("filePath");
+    expect((createMediaWithout!.inputSchema as CreateMediaInputShape).sourceType.options).not.toContain("filePath");
 
     setAllowFilePathUploads(true);
     const createMediaWith = MediaCollection.tools(userMock).find((t) => t.name === "create-media");
     expect(createMediaWith).toBeDefined();
-    expect((createMediaWith!.inputSchema as any).sourceType.options).toContain("filePath");
+    expect((createMediaWith!.inputSchema as CreateMediaInputShape).sourceType.options).toContain("filePath");
+  });
+
+  it("wires configureBase64MaxKb from ./collections to create-media's base64 ceiling in collection.tools(user)", () => {
+    const userMock = {
+      allowedSections: [sections.media],
+    } as Partial<CurrentUserResponseModel> as CurrentUserResponseModel;
+
+    configureBase64MaxKb("2048");
+    expect(getBase64MaxBytes()).toBe(2048 * 1024);
+    const createMedia = MediaCollection.tools(userMock).find((t) => t.name === "create-media");
+    expect(createMedia?.description).toContain("≤2048 KiB decoded");
   });
 });

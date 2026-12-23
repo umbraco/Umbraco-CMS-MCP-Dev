@@ -4,12 +4,13 @@ import { DocumentBuilder } from "./helpers/document-builder.js";
 import { DocumentTestHelper } from "./helpers/document-test-helper.js";
 import { UmbracoManagementClient } from "@umb-management-client";
 import {
-  BLANK_UUID,
-} from "@umbraco-cms/mcp-server-sdk";
-import {
   createMockRequestHandlerExtra,
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";
+
+// Partial client mocks stub only the methods each test exercises, so they cannot satisfy the
+// full client type and are cast via `unknown`.
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
 
 const TEST_ROOT_NAME = "_Test PublishWithDescendants Root";
 const TEST_CHILD_NAMES = [
@@ -65,13 +66,13 @@ describe("publish-document-with-descendants", () => {
     if (!root) throw new Error("Root document not found");
 
     expect(root.documentType).toBeDefined();
-    expect(root.variants.some((v: any) => v.state === "Published")).toBe(true);
+    expect(root.variants.some((v) => v.state === "Published")).toBe(true);
     for (const name of TEST_CHILD_NAMES) {
       const child = await DocumentTestHelper.findDocument(name);
       expect(child).toBeDefined();
       if (!child) throw new Error(`Child document '${name}' not found`);
       expect(child.documentType).toBeDefined();
-      expect(child.variants.some((v: any) => v.state === "Published")).toBe(
+      expect(child.variants.some((v) => v.state === "Published")).toBe(
         true
       );
     }
@@ -102,8 +103,8 @@ describe("publish-document-with-descendants - polling failure modes", () => {
     // Speed through the 1-second poll interval without waiting for real time.
     jest.spyOn(global, "setTimeout").mockImplementation(((fn: () => void) => {
       fn();
-      return 0 as any;
-    }) as any);
+      return 0;
+    }) as typeof setTimeout);
   });
 
   afterEach(() => {
@@ -132,9 +133,9 @@ describe("publish-document-with-descendants - polling failure modes", () => {
         statusText: "Bad Request",
         data: failedBranchProblem,
       })),
-    } as any);
+    } as unknown as ManagementClient);
 
-    const result: any = await PublishDocumentWithDescendantsTool.handler(
+    const result = await PublishDocumentWithDescendantsTool.handler(
       {
         id: DOC_ID,
         data: { includeUnpublishedDescendants: true, cultures: [] },
@@ -143,7 +144,7 @@ describe("publish-document-with-descendants - polling failure modes", () => {
     );
 
     expect(result.isError).toBe(true);
-    expect(JSON.parse(result.content[0].text)).toEqual({
+    expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual({
       ...failedBranchProblem,
       documentId: DOC_ID,
       taskId: TASK_ID,
@@ -161,9 +162,9 @@ describe("publish-document-with-descendants - polling failure modes", () => {
         statusText: "Internal Server Error",
         data: undefined,
       })),
-    } as any);
+    } as unknown as ManagementClient);
 
-    const result: any = await PublishDocumentWithDescendantsTool.handler(
+    const result = await PublishDocumentWithDescendantsTool.handler(
       {
         id: DOC_ID,
         data: { includeUnpublishedDescendants: true, cultures: [] },
@@ -172,7 +173,7 @@ describe("publish-document-with-descendants - polling failure modes", () => {
     );
 
     expect(result.isError).toBe(true);
-    const body = JSON.parse(result.content[0].text);
+    const body = JSON.parse((result.content[0] as { text: string }).text);
     expect(body.status).toBe(500);
     expect(body.taskId).toBe(TASK_ID);
     expect(body.documentId).toBe(DOC_ID);
@@ -198,9 +199,9 @@ describe("publish-document-with-descendants - polling failure modes", () => {
         isComplete: false,
       })),
       getDocumentByIdPublishWithDescendantsResultByTaskId: getResult,
-    } as any);
+    } as unknown as ManagementClient);
 
-    const result: any = await PublishDocumentWithDescendantsTool.handler(
+    const result = await PublishDocumentWithDescendantsTool.handler(
       {
         id: DOC_ID,
         data: { includeUnpublishedDescendants: true, cultures: [] },
@@ -209,7 +210,7 @@ describe("publish-document-with-descendants - polling failure modes", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    expect(result.content[0].text).toBe("\"\"");
+    expect(result.structuredContent).toEqual({});
     expect(getResult).toHaveBeenCalledTimes(2);
   });
 
@@ -222,9 +223,9 @@ describe("publish-document-with-descendants - polling failure modes", () => {
       getDocumentByIdPublishWithDescendantsResultByTaskId: jest.fn(async () => {
         throw new Error("network boom");
       }),
-    } as any);
+    } as unknown as ManagementClient);
 
-    const result: any = await PublishDocumentWithDescendantsTool.handler(
+    const result = await PublishDocumentWithDescendantsTool.handler(
       {
         id: DOC_ID,
         data: { includeUnpublishedDescendants: true, cultures: [] },
@@ -233,7 +234,7 @@ describe("publish-document-with-descendants - polling failure modes", () => {
     );
 
     expect(result.isError).toBe(true);
-    const body = JSON.parse(result.content[0].text);
+    const body = JSON.parse((result.content[0] as { text: string }).text);
     expect(body.taskId).toBe(TASK_ID);
     expect(body.detail).toContain("network boom");
     expect(body.status).toBe(500);
@@ -250,9 +251,9 @@ describe("publish-document-with-descendants - polling failure modes", () => {
         statusText: "OK",
         data: { taskId: TASK_ID, isComplete: false },
       })),
-    } as any);
+    } as unknown as ManagementClient);
 
-    const result: any = await PublishDocumentWithDescendantsTool.handler(
+    const result = await PublishDocumentWithDescendantsTool.handler(
       {
         id: DOC_ID,
         data: { includeUnpublishedDescendants: true, cultures: [] },
@@ -261,7 +262,7 @@ describe("publish-document-with-descendants - polling failure modes", () => {
     );
 
     expect(result.isError).toBeFalsy();
-    const body = JSON.parse(result.content[0].text);
+    const body = result.structuredContent as { status: string; taskId: string; message: string };
     expect(body.status).toBe("in-progress");
     expect(body.taskId).toBe(TASK_ID);
     expect(body.message).toContain("get-document-publish-with-descendants-result");

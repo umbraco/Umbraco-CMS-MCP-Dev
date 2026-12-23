@@ -7,7 +7,7 @@ export class UserGroupTestHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getUserGroupById(id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

@@ -1,5 +1,4 @@
 import { WebhookBuilder } from "./webhook-builder.js";
-import { jest } from "@jest/globals";
 import {
   CONTENT_DELETED_EVENT,
   CONTENT_PUBLISHED_EVENT,

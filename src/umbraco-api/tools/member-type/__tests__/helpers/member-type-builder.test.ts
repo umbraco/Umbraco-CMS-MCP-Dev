@@ -1,5 +1,4 @@
 import { MemberTypeBuilder } from "./member-type-builder.js";
-import { jest } from "@jest/globals";
 
 describe("MemberTypeBuilder", () => {
   let builder: MemberTypeBuilder;

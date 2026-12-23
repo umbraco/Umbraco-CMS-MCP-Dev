@@ -5,8 +5,8 @@ import PostModelsBuilderBuildTool from "./post/post-models-builder-build.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const ModelsBuilderCollection: ToolCollectionExport = {
   metadata: {
@@ -17,7 +17,7 @@ export const ModelsBuilderCollection: ToolCollectionExport = {
   },
   tools: (user: CurrentUserResponseModel) => {
 
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     if (AuthorizationPolicies.SectionAccessSettings(user)) {
       tools.push(GetModelsBuilderDashboardTool);

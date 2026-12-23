@@ -1,12 +1,12 @@
 import { UmbracoManagementClient } from "@umb-management-client";
 import { CreateStylesheetRequestModel } from "@/umbraco-api/schemas/index.js";
 import { postStylesheetBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
-import { DEFAULT_STYLESHEET_CONTENT } from "./stylesheet-helper.js";
+import { type StylesheetTreeItem, DEFAULT_STYLESHEET_CONTENT } from "./stylesheet-helper.js";
 
 export class StylesheetBuilder {
   private model: Partial<CreateStylesheetRequestModel> = {};
   private createdPath: string | null = null;
-  private createdItem: any | null = null;
+  private createdItem: StylesheetTreeItem | null = null;
 
   withName(name: string): StylesheetBuilder {
     // Ensure the name ends with .css extension
@@ -69,7 +69,7 @@ export class StylesheetBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getStylesheetByPath(this.createdPath);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -81,7 +81,7 @@ export class StylesheetBuilder {
     return this.createdPath;
   }
 
-  getItem(): any {
+  getItem(): StylesheetTreeItem {
     if (!this.createdItem) {
       throw new Error("No stylesheet has been created yet");
     }

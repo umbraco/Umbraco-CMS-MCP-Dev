@@ -28,6 +28,10 @@ jest.unstable_mockModule("fs", () => {
 // Import the functions (after mocking)
 const { createFilePayload, fetchMediaTypeId } = await import("../../post/helpers/media-upload-helpers.js");
 
+type MediaTypeSearchClient = Parameters<typeof fetchMediaTypeId>[0];
+type MediaTypeSearch = MediaTypeSearchClient["getItemMediaTypeSearch"];
+type MediaTypeSearchResult = Awaited<ReturnType<MediaTypeSearch>>;
+
 describe("media-upload-helpers", () => {
   beforeEach(() => {
     writeFileSyncCalls = 0;
@@ -126,6 +130,127 @@ describe("media-upload-helpers", () => {
       );
       expect((data as Buffer).byteLength).toBe(10 * 1024);
     });
+
+    it("accepts a payload over 10 KiB when the ceiling is raised (UMBRACO_BASE64_MAX_KB)", async () => {
+      const bytes = Buffer.alloc(11 * 1024, 0x41);
+
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        bytes.toString("base64"),
+        "raised-limit.bin",
+        64 * 1024,
+      );
+      expect((data as Buffer).byteLength).toBe(bytes.byteLength);
+    });
+
+    it("rejects a payload above a raised ceiling, quoting that ceiling", async () => {
+      const tooBig = Buffer.alloc(65 * 1024, 0x41).toString("base64");
+
+      await expect(
+        createFilePayload("base64", undefined, undefined, tooBig, "over-raised.bin", 64 * 1024),
+      ).rejects.toThrow(/base64 upload rejected: decoded payload is ~[\d,]+ bytes \(limit is 65,536 bytes\)/);
+    });
+
+    it("accepts line-wrapped (MIME-style) base64 just under the limit", async () => {
+      // Decoded size is comfortably under the 10 KiB (10,240-byte) default
+      // limit, but line-wrapping at 76 chars inflates the raw string enough
+      // that the old whitespace-counting estimate pushed it over.
+      const bytes = Buffer.alloc(10200, 0x41);
+      const raw = bytes.toString("base64");
+      const wrapped = (raw.match(/.{1,76}/g) ?? []).join("\n") + "\n";
+
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        wrapped,
+        "wrapped.bin",
+      );
+      expect((data as Buffer).byteLength).toBe(bytes.byteLength);
+      expect((data as Buffer).equals(bytes)).toBe(true);
+    });
+
+    it("strips a data: URL prefix and decodes to the exact original bytes", async () => {
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const dataUrl = `data:image/png;base64,${png.toString("base64")}`;
+
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        dataUrl,
+        "from-data-url.png",
+      );
+
+      expect(Buffer.isBuffer(data)).toBe(true);
+      expect((data as Buffer).equals(png)).toBe(true);
+    });
+
+    it("rejects a data: string that isn't a base64 data URL", async () => {
+      await expect(
+        createFilePayload("base64", undefined, undefined, "data:text/plain,not-base64", "bad.txt"),
+      ).rejects.toThrow(/data:<mime>;base64,/);
+    });
+
+    it("strips a data: URL prefix even with leading whitespace before it", async () => {
+      // A leading newline/space before "data:" must not defeat the prefix
+      // check — otherwise it's silently whitespace-stripped into a literal
+      // "data:...;base64," string and decoded as misaligned garbage bytes,
+      // the exact corruption this helper exists to prevent.
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const dataUrl = `\n  data:image/png;base64,${png.toString("base64")}`;
+
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        dataUrl,
+        "leading-ws-data-url.png",
+      );
+
+      expect(Buffer.isBuffer(data)).toBe(true);
+      expect((data as Buffer).equals(png)).toBe(true);
+    });
+
+    it("strips a data: URL prefix whose mime type carries extra ;-separated parameters", async () => {
+      // A `charset` (or other) parameter before `;base64,` is still a valid
+      // data: URL shape — only the mime type itself is ignored.
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const dataUrl = `data:image/png;charset=utf-8;base64,${png.toString("base64")}`;
+
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        dataUrl,
+        "multi-param-data-url.png",
+      );
+
+      expect(Buffer.isBuffer(data)).toBe(true);
+      expect((data as Buffer).equals(png)).toBe(true);
+    });
+
+    it("accepts line-wrapped base64 with trailing whitespace after padding, just under the limit", async () => {
+      // Length not divisible by 3, so the base64 encoding ends in "="
+      // padding — trailing whitespace after that padding breaks a naive
+      // endsWith("=") check unless whitespace is stripped first.
+      const bytes = Buffer.alloc(10199, 0x42);
+      const raw = bytes.toString("base64");
+      expect(raw.endsWith("=")).toBe(true); // sanity: this payload actually has padding
+      const wrapped = (raw.match(/.{1,76}/g) ?? []).join("\n") + "\n";
+
+      const { data } = await createFilePayload(
+        "base64",
+        undefined,
+        undefined,
+        wrapped,
+        "padded-wrapped.bin",
+      );
+      expect((data as Buffer).byteLength).toBe(bytes.byteLength);
+      expect((data as Buffer).equals(bytes)).toBe(true);
+    });
   });
 
   describe("createFilePayload - url source", () => {
@@ -202,13 +327,13 @@ describe("media-upload-helpers", () => {
     describe("custom media types", () => {
       it("should query API for custom media type", async () => {
         const customId = "custom-guid-12345";
-        const mockFn: any = jest.fn();
+        const mockFn = jest.fn<MediaTypeSearch>();
         mockFn.mockResolvedValue({
           items: [
             { name: "Custom Type", id: customId }
           ]
-        });
-        const mockClient: any = {
+        } as MediaTypeSearchResult);
+        const mockClient: MediaTypeSearchClient = {
           getItemMediaTypeSearch: mockFn
         };
 
@@ -219,11 +344,11 @@ describe("media-upload-helpers", () => {
       });
 
       it("should throw error for non-existent custom type", async () => {
-        const mockFn: any = jest.fn();
+        const mockFn = jest.fn<MediaTypeSearch>();
         mockFn.mockResolvedValue({
-          items: []
-        });
-        const mockClient: any = {
+          items: [] as MediaTypeSearchResult["items"]
+        } as MediaTypeSearchResult);
+        const mockClient: MediaTypeSearchClient = {
           getItemMediaTypeSearch: mockFn
         };
 
@@ -236,14 +361,14 @@ describe("media-upload-helpers", () => {
 
       it("should handle custom type with case-insensitive search", async () => {
         const customId = "custom-guid-67890";
-        const mockFn: any = jest.fn();
+        const mockFn = jest.fn<MediaTypeSearch>();
         mockFn.mockResolvedValue({
           items: [
             { name: "My Custom Type", id: customId },
             { name: "Other Type", id: "other-id" }
           ]
-        });
-        const mockClient: any = {
+        } as MediaTypeSearchResult);
+        const mockClient: MediaTypeSearchClient = {
           getItemMediaTypeSearch: mockFn
         };
 

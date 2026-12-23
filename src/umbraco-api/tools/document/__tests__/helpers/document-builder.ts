@@ -1,5 +1,9 @@
 import { UmbracoManagementClient } from "@umb-management-client";
-import { CreateDocumentRequestModel } from "@/umbraco-api/schemas/index.js";
+import {
+  CreateDocumentRequestModel,
+  DocumentTreeItemResponseModel,
+  UpdateDocumentRequestModel,
+} from "@/umbraco-api/schemas/index.js";
 import { postDocumentBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { DocumentTestHelper } from "./document-test-helper.js";
 import {
@@ -8,6 +12,11 @@ import {
 } from "../../../../../constants/constants.js";
 
 export const TEST_DOMAIN = { domainName: "example.com", isoCode: "en-US" };
+
+// The created item is looked up from the tree; updateName() also forwards
+// template/values, which tree items do not carry.
+type CreatedDocumentItem = DocumentTreeItemResponseModel &
+  Partial<Pick<UpdateDocumentRequestModel, "template" | "values">>;
 
 export class DocumentBuilder {
   private model: Partial<CreateDocumentRequestModel> = {
@@ -18,7 +27,7 @@ export class DocumentBuilder {
     // documentType is not set by default
   };
 
-  private createdItem: any = null;
+  private createdItem: CreatedDocumentItem | null | undefined = null;
 
   withName(name: string): DocumentBuilder {
     this.model.variants = [
@@ -53,7 +62,7 @@ export class DocumentBuilder {
 
   withValue(
     alias: string,
-    value: any,
+    value: unknown,
     culture: string | null = null,
     segment: string | null = null
   ): DocumentBuilder {
@@ -112,7 +121,7 @@ export class DocumentBuilder {
     return this.createdItem.id;
   }
 
-  getCreatedItem(): any {
+  getCreatedItem(): CreatedDocumentItem {
     if (!this.createdItem) {
       throw new Error("No document has been created yet");
     }
@@ -167,12 +176,14 @@ export class DocumentBuilder {
   async updateName(newName: string): Promise<DocumentBuilder> {
     const client = UmbracoManagementClient.getClient();
 
-    this.createdItem.variants[0].name = newName;
+    const item = this.createdItem!;
+    item.variants[0].name = newName;
 
-    await client.putDocumentById(this.createdItem.id, {
-      template: this.createdItem.template,
-      values: this.createdItem.values,
-      variants: this.createdItem.variants,
+    // Tree items carry no values; they are forwarded as-is (undefined) like before.
+    await client.putDocumentById(item.id, {
+      template: item.template,
+      values: item.values!,
+      variants: item.variants,
     });
 
     return this;

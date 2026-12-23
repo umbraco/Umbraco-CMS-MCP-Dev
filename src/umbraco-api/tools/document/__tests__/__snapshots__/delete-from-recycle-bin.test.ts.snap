@@ -2,12 +2,8 @@
 
 exports[`delete-from-recycle-bin should delete a document from the recycle bin by id 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

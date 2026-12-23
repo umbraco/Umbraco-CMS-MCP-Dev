@@ -3,7 +3,6 @@ import { DocumentTypeBuilder } from "./helpers/document-type-builder.js";
 import { DocumentTypeTestHelper } from "./helpers/document-type-test-helper.js";
 import {
   createMockRequestHandlerExtra,
-  getResultText,
   normalizeErrorResponse,
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";
@@ -20,7 +19,17 @@ describe("validate-document-type-post", () => {
 
   it("should validate a valid document type (POST)", async () => {
     const model = new DocumentTypeBuilder().withName(TEST_DOCTYPE_NAME).build();
-    const result = await ValidateDocumentTypePostTool.handler(model as any, createMockRequestHandlerExtra());
+    const result = await ValidateDocumentTypePostTool.handler(
+      {
+        defaultTemplate: undefined,
+        parent: undefined,
+        id: undefined,
+        description: undefined,
+        collection: undefined,
+        ...model,
+      },
+      createMockRequestHandlerExtra()
+    );
     expect(result).toMatchSnapshot();
   });
 
@@ -41,7 +50,8 @@ describe("validate-document-type-post", () => {
       allowedDocumentTypes: [],
       compositions: [],
     };
-    const result = await ValidateDocumentTypePostTool.handler(invalidModel as any, createMockRequestHandlerExtra());
+    // @ts-expect-error -- deliberately invalid input (empty required fields; optional keys omitted) to exercise API validation
+    const result = await ValidateDocumentTypePostTool.handler(invalidModel, createMockRequestHandlerExtra());
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
   });
 });

@@ -51,7 +51,7 @@ describe("get-static-file-children", () => {
       expect(isValidStructure).toBe(true);
 
       // Verify all children have the correct parent
-      data.items.forEach((item: any) => {
+      data.items.forEach((item) => {
         if (item.parent) {
           expect(item.parent.path).toBe(testFolder.path);
         }
@@ -121,10 +121,10 @@ describe("get-static-file-children", () => {
     const totalItems = initialData.total || 0;
 
     // Only test cursor if there are items and a next page
-    if (totalItems > 1 && (initialData as any).nextCursor) {
+    if (totalItems > 1 && (initialData as CursorPaginatedResult).nextCursor) {
       // Act
       const result = await GetStaticFileChildrenTool.handler(
-        { parentPath: testFolder.path, cursor: (initialData as any).nextCursor },
+        { parentPath: testFolder.path, cursor: (initialData as CursorPaginatedResult).nextCursor },
         createMockRequestHandlerExtra()
       );
 

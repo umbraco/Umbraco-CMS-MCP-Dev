@@ -10,7 +10,7 @@ describe("get-member-configuration", () => {
 
   it("should get member configuration", async () => {
     const result = await GetMemberConfigurationTool.handler(
-      {} as any,
+      {},
       createMockRequestHandlerExtra()
     );
 

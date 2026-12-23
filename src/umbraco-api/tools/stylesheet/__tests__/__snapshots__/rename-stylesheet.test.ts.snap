@@ -14,11 +14,9 @@ exports[`rename-stylesheet should handle non-existent stylesheet 1`] = `
 
 exports[`rename-stylesheet should rename a stylesheet 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {
+    "path": "/_RenamedStylesheet.css",
+  },
 }
 `;

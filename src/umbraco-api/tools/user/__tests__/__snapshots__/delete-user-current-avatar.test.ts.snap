@@ -2,11 +2,7 @@
 
 exports[`delete-user-current-avatar should delete the avatar for the current user 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

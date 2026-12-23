@@ -54,7 +54,7 @@ describe("get-data-type-siblings", () => {
 
     // Act - Get siblings using one of the items as target
     const result = await GetDataTypeSiblingsTool.handler(
-      { target: sibling1Builder.getId() } as any,
+      { target: sibling1Builder.getId(), before: undefined, after: undefined, foldersOnly: undefined },
       createMockRequestHandlerExtra()
     );
 
@@ -66,7 +66,7 @@ describe("get-data-type-siblings", () => {
   it("should handle non-existent target", async () => {
     // Act - Try to get siblings for non-existent item
     const result = await GetDataTypeSiblingsTool.handler(
-      { target: BLANK_UUID } as any,
+      { target: BLANK_UUID, before: undefined, after: undefined, foldersOnly: undefined },
       createMockRequestHandlerExtra()
     );
 

@@ -6,8 +6,8 @@ import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const DocumentVersionCollection: ToolCollectionExport = {
   metadata: {
@@ -17,7 +17,7 @@ export const DocumentVersionCollection: ToolCollectionExport = {
     dependencies: ['document']
   },
   tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     if (AuthorizationPolicies.SectionAccessContent(user)) {
       tools.push(GetDocumentVersionTool);

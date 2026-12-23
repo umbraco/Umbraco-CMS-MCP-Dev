@@ -2,12 +2,8 @@
 
 exports[`delete-user-avatar-by-id should delete avatar for user by id 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
@@ -25,11 +21,7 @@ exports[`delete-user-avatar-by-id should handle non-existent user id 1`] = `
 
 exports[`delete-user-avatar-by-id should handle user without avatar 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

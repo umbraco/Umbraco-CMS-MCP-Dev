@@ -14,11 +14,7 @@ exports[`update-and-publish-document should handle updating and publishing a non
 
 exports[`update-and-publish-document should update and publish an invariant document with an empty culturesToPublish array 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

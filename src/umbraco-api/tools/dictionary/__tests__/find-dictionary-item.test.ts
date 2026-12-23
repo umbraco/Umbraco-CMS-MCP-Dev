@@ -32,7 +32,7 @@ describe("find-dictionary-item", () => {
     const result = await FindDictionaryItemTool.handler(
       {
         filter: TEST_DICTIONARY_NAME,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -43,7 +43,7 @@ describe("find-dictionary-item", () => {
     const result = await FindDictionaryItemTool.handler(
       {
         filter: "Non Existent Dictionary",
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

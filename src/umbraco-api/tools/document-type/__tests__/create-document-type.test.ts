@@ -20,6 +20,13 @@ const EXISTING_DOCTYPE_NAME = "_Existing DocumentType";
 const TEST_FOLDER_NAME = "_Test Folder DocumentType";
 const TEST_DOCTYPE_WITH_PARENT_NAME = "_Test DocumentType With Parent";
 
+// Handler args are the schema's output type, where optional keys are required-but-undefined.
+const UNSET_OPTIONAL_ARGS = {
+  description: undefined,
+  parentId: undefined,
+  collection: undefined,
+};
+
 describe("create-document-type", () => {
   setupTestEnvironment();
 
@@ -44,7 +51,7 @@ describe("create-document-type", () => {
     };
 
     // Create the document type
-    const result = await CreateDocumentTypeTool.handler(docTypeModel as any, createMockRequestHandlerExtra());
+    const result = await CreateDocumentTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...docTypeModel }, createMockRequestHandlerExtra());
 
     // Extract ID for normalization
     const responseData = validateToolResponse(CreateDocumentTypeTool, result);
@@ -72,10 +79,10 @@ describe("create-document-type", () => {
     };
 
     // First create the document type
-    await CreateDocumentTypeTool.handler(docTypeModel as any, createMockRequestHandlerExtra());
+    await CreateDocumentTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...docTypeModel }, createMockRequestHandlerExtra());
 
     // Try to create it again
-    const result = await CreateDocumentTypeTool.handler(docTypeModel as any, createMockRequestHandlerExtra());
+    const result = await CreateDocumentTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...docTypeModel }, createMockRequestHandlerExtra());
 
     // Verify the error response using snapshot
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
@@ -101,7 +108,7 @@ describe("create-document-type", () => {
       ]
     };
 
-    const result = await CreateDocumentTypeTool.handler(docTypeModel as any, createMockRequestHandlerExtra());
+    const result = await CreateDocumentTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...docTypeModel }, createMockRequestHandlerExtra());
 
     // Extract ID for normalization
     const responseData = validateToolResponse(CreateDocumentTypeTool, result);
@@ -135,7 +142,7 @@ describe("create-document-type", () => {
     };
 
     // Act: Create the document type
-    const result = await CreateDocumentTypeTool.handler(docTypeModel as any, createMockRequestHandlerExtra());
+    const result = await CreateDocumentTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...docTypeModel }, createMockRequestHandlerExtra());
 
     // Extract ID for normalization
     const responseData = validateToolResponse(CreateDocumentTypeTool, result);
@@ -170,13 +177,13 @@ describe("create-document-type", () => {
           name: "Bad Property",
           alias: "badProperty",
           dataTypeId: TextString_DATA_TYPE_ID,
-          // Missing both tab and group
-        } as any // Need to bypass TypeScript to test runtime validation
+          // Missing both tab and group - type-valid, rejected by the schema's runtime refine
+        }
       ]
     };
 
     // The zod schema validation should fail and return an error result
-    const result = await CreateDocumentTypeTool.handler(docTypeModel as any, createMockRequestHandlerExtra());
+    const result = await CreateDocumentTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...docTypeModel }, createMockRequestHandlerExtra());
     expect(result.isError).toBe(true);
   });
 
@@ -206,7 +213,7 @@ describe("create-document-type", () => {
       ]
     };
 
-    const result = await CreateDocumentTypeTool.handler(docTypeModel as any, createMockRequestHandlerExtra());
+    const result = await CreateDocumentTypeTool.handler({ ...UNSET_OPTIONAL_ARGS, ...docTypeModel }, createMockRequestHandlerExtra());
 
     const responseData = validateToolResponse(CreateDocumentTypeTool, result);
     const fullDocType = await DocumentTypeTestHelper.getFullDocumentType(responseData.id);

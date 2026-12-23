@@ -12,6 +12,12 @@ import {
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
+// Shape of the schema synthesized on <17.4 (only the fields these tests read).
+type SynthesizedSchema = {
+  title?: unknown;
+  properties: Record<string, { editorAlias?: unknown; example?: unknown }>;
+};
+
 const TEST_DOC_TYPE_NAME_LEGACY = "_Test DocType Schema Legacy";
 const TEST_DATA_TYPE_NAME_LEGACY = "_Test DT For DocType Schema Legacy";
 const TEST_DOC_TYPE_NAME_LIVE = "_Test DocType Schema Live";
@@ -48,14 +54,14 @@ describe("get-document-type-schema (integration)", () => {
 
     setUmbracoVersion("17.3.0");
 
-    const result: any = await GetDocumentTypeSchemaTool.handler(
+    const result = await GetDocumentTypeSchemaTool.handler(
       { id: docTypeBuilder.getId() },
       createMockRequestHandlerExtra()
     );
 
     const parsed = documentTypeSchemaOutputSchema.safeParse(result.structuredContent);
     expect(parsed.success).toBe(true);
-    const schema = result.structuredContent.schema as any;
+    const schema = result.structuredContent!.schema as SynthesizedSchema;
     expect(schema.title).toBe(TEST_DOC_TYPE_NAME_LEGACY);
     expect(schema.properties.title.editorAlias).toBe("Umbraco.TextBox");
     expect(schema.properties.title.example).toBe("some string");
@@ -75,13 +81,13 @@ describe("get-document-type-schema (integration)", () => {
 
     setUmbracoVersion(realVersion);
 
-    const result: any = await GetDocumentTypeSchemaTool.handler(
+    const result = await GetDocumentTypeSchemaTool.handler(
       { id: docTypeBuilder.getId() },
       createMockRequestHandlerExtra()
     );
 
     expect(documentTypeSchemaOutputSchema.safeParse(result.structuredContent).success).toBe(true);
-    expect(result.structuredContent.schema).toBeDefined();
-    expect(result.structuredContent.schema).not.toBeNull();
+    expect(result.structuredContent!.schema).toBeDefined();
+    expect(result.structuredContent!.schema).not.toBeNull();
   });
 });

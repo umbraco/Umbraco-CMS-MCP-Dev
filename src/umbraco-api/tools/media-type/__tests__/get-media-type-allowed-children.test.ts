@@ -45,8 +45,9 @@ describe("get-media-type-allowed-children", () => {
     // Get allowed children
     const result = await GetMediaTypeAllowedChildrenTool.handler(
       {
+        parentContentKey: undefined,
         id: parentBuilder.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -55,7 +56,7 @@ describe("get-media-type-allowed-children", () => {
 
     // Verify the response contains our child media type
     const foundChild = response.items.find(
-      (item: any) => item.name === TEST_CHILD_NAME
+      (item) => item.name === TEST_CHILD_NAME
     );
     expect(foundChild).toBeDefined();
     expect(foundChild!.name).toBe(TEST_CHILD_NAME);
@@ -71,8 +72,9 @@ describe("get-media-type-allowed-children", () => {
   it("should handle non-existent media type", async () => {
     const result = await GetMediaTypeAllowedChildrenTool.handler(
       {
+        parentContentKey: undefined,
         id: BLANK_UUID,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -87,8 +89,9 @@ describe("get-media-type-allowed-children", () => {
 
     const result = await GetMediaTypeAllowedChildrenTool.handler(
       {
+        parentContentKey: undefined,
         id: parentBuilder.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
