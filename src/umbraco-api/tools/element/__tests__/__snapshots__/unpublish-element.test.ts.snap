@@ -14,11 +14,7 @@ exports[`unpublish-element should handle unpublishing a non-existent element 1`]
 
 exports[`unpublish-element should unpublish a published element 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

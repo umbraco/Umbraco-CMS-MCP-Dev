@@ -2,12 +2,8 @@
 
 exports[`delete-stylesheet should delete a stylesheet 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

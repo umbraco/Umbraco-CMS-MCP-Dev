@@ -7,9 +7,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const moveDocumentTypeSchema = {
   id: putDocumentTypeByIdMoveParams.shape.id,
@@ -20,12 +24,13 @@ const MoveDocumentTypeTool = {
   name: "move-document-type",
   description: "Move a document type to a new location",
   inputSchema: moveDocumentTypeSchema,
+  outputSchema: emptyOutputShape,
   slices: ['move'],
   handler: (async (model: { id: string; data: MoveDocumentTypeRequestModel }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putDocumentTypeByIdMove(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof moveDocumentTypeSchema>;
+} satisfies ToolDefinition<typeof moveDocumentTypeSchema, EmptyOutputShape>;
 
 export default withStandardDecorators(MoveDocumentTypeTool);

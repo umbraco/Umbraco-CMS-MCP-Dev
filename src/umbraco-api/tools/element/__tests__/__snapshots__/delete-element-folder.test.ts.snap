@@ -2,11 +2,7 @@
 
 exports[`delete-element-folder should delete an element folder by id 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

@@ -2,22 +2,14 @@
 
 exports[`empty-recycle-bin should empty the recycle bin 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
 exports[`empty-recycle-bin should handle emptying an already empty recycle bin 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

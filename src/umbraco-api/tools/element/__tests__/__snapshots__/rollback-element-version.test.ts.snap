@@ -14,11 +14,7 @@ exports[`rollback-element-version should return error for non-existent version I
 
 exports[`rollback-element-version should rollback element to a specific version 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

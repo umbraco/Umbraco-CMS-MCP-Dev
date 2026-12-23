@@ -2,11 +2,7 @@
 
 exports[`set-element-version-prevent-cleanup should prevent cleanup for an element version 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

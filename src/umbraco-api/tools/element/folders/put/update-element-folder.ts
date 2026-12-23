@@ -8,9 +8,13 @@ import { UmbracoElementPermissions } from "../../constants.js";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../../shared/void-output.js";
 
 const updateElementFolderSchema = z.object({
   id: putElementFolderByIdParams.shape.id,
@@ -23,14 +27,15 @@ const UpdateElementFolderTool = {
   name: "update-element-folder",
   description: "Updates an element folder",
   inputSchema: updateElementFolderSchema.shape,
+  outputSchema: emptyOutputShape,
   annotations: { idempotentHint: true },
   slices: ['update', 'folders'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoElementPermissions.Update),
   handler: (async ({ id, data }: UpdateElementFolderParams) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putElementFolderById(id, data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof updateElementFolderSchema.shape>;
+} satisfies ToolDefinition<typeof updateElementFolderSchema.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateElementFolderTool);

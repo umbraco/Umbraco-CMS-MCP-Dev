@@ -14,11 +14,7 @@ exports[`delete-element-from-recycle-bin should handle non-existent element in r
 
 exports[`delete-element-from-recycle-bin should permanently delete an element from the recycle bin 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

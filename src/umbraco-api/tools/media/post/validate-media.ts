@@ -3,21 +3,26 @@ import { postMediaValidateBody } from "@/umbraco-api/umbracoManagementAPI.zod.js
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const ValidateMediaTool = {
   name: "validate-media",
   description: "Validates a media item using the Umbraco API.",
   inputSchema: postMediaValidateBody.shape,
+  outputSchema: emptyOutputShape,
   annotations: { readOnlyHint: true },
   slices: ['validate'],
   handler: (async (model: CreateMediaRequestModel) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.postMediaValidate(model, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof postMediaValidateBody.shape>;
+} satisfies ToolDefinition<typeof postMediaValidateBody.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(ValidateMediaTool);

@@ -14,22 +14,14 @@ exports[`move-media-type should handle non-existent media type 1`] = `
 
 exports[`move-media-type should move a media type to a folder 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
 exports[`move-media-type should move a media type to root 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

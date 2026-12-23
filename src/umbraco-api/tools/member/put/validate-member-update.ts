@@ -7,9 +7,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const inputSchema = z.object({
   id: putMemberByIdValidateParams.shape.id,
@@ -21,13 +25,14 @@ const ValidateMemberUpdateTool = {
   description: `Validates member data before updating using the Umbraco API.
   Use this endpoint to validate member data structure, properties, and business rules before attempting to update an existing member.`,
   inputSchema: inputSchema.shape,
+  outputSchema: emptyOutputShape,
   annotations: { readOnlyHint: true },
   slices: ['validate'],
   handler: (async (model: { id: string; data: UpdateMemberRequestModel }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putMemberByIdValidate(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof inputSchema.shape>;
+} satisfies ToolDefinition<typeof inputSchema.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(ValidateMemberUpdateTool);

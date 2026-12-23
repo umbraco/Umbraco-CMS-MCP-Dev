@@ -3,9 +3,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  renamedPathOutputShape,
+  executeRenameApiCallWithPath,
+  type RenamedPathOutputShape,
+} from "../../shared/location-output.js";
 
 const renameScriptSchema = z.object({
   name: z.string().min(1, "Current script name is required"),
@@ -19,6 +23,7 @@ const RenameScriptTool = {
   name: "rename-script",
   description: "Renames a script by name and folder path",
   inputSchema: renameScriptSchema.shape,
+  outputSchema: renamedPathOutputShape,
   annotations: { idempotentHint: true },
   slices: ['rename'],
   handler: (async (model: RenameScriptSchema) => {
@@ -42,10 +47,10 @@ const RenameScriptTool = {
       name: newName
     };
 
-    return executeVoidApiCall((client) =>
+    return executeRenameApiCallWithPath((client) =>
       client.putScriptByPathRename(encodedPath, renameModel, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof renameScriptSchema.shape>;
+} satisfies ToolDefinition<typeof renameScriptSchema.shape, RenamedPathOutputShape>;
 
 export default withStandardDecorators(RenameScriptTool);

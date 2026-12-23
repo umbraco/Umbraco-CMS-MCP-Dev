@@ -6,9 +6,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../../shared/void-output.js";
 
 const updateDocumentTypeFolderSchema = {
   id: putDocumentTypeFolderByIdParams.shape.id,
@@ -19,15 +23,16 @@ const UpdateDocumentTypeFolderTool = {
   name: "update-document-type-folder",
   description: "Updates a document type folder by Id",
   inputSchema: updateDocumentTypeFolderSchema,
+  outputSchema: emptyOutputShape,
   annotations: {
     idempotentHint: true,
   },
   slices: ['update', 'folders'],
   handler: (async (model: { id: string; data: { name: string } }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putDocumentTypeFolderById(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof updateDocumentTypeFolderSchema>;
+} satisfies ToolDefinition<typeof updateDocumentTypeFolderSchema, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateDocumentTypeFolderTool);

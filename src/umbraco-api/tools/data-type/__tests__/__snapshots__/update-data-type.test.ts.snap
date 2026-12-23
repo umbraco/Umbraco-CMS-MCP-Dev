@@ -14,11 +14,7 @@ exports[`update-data-type should handle non-existent data type 1`] = `
 
 exports[`update-data-type should update a data type 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
