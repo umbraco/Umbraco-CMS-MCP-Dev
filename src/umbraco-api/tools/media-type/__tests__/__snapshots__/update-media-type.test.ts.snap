@@ -14,11 +14,7 @@ exports[`update-media-type should handle non-existent media type 1`] = `
 
 exports[`update-media-type should update a media type 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

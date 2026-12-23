@@ -14,11 +14,7 @@ exports[`move-document-blueprint-folder should handle non-existent folder 1`] = 
 
 exports[`move-document-blueprint-folder should move a folder into another folder 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

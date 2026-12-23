@@ -3,20 +3,26 @@ import { postDocumentBlueprintFolderBody } from "@/umbraco-api/umbracoManagement
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  createdIdOutputShape,
+  executeCreateApiCallWithId,
+  type CreatedIdOutputShape,
+} from "../../../shared/location-output.js";
 
 const CreateDocumentBlueprintFolderTool = {
   name: "create-document-blueprint-folder",
   description: "Creates a new document blueprint folder",
   inputSchema: postDocumentBlueprintFolderBody.shape,
+  outputSchema: createdIdOutputShape,
   slices: ['create', 'folders'],
   handler: (async (model: CreateFolderRequestModel) => {
-    return executeVoidApiCall((client) =>
-      client.postDocumentBlueprintFolder(model, CAPTURE_RAW_HTTP_RESPONSE)
+    return executeCreateApiCallWithId((client) =>
+      client.postDocumentBlueprintFolder(model, CAPTURE_RAW_HTTP_RESPONSE),
+      model.id
     );
   }),
-} satisfies ToolDefinition<typeof postDocumentBlueprintFolderBody.shape>;
+} satisfies ToolDefinition<typeof postDocumentBlueprintFolderBody.shape, CreatedIdOutputShape>;
 
 export default withStandardDecorators(CreateDocumentBlueprintFolderTool);

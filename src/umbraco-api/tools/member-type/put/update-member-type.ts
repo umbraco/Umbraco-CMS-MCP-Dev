@@ -7,9 +7,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const inputSchema = z.object({
   id: putMemberTypeByIdParams.shape.id,
@@ -20,13 +24,14 @@ const UpdateMemberTypeTool = {
   name: "update-member-type",
   description: "Updates a member type by id",
   inputSchema: inputSchema.shape,
+  outputSchema: emptyOutputShape,
   annotations: { idempotentHint: true },
   slices: ['update'],
   handler: (async (model: { id: string; data: UpdateMemberTypeRequestModel }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putMemberTypeById(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof inputSchema.shape>;
+} satisfies ToolDefinition<typeof inputSchema.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateMemberTypeTool);

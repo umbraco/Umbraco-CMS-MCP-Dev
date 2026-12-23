@@ -2,11 +2,7 @@
 
 exports[`update-element-folder should update an element folder name 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

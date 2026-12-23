@@ -2,12 +2,8 @@
 
 exports[`delete-user-data should delete user data 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

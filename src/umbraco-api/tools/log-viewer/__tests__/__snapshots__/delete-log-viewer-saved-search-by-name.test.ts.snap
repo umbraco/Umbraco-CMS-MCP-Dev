@@ -2,12 +2,8 @@
 
 exports[`delete-log-viewer-saved-search-by-name should delete a saved search by name 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

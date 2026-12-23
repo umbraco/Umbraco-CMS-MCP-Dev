@@ -4,9 +4,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const updateStylesheetSchema = z.object({
   ...putStylesheetByPathParams.shape,
@@ -18,14 +22,15 @@ const UpdateStylesheetTool = {
   name: "update-stylesheet",
   description: "Updates a stylesheet by path",
   inputSchema: updateStylesheetSchema.shape,
+  outputSchema: emptyOutputShape,
   annotations: { idempotentHint: true },
   slices: ['update'],
   handler: (async (model: { path: string } & UpdateStylesheetRequestModel) => {
     const { path, ...updateModel } = model;
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putStylesheetByPath(path, updateModel, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof updateStylesheetSchema.shape>;
+} satisfies ToolDefinition<typeof updateStylesheetSchema.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateStylesheetTool);

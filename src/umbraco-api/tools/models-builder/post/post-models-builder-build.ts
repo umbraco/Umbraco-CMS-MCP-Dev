@@ -2,9 +2,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const emptySchema = z.object({});
 
@@ -22,12 +26,13 @@ const PostModelsBuilderBuildTool = {
   Note: This operation may take some time to complete depending on the number of content types.
   Use get-models-builder-dashboard or get-models-builder-status to check the current state and if new models need to be generated.`,
   inputSchema: emptySchema.shape,
+  outputSchema: emptyOutputShape,
   slices: ['diagnostics'],
   handler: (async () => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.postModelsBuilderBuild(CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof emptySchema.shape>;
+} satisfies ToolDefinition<typeof emptySchema.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(PostModelsBuilderBuildTool);

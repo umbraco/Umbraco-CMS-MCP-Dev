@@ -4,9 +4,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const inputSchema = z.object({
   id: z.guid(),
@@ -17,13 +21,14 @@ const MoveMediaTypeTool = {
   name: "move-media-type",
   description: "Move a media type to a new location",
   inputSchema: inputSchema.shape,
+  outputSchema: emptyOutputShape,
   annotations: { idempotentHint: true },
   slices: ['move'],
   handler: (async (model: { id: string; data: MoveMediaTypeRequestModel }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putMediaTypeByIdMove(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof inputSchema.shape>;
+} satisfies ToolDefinition<typeof inputSchema.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(MoveMediaTypeTool);

@@ -26,11 +26,7 @@ exports[`validate-member-update should handle validation for non-existent member
 
 exports[`validate-member-update should validate a member update with valid data 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
