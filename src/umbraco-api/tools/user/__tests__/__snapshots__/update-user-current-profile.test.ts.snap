@@ -2,11 +2,7 @@
 
 exports[`update-user-current-profile should update the current user's profile 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

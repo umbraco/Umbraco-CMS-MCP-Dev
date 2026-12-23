@@ -14,22 +14,14 @@ exports[`update-document-type should handle non-existent document type 1`] = `
 
 exports[`update-document-type should update a document type 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
 exports[`update-document-type should update document type with properties 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

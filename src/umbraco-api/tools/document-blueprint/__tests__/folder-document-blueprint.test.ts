@@ -45,6 +45,7 @@ describe("document-blueprint-folder", () => {
       );
       expect(found).toBeDefined();
       expect(found!.isFolder).toBe(true);
+      expect(result.structuredContent).toEqual({ id: found!.id });
     });
 
     it("should create a folder with parent", async () => {
@@ -71,6 +72,7 @@ describe("document-blueprint-folder", () => {
       );
       expect(found).toBeDefined();
       expect(found!.isFolder).toBe(true);
+      expect(result.structuredContent).toEqual({ id: found!.id });
     });
   });
 

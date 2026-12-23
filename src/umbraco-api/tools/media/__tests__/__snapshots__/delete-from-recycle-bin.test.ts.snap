@@ -2,12 +2,8 @@
 
 exports[`delete-media-from-recycle-bin should delete a media item from recycle bin 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
