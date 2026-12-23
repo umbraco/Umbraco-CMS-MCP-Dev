@@ -1,5 +1,5 @@
 import { UmbracoManagementClient } from "@umb-management-client";
-import { CreateScriptRequestModel } from "@/umbraco-api/schemas/index.js";
+import { ScriptItemResponseModel, CreateScriptRequestModel } from "@/umbraco-api/schemas/index.js";
 import { postScriptBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { ScriptTestHelper } from "./script-test-helper.js";
 
@@ -9,7 +9,7 @@ export class ScriptBuilder {
     content: ""
   };
 
-  private createdItem: any = null;
+  private createdItem: ScriptItemResponseModel | null = null;
 
   withName(name: string): ScriptBuilder {
     // Ensure script names have .js extension
@@ -60,7 +60,7 @@ export class ScriptBuilder {
     return this.createdItem.path;
   }
 
-  getItem(): any {
+  getItem(): ScriptItemResponseModel {
     if (!this.createdItem) {
       throw new Error("No script has been created yet");
     }
@@ -75,7 +75,7 @@ export class ScriptBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getScriptByPath(this.createdItem.path);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

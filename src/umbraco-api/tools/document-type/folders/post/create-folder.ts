@@ -3,20 +3,26 @@ import { postDocumentTypeFolderBody } from "@/umbraco-api/umbracoManagementAPI.z
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  createdIdOutputShape,
+  executeCreateApiCallWithId,
+  type CreatedIdOutputShape,
+} from "../../../shared/location-output.js";
 
 const CreateDocumentTypeFolderTool = {
   name: "create-document-type-folder",
   description: "Creates a new document type folder",
   inputSchema: postDocumentTypeFolderBody.shape,
+  outputSchema: createdIdOutputShape,
   slices: ['create', 'folders'],
   handler: (async (model: CreateFolderRequestModel) => {
-    return executeVoidApiCall((client) =>
-      client.postDocumentTypeFolder(model, CAPTURE_RAW_HTTP_RESPONSE)
+    return executeCreateApiCallWithId((client) =>
+      client.postDocumentTypeFolder(model, CAPTURE_RAW_HTTP_RESPONSE),
+      model.id
     );
   }),
-} satisfies ToolDefinition<typeof postDocumentTypeFolderBody.shape>;
+} satisfies ToolDefinition<typeof postDocumentTypeFolderBody.shape, CreatedIdOutputShape>;
 
 export default withStandardDecorators(CreateDocumentTypeFolderTool);

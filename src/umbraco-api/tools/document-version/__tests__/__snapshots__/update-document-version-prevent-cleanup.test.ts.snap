@@ -2,12 +2,8 @@
 
 exports[`update-document-version-prevent-cleanup should allow cleanup for a document version 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
@@ -25,11 +21,7 @@ exports[`update-document-version-prevent-cleanup should handle non-existent vers
 
 exports[`update-document-version-prevent-cleanup should prevent cleanup for a document version 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

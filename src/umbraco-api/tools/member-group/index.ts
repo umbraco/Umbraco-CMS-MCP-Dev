@@ -9,8 +9,8 @@ import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const MemberGroupCollection: ToolCollectionExport = {
   metadata: {
@@ -20,7 +20,7 @@ export const MemberGroupCollection: ToolCollectionExport = {
     dependencies: ['member', 'member-type']
   },
   tools: (user: CurrentUserResponseModel) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     tools.push(GetMemberGroupTool);
     tools.push(GetMemberGroupByIdArrayTool);

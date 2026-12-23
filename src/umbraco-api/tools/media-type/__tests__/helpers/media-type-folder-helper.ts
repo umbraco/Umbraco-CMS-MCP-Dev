@@ -15,7 +15,7 @@ export class MediaTypeFolderTestHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getMediaTypeFolderById(id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

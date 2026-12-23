@@ -2,12 +2,10 @@
 
 exports[`create-document-blueprint should create a document blueprint 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {
+    "id": "00000000-0000-0000-0000-000000000000",
+  },
 }
 `;
 
@@ -39,12 +37,10 @@ exports[`create-document-blueprint should create a document blueprint 2`] = `
 
 exports[`create-document-blueprint should create a document blueprint with parent folder 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {
+    "id": "00000000-0000-0000-0000-000000000000",
+  },
 }
 `;
 

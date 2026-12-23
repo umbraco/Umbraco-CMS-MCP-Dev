@@ -14,12 +14,8 @@ exports[`put-document-public-access should handle non-existent document 1`] = `
 
 exports[`put-document-public-access should update public access for a valid document 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

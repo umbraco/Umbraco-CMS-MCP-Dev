@@ -5,6 +5,10 @@ import {
   getStylesheetByPathResponse,
   getStylesheetFolderByPathResponse,
 } from "@/umbraco-api/umbracoManagementAPI.zod.js";
+import { z } from "zod";
+
+export type StylesheetTreeItem = z.infer<typeof getTreeStylesheetRootResponse>["items"][number];
+type ManagementClient = ReturnType<typeof UmbracoManagementClient.getClient>;
 
 export const DEFAULT_STYLESHEET_CONTENT = "/* Default stylesheet content */\nbody {\n  font-family: Arial, sans-serif;\n}";
 
@@ -14,7 +18,7 @@ export class StylesheetHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getStylesheetByPath(path);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -24,7 +28,7 @@ export class StylesheetHelper {
       const client = UmbracoManagementClient.getClient();
       await client.getStylesheetFolderByPath(path);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -41,11 +45,11 @@ export class StylesheetHelper {
     return getStylesheetFolderByPathResponse.parse(response);
   }
 
-  static findByName(items: any[], name: string) {
+  static findByName(items: StylesheetTreeItem[], name: string) {
     return items.find((item) => item.name === name);
   }
 
-  static async findStylesheet(name: string): Promise<any | undefined> {
+  static async findStylesheet(name: string): Promise<StylesheetTreeItem | undefined> {
     try {
       const client = UmbracoManagementClient.getClient();
 
@@ -58,7 +62,7 @@ export class StylesheetHelper {
       }
 
       // Recursively check children
-      const checkChildren = async (items: any[]): Promise<any | undefined> => {
+      const checkChildren = async (items: StylesheetTreeItem[]): Promise<StylesheetTreeItem | undefined> => {
         for (const item of items) {
           if (item.hasChildren) {
             try {
@@ -132,16 +136,16 @@ export class StylesheetHelper {
         // For files, just delete directly
         try {
           await client.deleteStylesheetByPath(mainItem.path);
-        } catch (error) {
+        } catch {
           // Ignore deletion errors during cleanup
         }
       }
-    } catch (error) {
+    } catch {
       // Ignore all cleanup errors - same pattern as other entity helpers
     }
   }
 
-  private static async cleanupFolderRecursively(folderPath: string, client: any): Promise<void> {
+  private static async cleanupFolderRecursively(folderPath: string, client: ManagementClient): Promise<void> {
     try {
       // Get all children of this folder
       const childrenResponse = await client.getTreeStylesheetChildren({
@@ -170,7 +174,7 @@ export class StylesheetHelper {
       } catch (error) {
         console.error(`Error cleaning up folder ${folderPath}:`, error);
       }
-    } catch (error) {
+    } catch {
       // If we can't get children, try to delete the folder anyway
       try {
         await client.deleteStylesheetFolderByPath(folderPath);

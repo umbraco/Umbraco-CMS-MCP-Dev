@@ -14,11 +14,7 @@ exports[`update-document-blueprint should handle non-existent document blueprint
 
 exports[`update-document-blueprint should update a document blueprint 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

@@ -7,7 +7,6 @@ import {
   validateToolResponse,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
-const TEST_PATH_ARRAY = ["css", "bootstrap"];
 const INVALID_PATH_ARRAY = ["nonexistent", "invalid"];
 
 describe("get-static-files", () => {

@@ -3,7 +3,6 @@ import { DocumentTypeBuilder } from "./helpers/document-type-builder.js";
 import { DocumentTypeTestHelper } from "./helpers/document-type-test-helper.js";
 import {
   createMockRequestHandlerExtra,
-  getResultText,
   normalizeErrorResponse,
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";
@@ -26,7 +25,7 @@ describe("validate-document-type", () => {
       {
         id: builder.getId(),
         data: model,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
     expect(result).toMatchSnapshot();
   });
@@ -51,8 +50,9 @@ describe("validate-document-type", () => {
     const result = await ValidateDocumentTypeTool.handler(
       {
         id: "00000000-0000-0000-0000-000000000000",
+        // @ts-expect-error -- deliberately invalid input (empty required fields, no allowedInLibrary) to exercise API validation
         data: invalidModel,
-      } as any, createMockRequestHandlerExtra()
+      }, createMockRequestHandlerExtra()
     );
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
   });

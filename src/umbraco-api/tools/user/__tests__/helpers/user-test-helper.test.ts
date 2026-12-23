@@ -1,4 +1,4 @@
-import { UserTestHelper, DEFAULT_LANGUAGE_ISO_CODE } from "./user-test-helper.js";
+import { UserTestHelper } from "./user-test-helper.js";
 import { UserBuilder } from "./user-builder.js";
 import { jest } from "@jest/globals";
 import {
@@ -72,7 +72,7 @@ describe("UserTestHelper", () => {
 
       const users = await UserTestHelper.findUsers(TEST_USER_EMAIL);
       expect(users.length).toBeGreaterThan(0);
-      const foundUser = users.find((u: any) => u.email === TEST_USER_EMAIL);
+      const foundUser = users.find((u) => u.email === TEST_USER_EMAIL);
       expect(foundUser).toBeDefined();
       expect(foundUser?.name).toBe(TEST_USER_NAME);
     });
@@ -86,7 +86,7 @@ describe("UserTestHelper", () => {
 
       const users = await UserTestHelper.findUsers(TEST_USER_EMAIL, true);
       expect(users.length).toBeGreaterThan(0);
-      const foundUser = users.find((u: any) => u.email === TEST_USER_EMAIL);
+      const foundUser = users.find((u) => u.email === TEST_USER_EMAIL);
       expect(foundUser?.id).toBe(BLANK_UUID);
     });
 

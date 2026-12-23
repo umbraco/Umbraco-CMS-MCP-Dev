@@ -18,7 +18,7 @@ import {
  * tool result so that dynamic IDs (element ID and element type ID) are
  * replaced with BLANK_UUID for stable snapshot assertions.
  */
-function normalizeUpdateResult(result: any, elementId: string, elementTypeId: string): any {
+function normalizeUpdateResult(result: unknown, elementId: string, _elementTypeId: string): unknown {
   const base = createSnapshotResult(result, elementId);
   if (!base.structuredContent?.element) {
     return base;
@@ -34,7 +34,7 @@ function normalizeUpdateResult(result: any, elementId: string, elementTypeId: st
         documentType: el.documentType
           ? { ...el.documentType, id: BLANK_UUID }
           : el.documentType,
-        variants: el.variants?.map((v: any) => ({
+        variants: el.variants?.map((v: Record<string, unknown>) => ({
           ...v,
           id: BLANK_UUID,
           createDate: "NORMALIZED_DATE",

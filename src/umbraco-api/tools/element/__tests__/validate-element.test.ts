@@ -1,5 +1,5 @@
 import ValidateElementTool from "../post/validate-element.js";
-import { ElementBuilder, ElementTypeRegistry } from "./helpers/element-builder.js";
+import { ElementTypeRegistry } from "./helpers/element-builder.js";
 import { ElementTestHelper } from "./helpers/element-test-helper.js";
 import {
   createMockRequestHandlerExtra,

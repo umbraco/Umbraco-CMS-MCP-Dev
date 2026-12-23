@@ -2,12 +2,8 @@
 
 exports[`delete-partial-view should delete a partial view 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

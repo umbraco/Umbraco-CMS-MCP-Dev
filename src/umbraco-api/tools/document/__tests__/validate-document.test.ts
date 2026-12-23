@@ -54,7 +54,8 @@ describe("validate-document", () => {
       documentType: undefined,
       template: null,
     };
-    const result = await ValidateDocumentTool.handler(invalidModel as any, createMockRequestHandlerExtra());
+    // @ts-expect-error -- deliberately invalid input: documentType is missing
+    const result = await ValidateDocumentTool.handler(invalidModel, createMockRequestHandlerExtra());
     expect(normalizeErrorResponse(result)).toMatchSnapshot();
   });
 });

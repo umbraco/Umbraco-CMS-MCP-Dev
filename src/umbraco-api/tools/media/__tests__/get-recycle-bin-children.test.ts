@@ -40,7 +40,7 @@ describe("get-recycle-bin-media-children", () => {
       .create();
 
     // Create a child media item
-    const childBuilder = await new MediaBuilder()
+    await new MediaBuilder()
       .withName(TEST_CHILD_NAME)
       .withImageMediaType()
       .withParent(parentBuilder.getId())
@@ -54,7 +54,7 @@ describe("get-recycle-bin-media-children", () => {
     const result = await GetRecycleBinMediaChildrenTool.handler(
       {
         parentId: parentBuilder.getId(),
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -72,7 +72,7 @@ describe("get-recycle-bin-media-children", () => {
     const result = await GetRecycleBinMediaChildrenTool.handler(
       {
         parentId: BLANK_UUID,
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

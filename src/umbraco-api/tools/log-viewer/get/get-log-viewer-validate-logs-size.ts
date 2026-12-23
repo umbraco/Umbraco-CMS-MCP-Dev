@@ -3,23 +3,28 @@ import { GetLogViewerValidateLogsSizeParams } from "@/umbraco-api/schemas/index.
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const GetLogViewerValidateLogsSizeTool = {
   name: "get-log-viewer-validate-logs-size",
   description: "Validates the size of the logs, for the given start and end date, or the lase day if not provided",
   inputSchema: getLogViewerValidateLogsSizeQueryParams.shape,
+  outputSchema: emptyOutputShape,
   annotations: {
     readOnlyHint: true,
   },
   slices: ['diagnostics'],
   handler: (async (model: GetLogViewerValidateLogsSizeParams) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.getLogViewerValidateLogsSize(model, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof getLogViewerValidateLogsSizeQueryParams.shape>;
+} satisfies ToolDefinition<typeof getLogViewerValidateLogsSizeQueryParams.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(GetLogViewerValidateLogsSizeTool);

@@ -57,7 +57,7 @@ describe("get-static-file-ancestors", () => {
     // Verify file system structure if ancestors exist
     if (ancestors.length > 0) {
       // Note: ancestors may include items without all expected properties, so verify basic structure
-      ancestors.forEach((ancestor: any) => {
+      ancestors.forEach((ancestor) => {
         expect(ancestor).toHaveProperty('path');
         expect(ancestor).toHaveProperty('name');
         expect(typeof ancestor.path).toBe('string');
@@ -66,7 +66,7 @@ describe("get-static-file-ancestors", () => {
 
       // Ancestors should be ordered from root to parent (breadcrumb order)
       // Each ancestor should be a parent of the descendant path
-      ancestors.forEach((ancestor: any, index: number) => {
+      ancestors.forEach((ancestor, index: number) => {
         expect(ancestor).toHaveProperty('path');
         expect(ancestor).toHaveProperty('name');
         expect(ancestor).toHaveProperty('isFolder');
@@ -158,7 +158,7 @@ describe("get-static-file-ancestors", () => {
       if (foundItem) {
         deepPath = foundItem.path;
       }
-    } catch (error) {
+    } catch {
       console.log("Could not find nested file, using fallback path");
     }
 
@@ -194,7 +194,7 @@ describe("get-static-file-ancestors", () => {
 
       // Ancestors should form a valid breadcrumb trail
       // Each ancestor's path should be a prefix of the descendant path
-      ancestors.forEach((ancestor: any) => {
+      ancestors.forEach((ancestor) => {
         expect(deepPath).toMatch(new RegExp(`^${ancestor.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
       });
 
@@ -301,7 +301,7 @@ describe("get-static-file-ancestors", () => {
     if (ancestors.length > 0) {
       // Verify ancestors are in correct breadcrumb order (root to parent)
       let previousPath = "";
-      ancestors.forEach((ancestor: any, index: number) => {
+      ancestors.forEach((ancestor, index: number) => {
         // Each successive ancestor should have a path that builds on the previous one
         if (index > 0) {
           // The current path should start with the previous path (with or without trailing slash)

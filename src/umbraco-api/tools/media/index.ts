@@ -36,11 +36,11 @@ import GetRecycleBinMediaOriginalParentTool from "./get/get-recycle-bin-media-or
 import GetMediaTypeSchemaTool from "./get/get-media-type-schema.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
-import { isFilePathUploadAllowed, isUmbracoAtLeast } from "../../runtime-context.js";
+import { getBase64MaxBytes, isFilePathUploadAllowed, isUmbracoAtLeast } from "../../runtime-context.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 
 export const MediaCollection: ToolCollectionExport = {
   metadata: {
@@ -50,7 +50,7 @@ export const MediaCollection: ToolCollectionExport = {
     dependencies: ['temporary-file']
   },
   tools: (user: CurrentUserResponseModel, options?: { umbracoVersion?: string }) => {
-    const tools: ToolDefinition<any, any>[] = [];
+    const tools: CollectionTools = [];
 
     tools.push(GetMediaByIdTool);
 
@@ -64,7 +64,7 @@ export const MediaCollection: ToolCollectionExport = {
 
     if (AuthorizationPolicies.SectionAccessMedia(user)) {
       const allowFilePath = isFilePathUploadAllowed();
-      tools.push(createCreateMediaTool({ allowFilePath }));
+      tools.push(createCreateMediaTool({ allowFilePath, base64MaxBytes: getBase64MaxBytes() }));
       tools.push(createCreateMediaMultipleTool({ allowFilePath }));
       tools.push(CreateMediaFolderTool);
       tools.push(DeleteMediaTool);

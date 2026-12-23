@@ -14,11 +14,7 @@ exports[`validate-media should handle invalid media model 1`] = `
 
 exports[`validate-media should validate a valid media 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

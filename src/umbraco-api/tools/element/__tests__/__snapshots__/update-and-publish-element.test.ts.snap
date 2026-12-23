@@ -2,11 +2,7 @@
 
 exports[`update-and-publish-element should update and publish an invariant element with an empty culturesToPublish array 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

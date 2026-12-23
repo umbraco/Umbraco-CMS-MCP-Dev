@@ -8,7 +8,7 @@ import type {
 } from "@/umbraco-api/schemas/index.js";
 import { UmbracoElementPermissions } from "../constants.js";
 import { getPropertyKey } from "../../document/put/helpers/property-matching.js";
-import { resolveBlockPropertyContext } from "../../document/put/helpers/document-block-context.js";
+import { resolveBlockPropertyContext, resolveGridMoveOptions } from "../../document/put/helpers/document-block-context.js";
 import { moveBlock, type BlockMoveTarget } from "../../document/put/helpers/block-move.js";
 import { blockMoveTargetSchema, moveBlockOutputSchema } from "../../document/put/move-document-block.js";
 import {
@@ -39,23 +39,34 @@ type MoveElementBlockModel = {
 
 const MoveElementBlockTool = {
   name: "move-element-block",
-  description: `Reorders one block within a Library element's BlockList, BlockGrid, or RichText property.
+  description: `Moves one block within a Library element's BlockList, BlockGrid, or RichText property.
 
   - BlockList: moves the block's layout entry; its settings stay paired with it.
-  - BlockGrid: moves the block within its own container (the root, or one area), keeping its
-    columnSpan/rowSpan and nested areas. Moving between areas, or into or out of an area, is not
-    supported; a relativeToContentKey in another container is refused.
+  - BlockGrid: by default moves the block within its own container (the root, or one area).
+    To move it into another container, also give target.parentContentKey + target.areaKey (an
+    area of any block, including another block's area), or both null for the property root.
+    The block keeps its contentKey, settings and nested blocks. Refused when the area doesn't
+    exist on the parent's block type, the block's type isn't allowed there (allowAtRoot,
+    allowInAreas, the area's specifiedAllowance), the destination is at its maxAllowed, or the
+    destination is the block itself or one of its descendants. columnSpan/rowSpan are fitted to
+    the destination as the backoffice does (closest allowed columnSpan option that fits). Leaving
+    the source area under its minAllowed is allowed, as in the backoffice.
   - RichText: moves the block's <umb-rte-block> element in the markup (before/after another
     block's element, or to the start/end of the markup); the markup alone sets the block order.
     A block-level block can't be placed next to an inline block that sits inside a paragraph of
     text; an inline block moved to block level gets its own paragraph.
 
   Moving a block to where it already is changes nothing and succeeds (moved: false).
-  Returns the container's new block order. The element is saved, not published.
+  A contentKey (or relativeToContentKey, or parentContentKey) that matches more than one block anywhere in the
+  property (nested blocks included) is refused with an "Ambiguous block key" error listing each
+  match's location; nothing is moved.
+  Returns the destination container's new block order. The element is saved, not published.
 
   Examples:
   - { elementId: "...", propertyAlias: "blocks", contentKey: "...", target: { position: "last" } }
-  - { elementId: "...", propertyAlias: "blocks", contentKey: "...", target: { position: "after", relativeToContentKey: "..." } }`,
+  - { elementId: "...", propertyAlias: "blocks", contentKey: "...", target: { position: "after", relativeToContentKey: "..." } }
+  - { elementId: "...", propertyAlias: "grid", contentKey: "...", target: { position: "first", parentContentKey: "...", areaKey: "..." } }
+  - { elementId: "...", propertyAlias: "grid", contentKey: "...", target: { position: "last", parentContentKey: null, areaKey: null } }`,
   inputSchema: moveElementBlockSchema,
   outputSchema: moveElementBlockOutputSchema.shape,
   annotations: {
@@ -72,7 +83,8 @@ const MoveElementBlockTool = {
     );
     const propertyKey = getPropertyKey(model.propertyAlias, model.culture, model.segment);
 
-    const result = moveBlock(ctx, model.contentKey, model.target, propertyKey);
+    const grid = resolveGridMoveOptions(ctx, model.target);
+    const result = moveBlock(ctx, model.contentKey, model.target, propertyKey, grid);
     if (result.moved) {
       const values: ElementValueModel[] = element.values.map(v => ({
         alias: v.alias,

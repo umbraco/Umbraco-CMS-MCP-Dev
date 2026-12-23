@@ -39,7 +39,7 @@ describe("publish-document", () => {
     expect(found).toBeDefined();
     // Check if any variant is published
     const isPublished = found?.variants.some(
-      (v: any) => v.state === "Published"
+      (v) => v.state === "Published"
     );
     expect(isPublished).toBe(true);
   });

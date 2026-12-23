@@ -21,7 +21,7 @@ describe("ElementBuilder", () => {
   });
 
   it("should create an element and find it by name", async () => {
-    const builder = await new ElementBuilder()
+    await new ElementBuilder()
       .withName(TEST_ELEMENT_NAME)
       .create();
 

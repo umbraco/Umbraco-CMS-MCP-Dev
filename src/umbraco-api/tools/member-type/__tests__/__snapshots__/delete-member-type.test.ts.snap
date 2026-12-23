@@ -2,12 +2,8 @@
 
 exports[`delete-member-type should delete a member type 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 

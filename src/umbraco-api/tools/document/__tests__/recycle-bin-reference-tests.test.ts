@@ -1,5 +1,4 @@
 import GetRecycleBinDocumentByIdOriginalParentTool from "../get/get-recycle-bin-document-original-parent.js";
-import GetRecycleBinDocumentReferencedByTool from "../get/get-recycle-bin-document-referenced-by.js";
 import { DocumentBuilder } from "./helpers/document-builder.js";
 import { DocumentTestHelper } from "./helpers/document-test-helper.js";
 import {
@@ -36,7 +35,7 @@ describe("recycle-bin-reference-tests", () => {
 
       // Act: Get original parent for the recycled document
       const result = await GetRecycleBinDocumentByIdOriginalParentTool.handler(
-        { id: recycleBinDocument!.id } as any,
+        { id: recycleBinDocument!.id },
         createMockRequestHandlerExtra()
       );
 
@@ -54,7 +53,7 @@ describe("recycle-bin-reference-tests", () => {
     it("should handle non-existent recycled document", async () => {
       // Act: Try to get original parent for non-existent recycled document
       const result = await GetRecycleBinDocumentByIdOriginalParentTool.handler(
-        { id: "00000000-0000-0000-0000-000000000000" } as any,
+        { id: "00000000-0000-0000-0000-000000000000" },
         createMockRequestHandlerExtra()
       );
 
@@ -81,7 +80,8 @@ describe("recycle-bin-reference-tests", () => {
 
       // Act: Get references for the recycled document
       const result = await GetRecycleBinDocumentByIdOriginalParentTool.handler(
-        {} as any,
+        // @ts-expect-error -- deliberately invalid input: required id is omitted
+        {},
         createMockRequestHandlerExtra()
       );
 
@@ -106,7 +106,8 @@ describe("recycle-bin-reference-tests", () => {
 
       // Act: Get references with pagination
       const result = await GetRecycleBinDocumentByIdOriginalParentTool.handler(
-        {} as any,
+        // @ts-expect-error -- deliberately invalid input: required id is omitted
+        {},
         createMockRequestHandlerExtra()
       );
 
@@ -118,7 +119,8 @@ describe("recycle-bin-reference-tests", () => {
     it("should handle non-existent recycled document", async () => {
       // Act: Try to get references for non-existent recycled document
       const result = await GetRecycleBinDocumentByIdOriginalParentTool.handler(
-        {} as any,
+        // @ts-expect-error -- deliberately invalid input: required id is omitted
+        {},
         createMockRequestHandlerExtra()
       );
 

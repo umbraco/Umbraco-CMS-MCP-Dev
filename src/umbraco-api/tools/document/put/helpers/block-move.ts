@@ -1,22 +1,54 @@
 /**
- * Pure helper functions for reordering a block within a BlockList, BlockGrid, or RichText
- * property value. Used by move-document-block and move-element-block. Nothing in here calls
- * the Management API; everything mutates the given (already loaded) property value in place.
+ * Pure helper functions for moving a block within a BlockList, BlockGrid, or RichText property
+ * value: reordering it within its container, or (BlockGrid) moving it to another area or to the
+ * property root. Used by move-document-block and move-element-block. Nothing in here calls the
+ * Management API; everything mutates the given (already loaded) property value in place.
  */
 
 import { ToolValidationError } from "@umbraco-cms/mcp-server-sdk";
 import {
+  checkAllowedInArea,
+  findAreaConfiguration,
+  findBlockTypeConfiguration,
   findLayoutLocation,
   findRteBlockElement,
   type BlockEditorKind,
+  type BlockEditorValue,
+  type BlockGridAreaConfiguration,
   type BlockLayoutItem,
+  type BlockTypeConfiguration,
   type LayoutLocation
 } from "./block-builder.js";
+import { assertUnambiguousBlockKey, discoverAllBlockArrays } from "./block-discovery.js";
 import type { BlockPropertyContext } from "./document-block-context.js";
 
-export type BlockMoveTarget =
+/**
+ * The destination container of a move (BlockGrid only). Omit both to stay in the block's own
+ * container; both null for the property root; both set for that area of that block.
+ */
+export interface BlockMoveDestination {
+  parentContentKey?: string | null;
+  areaKey?: string | null;
+}
+
+export type BlockMoveTarget = BlockMoveDestination & (
   | { position: "first" | "last" }
-  | { position: "before" | "after"; relativeToContentKey: string };
+  | { position: "before" | "after"; relativeToContentKey: string }
+);
+
+/**
+ * What a BlockGrid move into another container needs from the data type configuration and the
+ * block values. Built by the tool handler (see resolveGridMoveOptions).
+ */
+export interface GridMoveOptions {
+  blockConfigs: BlockTypeConfiguration[];
+  /** The data type's gridColumns: the column count of the property root (default 12). */
+  gridColumns: number;
+  /** The data type's validationLimit.max: the most blocks allowed at the property root. */
+  rootMaxAllowed: number | null;
+  /** The element type of a block, by contentKey (from its contentData entry). */
+  contentTypeKeyOf: (contentKey: string) => string | undefined;
+}
 
 export interface BlockMoveResult {
   /** False when the block was already at the requested position (nothing changed). */
@@ -110,7 +142,7 @@ export function moveLayoutBlock(
       if (relativeLocation) {
         throw new ToolValidationError({
           title: "Target in a different container",
-          detail: `Block '${relativeKey}' is in ${describeContainer(relativeLocation)}, but block '${contentKey}' is in ${describeContainer(location)}. Blocks can only be moved within their own container; moving between BlockGrid areas, or into or out of an area, is not supported.`,
+          detail: `Block '${relativeKey}' is in ${describeContainer(relativeLocation)}, but block '${contentKey}' is in ${describeContainer(location)}. To move it into that container, also give the target's parentContentKey and areaKey (both null for the property root).`,
           extensions: { blocksInSameContainer: currentOrder }
         });
       }
@@ -221,7 +253,7 @@ function markupForLevel(unit: RteBlockUnit, blockMarkup: string, level: RteBlock
  *   targeted next to an inline block in running text.
  */
 export function moveRichTextBlock(
-  rteValue: Record<string, any>,
+  rteValue: BlockEditorValue,
   layoutItems: BlockLayoutItem[],
   contentKey: string,
   target: BlockMoveTarget,
@@ -310,15 +342,309 @@ export function moveRichTextBlock(
 }
 
 /**
+ * True when the target names a destination container (parentContentKey and/or areaKey given,
+ * null included).
+ */
+export function hasDestination(target: BlockMoveDestination): boolean {
+  return target.parentContentKey !== undefined || target.areaKey !== undefined;
+}
+
+/**
+ * Checks a destination is complete: both null (the property root) or both set (an area).
+ *
+ * @returns The destination area, or null for the property root.
+ * @throws ToolValidationError when only one of the two is given.
+ */
+function parseDestination(target: BlockMoveDestination): { parentContentKey: string; areaKey: string } | null {
+  const { parentContentKey, areaKey } = target;
+  if (parentContentKey && areaKey) {
+    return { parentContentKey, areaKey };
+  }
+  if (parentContentKey == null && areaKey == null) {
+    return null;
+  }
+  throw new ToolValidationError({
+    title: "Incomplete destination",
+    detail: "target.parentContentKey and target.areaKey must be given together: both set to move into that area of that block, or both null to move to the property root"
+  });
+}
+
+/**
+ * The column span the backoffice gives a block in a container of `layoutColumns` columns: the
+ * closest of the block type's columnSpanOptions that fits (ties go to the smaller), or the
+ * full container width when no option fits or none are configured.
+ * Mirrors the backoffice's block-grid-entry context (#calcColumnSpan / closestColumnSpanOption).
+ */
+export function fitColumnSpan(
+  columnSpan: number | undefined,
+  columnSpanOptions: Array<{ columnSpan: number }> | undefined,
+  layoutColumns: number
+): number {
+  const options = (columnSpanOptions ?? [])
+    .map(o => o.columnSpan)
+    .filter(span => span <= layoutColumns)
+    .sort((a, b) => a - b);
+  if (options.length === 0) {
+    return layoutColumns;
+  }
+  const current = columnSpan ?? layoutColumns;
+  return options.reduce((best, span) => {
+    const bestDiff = Math.abs(best - current);
+    const diff = Math.abs(span - current);
+    return diff < bestDiff || (diff === bestDiff && span < best) ? span : best;
+  });
+}
+
+/**
+ * The row span the backoffice gives a block: clamped to the block type's rowMinSpan..rowMaxSpan
+ * (each defaulting to 1).
+ */
+export function fitRowSpan(rowSpan: number | undefined, blockConfig: BlockTypeConfiguration): number {
+  const min = blockConfig.rowMinSpan ?? 1;
+  const max = blockConfig.rowMaxSpan ?? 1;
+  return Math.max(min, Math.min(rowSpan ?? 1, max));
+}
+
+/**
+ * Checks an area can take one more block of the given type: the area's own maxAllowed, and the
+ * maxAllowed of every specifiedAllowance rule the block type falls under.
+ *
+ * @returns null if it can, otherwise the reason it can't.
+ */
+function checkAreaCapacity(
+  area: BlockGridAreaConfiguration,
+  areaItems: BlockLayoutItem[],
+  blockConfig: BlockTypeConfiguration,
+  grid: GridMoveOptions
+): string | null {
+  const areaLabel = `'${area.alias ?? area.key}'`;
+  if (area.maxAllowed != null && areaItems.length >= area.maxAllowed) {
+    return `Area ${areaLabel} allows at most ${area.maxAllowed} block(s) and already has ${areaItems.length}`;
+  }
+  const groupOf = (contentTypeKey: string | undefined) =>
+    contentTypeKey ? findBlockTypeConfiguration(grid.blockConfigs, contentTypeKey)?.groupKey ?? null : null;
+  for (const rule of area.specifiedAllowance ?? []) {
+    if (!rule.maxAllowed || rule.maxAllowed <= 0) {
+      continue;
+    }
+    const matches = (contentTypeKey: string | undefined): boolean =>
+      rule.elementTypeKey
+        ? contentTypeKey === rule.elementTypeKey
+        : !!rule.groupKey && groupOf(contentTypeKey) === rule.groupKey;
+    if (!matches(blockConfig.contentElementTypeKey)) {
+      continue;
+    }
+    const count = areaItems.filter(i => matches(grid.contentTypeKeyOf(i.contentKey))).length;
+    if (count >= rule.maxAllowed) {
+      const what = rule.elementTypeKey ? `element type '${rule.elementTypeKey}'` : `block group '${rule.groupKey}'`;
+      return `Area ${areaLabel} allows at most ${rule.maxAllowed} block(s) of ${what} and already has ${count}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Moves a BlockGrid block's layout entry into another container: a named area of another block,
+ * or the property root. The entry travels whole (contentKey, settingsKey, nested areas), so
+ * contentData/settingsData/expose are untouched. Its columnSpan/rowSpan are fitted to the
+ * destination the way the backoffice does on drop (see fitColumnSpan/fitRowSpan).
+ *
+ * When the destination is the block's own container this is a plain reorder (moveLayoutBlock).
+ *
+ * Refuses: an unknown parent block or area; a move into the block's own area or a descendant's;
+ * a block type not allowed in the destination (allowAtRoot / allowInAreas / specifiedAllowance);
+ * a destination already at its maxAllowed (the area's, a specifiedAllowance rule's, or the
+ * root's validationLimit); and a relativeToContentKey outside the destination. Leaving the
+ * source area below its minAllowed is allowed, as in the backoffice (it is reported by
+ * content validation, not prevented).
+ */
+export function moveGridBlockToContainer(
+  layoutItems: BlockLayoutItem[],
+  contentKey: string,
+  target: BlockMoveTarget,
+  propertyKey: string,
+  grid: GridMoveOptions
+): BlockMoveResult {
+  const destination = parseDestination(target);
+  const location = findLayoutLocation(layoutItems, contentKey);
+  if (!location) {
+    throw blockNotFoundError(contentKey, propertyKey, collectAllLayoutKeys(layoutItems));
+  }
+  const movedEntry = location.entry;
+
+  // --- Resolve the destination container
+  let destParent: BlockLayoutItem | undefined;
+  let destAreaConfig: BlockGridAreaConfiguration | undefined;
+  if (destination) {
+    const parentLocation = findLayoutLocation(layoutItems, destination.parentContentKey);
+    if (!parentLocation) {
+      throw new ToolValidationError({
+        title: "Parent block not found",
+        detail: `No block with contentKey '${destination.parentContentKey}' exists in property '${propertyKey}'`,
+        extensions: { availableContentKeys: collectAllLayoutKeys(layoutItems) }
+      });
+    }
+    if (findLayoutLocation([movedEntry], destination.parentContentKey)) {
+      throw new ToolValidationError({
+        title: "Cannot move a block into itself",
+        detail: `Block '${destination.parentContentKey}' is block '${contentKey}' or nested inside it; a block can't be moved into its own area or a descendant's area`
+      });
+    }
+    destParent = parentLocation.entry;
+    const parentContentTypeKey = grid.contentTypeKeyOf(destParent.contentKey);
+    destAreaConfig = parentContentTypeKey
+      ? findAreaConfiguration(grid.blockConfigs, parentContentTypeKey, destination.areaKey)
+      : undefined;
+    if (!destAreaConfig) {
+      throw new ToolValidationError({
+        title: "Area not found",
+        detail: `Area '${destination.areaKey}' is not configured for block '${destParent.contentKey}' (block type '${parentContentTypeKey ?? "unknown"}')`,
+        extensions: {
+          availableAreas: (parentContentTypeKey ? findBlockTypeConfiguration(grid.blockConfigs, parentContentTypeKey)?.areas ?? [] : [])
+            .map(a => ({ key: a.key, alias: a.alias ?? null }))
+        }
+      });
+    }
+  }
+
+  const sameContainer = destParent
+    ? location.parent === destParent && location.areaKey === destAreaConfig!.key
+    : !location.parent;
+  if (sameContainer) {
+    return moveLayoutBlock(layoutItems, contentKey, target, propertyKey);
+  }
+
+  const existingArea = destParent?.areas?.find(a => a.key === destAreaConfig!.key);
+  const destItems: BlockLayoutItem[] = destParent
+    ? (Array.isArray(existingArea?.items) ? existingArea.items : [])
+    : layoutItems;
+  const destLabel = destParent
+    ? `area '${destAreaConfig!.alias ?? destAreaConfig!.key}' of block '${destParent.contentKey}'`
+    : "the root of the property";
+
+  // --- The relative block must be in the destination
+  let insertAt: number;
+  if (target.position === "before" || target.position === "after") {
+    const relativeKey = target.relativeToContentKey;
+    const index = destItems.findIndex(i => i.contentKey === relativeKey || (i.key !== undefined && i.key === relativeKey));
+    if (index === -1) {
+      const relativeLocation = findLayoutLocation(layoutItems, relativeKey);
+      throw new ToolValidationError({
+        title: relativeLocation ? "Relative block not in destination" : "Relative block not found",
+        detail: relativeLocation
+          ? `Block '${relativeKey}' is in ${describeContainer(relativeLocation)}, not in the destination, ${destLabel}`
+          : `No block with contentKey '${relativeKey}' exists in property '${propertyKey}'`,
+        extensions: { blocksInDestination: destItems.map(i => i.contentKey) }
+      });
+    }
+    insertAt = target.position === "before" ? index : index + 1;
+  } else {
+    insertAt = target.position === "first" ? 0 : destItems.length;
+  }
+
+  // --- The block's type must be allowed in the destination, and the destination not be full
+  const contentTypeKey = grid.contentTypeKeyOf(movedEntry.contentKey);
+  const blockConfig = contentTypeKey ? findBlockTypeConfiguration(grid.blockConfigs, contentTypeKey) : undefined;
+  if (!blockConfig) {
+    throw new ToolValidationError({
+      title: "Block type not configured",
+      detail: `Block '${contentKey}' has element type '${contentTypeKey ?? "unknown"}', which is not configured as a block on property '${propertyKey}'`
+    });
+  }
+  let layoutColumns: number | undefined;
+  if (destAreaConfig) {
+    const notAllowed = checkAllowedInArea(blockConfig, destAreaConfig);
+    if (notAllowed) {
+      throw new ToolValidationError({ title: "Element type not allowed in area", detail: notAllowed });
+    }
+    const full = checkAreaCapacity(destAreaConfig, destItems, blockConfig, grid);
+    if (full) {
+      throw new ToolValidationError({ title: "Area is full", detail: full });
+    }
+    layoutColumns = destAreaConfig.columnSpan;
+  } else {
+    if (blockConfig.allowAtRoot === false) {
+      throw new ToolValidationError({
+        title: "Element type not allowed at root",
+        detail: `Element type '${blockConfig.contentElementTypeKey}' is not allowed at the root of this BlockGrid`
+      });
+    }
+    if (grid.rootMaxAllowed != null && destItems.length >= grid.rootMaxAllowed) {
+      throw new ToolValidationError({
+        title: "Property is full",
+        detail: `The root of property '${propertyKey}' allows at most ${grid.rootMaxAllowed} block(s) and already has ${destItems.length}`
+      });
+    }
+    layoutColumns = grid.gridColumns;
+  }
+
+  // --- Move the layout entry, fitting its spans to the destination
+  location.items.splice(location.index, 1);
+  if (layoutColumns) {
+    movedEntry.columnSpan = fitColumnSpan(movedEntry.columnSpan, blockConfig.columnSpanOptions, layoutColumns);
+  }
+  movedEntry.rowSpan = fitRowSpan(movedEntry.rowSpan, blockConfig);
+  destItems.splice(insertAt, 0, movedEntry);
+  if (destParent) {
+    if (existingArea) {
+      existingArea.items = destItems;
+    } else {
+      destParent.areas = [...(Array.isArray(destParent.areas) ? destParent.areas : []), { key: destAreaConfig!.key, items: destItems }];
+    }
+  }
+
+  return {
+    moved: true,
+    blockOrder: destItems.map(i => i.contentKey),
+    parentContentKey: destParent?.contentKey ?? null,
+    areaKey: destAreaConfig?.key ?? null
+  };
+}
+
+/**
  * Moves a block within a resolved block property, dispatching on the editor kind.
+ *
+ * Without a destination in `target` the block is reordered within its own container. With one
+ * (BlockGrid only; both null means the property root, which for BlockList/RichText is the only
+ * container) it moves to that container, and `grid` must be given.
+ *
+ * @throws ToolValidationError ("Ambiguous block key") when the block's key, the relative
+ *   block's key or the destination parent's key matches more than one block anywhere in the property.
  */
 export function moveBlock(
   context: Pick<BlockPropertyContext, "kind" | "propertyValue" | "container">,
   contentKey: string,
   target: BlockMoveTarget,
-  propertyKey: string
+  propertyKey: string,
+  grid?: GridMoveOptions
 ): BlockMoveResult {
+  // Refuse keys that match more than one block anywhere in the property (nested blocks included),
+  // rather than moving whichever duplicate is found first.
+  const discovered = discoverAllBlockArrays(context.propertyValue, `property(${propertyKey})`);
+  assertUnambiguousBlockKey(discovered, contentKey, "layout", propertyKey);
+  if (target.position === "before" || target.position === "after") {
+    assertUnambiguousBlockKey(discovered, target.relativeToContentKey, "layout", propertyKey);
+  }
+  if (target.parentContentKey) {
+    assertUnambiguousBlockKey(discovered, target.parentContentKey, "layout", propertyKey);
+  }
+
   const kind: BlockEditorKind = context.kind;
+  if (hasDestination(target)) {
+    const destination = parseDestination(target);
+    if (kind === "BlockGrid") {
+      if (!grid) {
+        throw new Error("moveBlock: grid options are required to move a BlockGrid block to another container");
+      }
+      return moveGridBlockToContainer(context.container.layoutItems, contentKey, target, propertyKey, grid);
+    }
+    if (destination) {
+      throw new ToolValidationError({
+        title: "Areas not supported",
+        detail: `parentContentKey/areaKey only apply to BlockGrid properties; '${propertyKey}' is a ${kind} property, whose only container is the root`
+      });
+    }
+  }
   if (kind === "RichText") {
     return moveRichTextBlock(context.propertyValue, context.container.layoutItems, contentKey, target, propertyKey);
   }

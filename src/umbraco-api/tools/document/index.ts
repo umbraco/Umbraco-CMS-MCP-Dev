@@ -60,8 +60,8 @@ import { AuthorizationPolicies } from "auth/umbraco-auth-policies.js";
 import { CurrentUserResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   type ToolCollectionExport,
-  type ToolDefinition,
 } from "@umbraco-cms/mcp-server-sdk";
+import type { CollectionTools } from "../collection-tools.js";
 import { isUmbracoAtLeast } from "../../runtime-context.js";
 
 export const DocumentCollection: ToolCollectionExport = {
@@ -72,7 +72,7 @@ export const DocumentCollection: ToolCollectionExport = {
     dependencies: []
   },
   tools: (user: CurrentUserResponseModel, options?: { umbracoVersion?: string }) => {
-  const tools: ToolDefinition<any, any>[] = [];
+  const tools: CollectionTools = [];
 
   if (AuthorizationPolicies.TreeAccessDocuments(user)) {
     tools.push(GetDocumentByIdTool);

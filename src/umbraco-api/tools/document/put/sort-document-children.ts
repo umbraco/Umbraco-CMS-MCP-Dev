@@ -8,9 +8,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const inputSchema = {
   id: putDocumentByIdSortChildrenParams.shape.id,
@@ -25,16 +29,17 @@ const SortDocumentChildrenTool = {
 
   When sorting by Name, an optional culture selects which variant name to sort by; the culture is not validated, so children that do not vary by it (or an unrecognised culture) fall back to the invariant name.`,
   inputSchema: inputSchema,
+  outputSchema: emptyOutputShape,
   annotations: {
     idempotentHint: true,
   },
   slices: ['sort'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoDocumentPermissions.Sort),
-  handler: (async (model: { id: string; data: any }) => {
-    return executeVoidApiCall((client) =>
+  handler: (async (model: z.infer<z.ZodObject<typeof inputSchema>>) => {
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putDocumentByIdSortChildren(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof inputSchema>;
+} satisfies ToolDefinition<typeof inputSchema, EmptyOutputShape>;
 
 export default withStandardDecorators(SortDocumentChildrenTool);

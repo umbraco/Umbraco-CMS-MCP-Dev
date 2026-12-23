@@ -39,7 +39,7 @@ export class WebhookBuilder {
     contentTypeKeys.forEach((key) => {
       try {
         guidSchema.parse(key);
-      } catch (error) {
+      } catch {
         throw new Error(`Invalid GUID in contentTypeKeys: ${key}`);
       }
     });

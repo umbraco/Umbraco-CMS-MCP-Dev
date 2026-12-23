@@ -15,6 +15,10 @@ async function withSilencedConsoleError<T>(fn: () => T | Promise<T>): Promise<T>
   }
 }
 
+// Partial client mock: only the method under test is stubbed, so it cannot satisfy the full
+// client type without going through unknown.
+type UmbracoClient = ReturnType<typeof UmbracoManagementClient.getClient>;
+
 const DATA_TYPE_ID = "33333333-3333-3333-3333-333333333333";
 
 describe("get-data-type-schema", () => {
@@ -35,9 +39,9 @@ describe("get-data-type-schema", () => {
     };
     clientSpy.mockReturnValue({
       getDataTypeByIdSchema: jest.fn(async () => ({ data: fakeResponse })),
-    } as any);
+    } as unknown as UmbracoClient);
 
-    const result: any = await GetDataTypeSchemaTool.handler(
+    const result = await GetDataTypeSchemaTool.handler(
       { id: DATA_TYPE_ID },
       createMockRequestHandlerExtra()
     );
@@ -49,9 +53,9 @@ describe("get-data-type-schema", () => {
   it("returns an empty object when the endpoint returns no body", async () => {
     clientSpy.mockReturnValue({
       getDataTypeByIdSchema: jest.fn(async () => ({ data: undefined })),
-    } as any);
+    } as unknown as UmbracoClient);
 
-    const result: any = await GetDataTypeSchemaTool.handler(
+    const result = await GetDataTypeSchemaTool.handler(
       { id: DATA_TYPE_ID },
       createMockRequestHandlerExtra()
     );
@@ -74,9 +78,9 @@ describe("get-data-type-schema", () => {
         statusText: "Not Found",
         data: problemDetails,
       })),
-    } as any);
+    } as unknown as UmbracoClient);
 
-    const result: any = await withSilencedConsoleError(() =>
+    const result = await withSilencedConsoleError(() =>
       GetDataTypeSchemaTool.handler(
         { id: DATA_TYPE_ID },
         createMockRequestHandlerExtra()
@@ -85,6 +89,6 @@ describe("get-data-type-schema", () => {
 
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toBeUndefined();
-    expect(JSON.parse(result.content[0].text)).toEqual(problemDetails);
+    expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual(problemDetails);
   });
 });

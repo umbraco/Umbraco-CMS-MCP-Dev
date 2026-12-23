@@ -3,8 +3,6 @@ import { jest } from "@jest/globals";
 import { StaticFileItemResponseModel } from "@/umbraco-api/schemas/staticFileItemResponseModel.js";
 
 const TEST_STATIC_FILE_NAME = "test-file.txt";
-const TEST_FOLDER_NAME = "test-folder";
-const TEST_PATH = "/test/path";
 
 describe("StaticFileHelper", () => {
   let originalConsoleError: typeof console.error;
@@ -220,7 +218,8 @@ describe("StaticFileHelper", () => {
     });
 
     it("should return false for non-array input", () => {
-      const result = StaticFileHelper.verifyFileSystemStructure("not an array" as any);
+      // @ts-expect-error -- deliberately invalid input (not an array) to test the guard
+      const result = StaticFileHelper.verifyFileSystemStructure("not an array");
       expect(result).toBe(false);
     });
   });

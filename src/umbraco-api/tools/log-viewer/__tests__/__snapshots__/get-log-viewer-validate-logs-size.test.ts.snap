@@ -2,22 +2,14 @@
 
 exports[`get-log-viewer-validate-logs-size should validate logs size with custom date range 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;
 
 exports[`get-log-viewer-validate-logs-size should validate logs size with default parameters 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

@@ -14,11 +14,7 @@ exports[`publish-element should handle publishing a non-existent element 1`] = `
 
 exports[`publish-element should publish a valid element 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

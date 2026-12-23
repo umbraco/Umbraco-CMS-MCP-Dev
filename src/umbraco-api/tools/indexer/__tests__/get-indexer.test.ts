@@ -1,4 +1,5 @@
 import GetIndexerTool from "../get/get-indexer.js";
+import type { IndexResponseModel } from "@/umbraco-api/schemas/index.js";
 import {
   createMockRequestHandlerExtra,
   createSnapshotResult,
@@ -20,7 +21,7 @@ describe("get-indexer", () => {
     // Normalize dynamic values that change based on content/schema
     const snapshot = createSnapshotResult(result);
     if (snapshot.structuredContent?.items && Array.isArray(snapshot.structuredContent.items)) {
-      snapshot.structuredContent.items = snapshot.structuredContent.items.map((item: any) => ({
+      snapshot.structuredContent.items = snapshot.structuredContent.items.map((item: IndexResponseModel) => ({
         ...item,
         documentCount: "NORMALIZED_COUNT",
         fieldCount: "NORMALIZED_COUNT"

@@ -14,11 +14,7 @@ exports[`validate-document-update should return validation problem details when 
 
 exports[`validate-document-update should validate a valid document update 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

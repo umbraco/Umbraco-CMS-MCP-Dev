@@ -9,7 +9,6 @@ import {
 import {
   createMockRequestHandlerExtra,
   createSnapshotResult,
-  getResultText,
   setupTestEnvironment,
 } from "@umbraco-cms/mcp-server-sdk/testing";
 
@@ -32,7 +31,9 @@ describe("document-type-folder", () => {
       const result = await CreateDocumentTypeFolderTool.handler(
         {
           name: TEST_FOLDER_NAME,
-        } as any, createMockRequestHandlerExtra()
+          id: undefined,
+          parent: undefined,
+        }, createMockRequestHandlerExtra()
       );
 
       expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -43,6 +44,7 @@ describe("document-type-folder", () => {
       );
       expect(found).toBeDefined();
       expect(found!.isFolder).toBe(true);
+      expect(result.structuredContent).toEqual({ id: found!.id });
     });
 
     it("should create a folder with parent", async () => {
@@ -55,8 +57,9 @@ describe("document-type-folder", () => {
       const result = await CreateDocumentTypeFolderTool.handler(
         {
           name: TEST_FOLDER_NAME,
+          id: undefined,
           parent: { id: parentBuilder.getId() },
-        } as any,
+        },
         createMockRequestHandlerExtra()
       );
 
@@ -68,6 +71,7 @@ describe("document-type-folder", () => {
       );
       expect(found).toBeDefined();
       expect(found!.isFolder).toBe(true);
+      expect(result.structuredContent).toEqual({ id: found!.id });
     });
   });
 
@@ -125,7 +129,7 @@ describe("document-type-folder", () => {
       const result = await DeleteDocumentTypeFolderTool.handler(
         {
           id: builder.getId(),
-        } as any, createMockRequestHandlerExtra()
+        }, createMockRequestHandlerExtra()
       );
 
       expect(createSnapshotResult(result)).toMatchSnapshot();
@@ -141,7 +145,7 @@ describe("document-type-folder", () => {
       const result = await DeleteDocumentTypeFolderTool.handler(
         {
           id: BLANK_UUID,
-        } as any, createMockRequestHandlerExtra()
+        }, createMockRequestHandlerExtra()
       );
 
       expect(result).toMatchSnapshot();

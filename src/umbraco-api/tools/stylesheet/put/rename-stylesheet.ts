@@ -4,9 +4,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  renamedPathOutputShape,
+  executeRenameApiCallWithPath,
+  type RenamedPathOutputShape,
+} from "../../shared/location-output.js";
 
 const renameStylesheetSchema = z.object({
   ...putStylesheetByPathRenameParams.shape,
@@ -17,6 +21,7 @@ const RenameStylesheetTool = {
   name: "rename-stylesheet",
   description: `Renames a stylesheet`,
   inputSchema: renameStylesheetSchema.shape,
+  outputSchema: renamedPathOutputShape,
   annotations: { idempotentHint: true },
   slices: ['rename'],
   handler: (async (model: { path: string } & RenameStylesheetRequestModel) => {
@@ -25,10 +30,10 @@ const RenameStylesheetTool = {
     // URL encode the path to handle forward slashes properly
     const normalizedPath = encodeURIComponent(path);
 
-    return executeVoidApiCall((client) =>
+    return executeRenameApiCallWithPath((client) =>
       client.putStylesheetByPathRename(normalizedPath, renameModel, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof renameStylesheetSchema.shape>;
+} satisfies ToolDefinition<typeof renameStylesheetSchema.shape, RenamedPathOutputShape>;
 
 export default withStandardDecorators(RenameStylesheetTool);

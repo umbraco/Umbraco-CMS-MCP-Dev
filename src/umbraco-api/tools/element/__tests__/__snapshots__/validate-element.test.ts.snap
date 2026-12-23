@@ -2,11 +2,7 @@
 
 exports[`validate-element should validate a valid element create model 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

@@ -12,6 +12,7 @@ import {
   type ResolvedProperty
 } from "./document-type-properties-resolver.js";
 import { matchesProperty, getPropertyKey } from "./property-matching.js";
+import { assertUnambiguousBlockKey, discoverAllBlockArrays } from "./block-discovery.js";
 import {
   createEmptyBlockValue,
   getBlockEditorKind,
@@ -19,8 +20,11 @@ import {
   getTopLevelBlockContainer,
   normaliseRichTextBlockValue,
   type BlockEditorKind,
+  type BlockEditorValue,
   type BlockTypeConfiguration
 } from "./block-builder.js";
+import { DEFAULT_GRID_COLUMN_SPAN } from "./block-builder.js";
+import { hasDestination, type BlockMoveDestination, type GridMoveOptions } from "./block-move.js";
 
 /**
  * A content item's property value entry, as returned for documents and elements.
@@ -37,9 +41,11 @@ export interface BlockPropertyContext {
   propertyDefinition: ResolvedProperty;
   kind: BlockEditorKind;
   /** The property value object (mutable; part of the owner's `values`). */
-  propertyValue: Record<string, any>;
+  propertyValue: BlockEditorValue;
   container: NonNullable<ReturnType<typeof getTopLevelBlockContainer>>;
   blockConfigs: BlockTypeConfiguration[];
+  /** The data type's raw configuration values (gridColumns, validationLimit, blocks, ...). */
+  dataTypeValues: Array<{ alias: string; value?: unknown }>;
 }
 
 export interface DocumentBlockContext extends BlockPropertyContext {
@@ -108,10 +114,11 @@ export async function resolveBlockPropertyContext(
     valueEntry.value = createEmptyBlockValue(kind);
   } else if (kind === "RichText" && typeof valueEntry.value === "object") {
     // Initialises missing fields; throws on present-but-malformed ones rather than overwriting them.
-    normaliseRichTextBlockValue(valueEntry.value as Record<string, any>);
+    normaliseRichTextBlockValue(valueEntry.value as Record<string, unknown>);
   }
 
-  const propertyValue = valueEntry.value as Record<string, any>;
+  // Now an initialised (or caller-supplied) block editor value; getTopLevelBlockContainer verifies its structure.
+  const propertyValue = valueEntry.value as BlockEditorValue;
   const container = getTopLevelBlockContainer(propertyValue, kind);
   if (!container) {
     throw new ToolValidationError({
@@ -126,8 +133,30 @@ export async function resolveBlockPropertyContext(
     kind,
     propertyValue,
     container,
-    blockConfigs: getBlockTypeConfigurations(dataType.values)
+    blockConfigs: getBlockTypeConfigurations(dataType.values),
+    dataTypeValues: dataType.values ?? []
   };
+}
+
+/**
+ * Refuses keys that identify more than one block (layout entry) anywhere in the property's block
+ * tree, nested blocks included, so a tool never acts on whichever duplicate it happens to find
+ * first. Call before mutating anything. Null/undefined keys are skipped.
+ *
+ * @throws ToolValidationError ("Ambiguous block key") listing every match's location.
+ */
+export function assertUnambiguousLayoutKeys(
+  context: Pick<BlockPropertyContext, "propertyValue">,
+  model: { propertyAlias: string; culture?: string | null; segment?: string | null },
+  keys: Array<string | null | undefined>
+): void {
+  const discovered = discoverAllBlockArrays(context.propertyValue, `property(${model.propertyAlias})`);
+  const propertyKey = getPropertyKey(model.propertyAlias, model.culture, model.segment);
+  for (const key of keys) {
+    if (key) {
+      assertUnambiguousBlockKey(discovered, key, "layout", propertyKey);
+    }
+  }
 }
 
 /**
@@ -175,4 +204,31 @@ export async function saveDocumentValues(documentId: string, document: DocumentR
   };
 
   await client.putDocumentById(documentId, payload);
+}
+
+/**
+ * Builds what moveBlock needs to move a BlockGrid block into another container, or undefined
+ * when the move has no destination or the property isn't a BlockGrid.
+ */
+export function resolveGridMoveOptions(
+  context: Pick<BlockPropertyContext, "kind" | "container" | "blockConfigs" | "dataTypeValues">,
+  target: BlockMoveDestination
+): GridMoveOptions | undefined {
+  if (context.kind !== "BlockGrid" || !hasDestination(target)) {
+    return undefined;
+  }
+
+  const contentTypeKeys = new Map<string, string>(
+    context.container.contentData.map(b => [b.key, b.contentTypeKey])
+  );
+
+  const configValue = (alias: string) => context.dataTypeValues.find(v => v.alias === alias)?.value;
+  const gridColumns = Number(configValue("gridColumns"));
+  const validationLimit = configValue("validationLimit") as { max?: number | null } | null | undefined;
+  return {
+    blockConfigs: context.blockConfigs,
+    gridColumns: Number.isFinite(gridColumns) && gridColumns > 0 ? gridColumns : DEFAULT_GRID_COLUMN_SPAN,
+    rootMaxAllowed: typeof validationLimit?.max === "number" ? validationLimit.max : null,
+    contentTypeKeyOf: key => contentTypeKeys.get(key)
+  };
 }

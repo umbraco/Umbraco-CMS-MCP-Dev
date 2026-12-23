@@ -2,23 +2,28 @@ import { deleteDocumentBlueprintFolderByIdParams } from "@/umbraco-api/umbracoMa
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../../shared/void-output.js";
 
 const DeleteDocumentBlueprintFolderTool = {
   name: "delete-document-blueprint-folder",
   description: "Deletes a document blueprint folder by Id",
   inputSchema: deleteDocumentBlueprintFolderByIdParams.shape,
+  outputSchema: emptyOutputShape,
   annotations: {
     destructiveHint: true,
   },
   slices: ['delete', 'folders'],
   handler: (async ({ id }: { id: string }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.deleteDocumentBlueprintFolderById(id, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof deleteDocumentBlueprintFolderByIdParams.shape>;
+} satisfies ToolDefinition<typeof deleteDocumentBlueprintFolderByIdParams.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(DeleteDocumentBlueprintFolderTool);

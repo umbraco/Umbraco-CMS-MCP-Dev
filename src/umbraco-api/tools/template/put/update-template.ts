@@ -4,9 +4,13 @@ import { z } from "zod";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const updateTemplateSchema = z.object({
   id: putTemplateByIdParams.shape.id,
@@ -17,13 +21,14 @@ const UpdateTemplateTool = {
   name: "update-template",
   description: "Updates a template by Id",
   inputSchema: updateTemplateSchema.shape,
+  outputSchema: emptyOutputShape,
   annotations: { idempotentHint: true },
   slices: ['update'],
   handler: (async (model: { id: string; data: UpdateTemplateRequestModel }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putTemplateById(model.id, model.data, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof updateTemplateSchema.shape>;
+} satisfies ToolDefinition<typeof updateTemplateSchema.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(UpdateTemplateTool);

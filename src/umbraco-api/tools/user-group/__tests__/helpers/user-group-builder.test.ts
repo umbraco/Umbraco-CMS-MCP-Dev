@@ -1,6 +1,5 @@
 import { UserGroupBuilder } from "./user-group-builder.js";
 import { UserGroupTestHelper } from "./user-group-helper.js";
-import { jest } from "@jest/globals";
 
 const TEST_GROUP_NAME = "Test User Group";
 

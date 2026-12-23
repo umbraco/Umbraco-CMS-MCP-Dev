@@ -1,7 +1,9 @@
 import { UmbracoManagementClient } from "@umb-management-client";
-import { CreateUserRequestModel } from "@/umbraco-api/schemas/index.js";
+import { CreateUserRequestModel, UserResponseModel } from "@/umbraco-api/schemas/index.js";
 import { postUserBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { AdminGroupKeyString } from "auth/umbraco-auth-policies.js";
+
+type HttpErrorLike = { response?: { status?: number } };
 
 export class UserBuilder {
   private model: Partial<CreateUserRequestModel> = {
@@ -12,7 +14,7 @@ export class UserBuilder {
     kind: "Default"
   };
   private id: string | null = null;
-  private createdUser: any = null;
+  private createdUser: UserResponseModel | null = null;
 
   withName(name: string): UserBuilder {
     this.model.name = name;
@@ -76,7 +78,7 @@ export class UserBuilder {
       const client = UmbracoManagementClient.getClient();
       await client.getUserById(this.id);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -88,7 +90,7 @@ export class UserBuilder {
     return this.id;
   }
 
-  getItem(): any {
+  getItem(): UserResponseModel {
     if (!this.createdUser) {
       throw new Error("No user has been created yet");
     }
@@ -100,9 +102,9 @@ export class UserBuilder {
       try {
         const client = UmbracoManagementClient.getClient();
         await client.deleteUserById(this.id);
-      } catch (error: any) {
+      } catch (error) {
         // Silently ignore 404 errors - the user may have already been deleted
-        if (error?.response?.status !== 404) {
+        if ((error as HttpErrorLike | null | undefined)?.response?.status !== 404) {
           console.error("Error cleaning up user:", error);
         }
       }

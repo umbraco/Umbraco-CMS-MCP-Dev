@@ -4,22 +4,27 @@ import { UmbracoElementPermissions } from "../constants.js";
 import {
   type ToolDefinition,
   CAPTURE_RAW_HTTP_RESPONSE,
-  executeVoidApiCall,
   withStandardDecorators,
 } from "@umbraco-cms/mcp-server-sdk";
+import {
+  emptyOutputShape,
+  executeVoidApiCallWithEmptyOutput,
+  type EmptyOutputShape,
+} from "../../shared/void-output.js";
 
 const MoveElementToRecycleBinTool = {
   name: "move-element-to-recycle-bin",
   description: "Move an element to the recycle bin",
   inputSchema: putElementByIdMoveToRecycleBinParams.shape,
+  outputSchema: emptyOutputShape,
   annotations: {},
   slices: ['move', 'recycle-bin'],
   enabled: (user: CurrentUserResponseModel) => user.fallbackPermissions.includes(UmbracoElementPermissions.Delete),
   handler: (async ({ id }: { id: string }) => {
-    return executeVoidApiCall((client) =>
+    return executeVoidApiCallWithEmptyOutput((client) =>
       client.putElementByIdMoveToRecycleBin(id, CAPTURE_RAW_HTTP_RESPONSE)
     );
   }),
-} satisfies ToolDefinition<typeof putElementByIdMoveToRecycleBinParams.shape>;
+} satisfies ToolDefinition<typeof putElementByIdMoveToRecycleBinParams.shape, EmptyOutputShape>;
 
 export default withStandardDecorators(MoveElementToRecycleBinTool);

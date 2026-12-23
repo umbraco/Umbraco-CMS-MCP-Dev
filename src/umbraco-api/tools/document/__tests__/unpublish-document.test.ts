@@ -1,5 +1,4 @@
 import UnpublishDocumentTool from "../put/unpublish-document.js";
-import PublishDocumentTool from "../put/publish-document.js";
 import { DocumentBuilder } from "./helpers/document-builder.js";
 import { DocumentTestHelper } from "./helpers/document-test-helper.js";
 import {
@@ -42,7 +41,7 @@ describe("unpublish-document", () => {
     expect(found).toBeDefined();
     // Check if all variants are not published
     const isPublished = found?.variants.some(
-      (v: any) => v.state === "Published"
+      (v) => v.state === "Published"
     );
     expect(isPublished).toBe(false);
   });

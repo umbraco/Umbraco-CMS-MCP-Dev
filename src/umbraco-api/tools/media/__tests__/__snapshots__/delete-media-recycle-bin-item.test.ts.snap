@@ -14,11 +14,7 @@ exports[`delete-media-recycle-bin-item should handle non-existent media in recyc
 
 exports[`delete-media-recycle-bin-item should permanently delete a media item from recycle bin 1`] = `
 {
-  "content": [
-    {
-      "text": "",
-      "type": "text",
-    },
-  ],
+  "content": [],
+  "structuredContent": {},
 }
 `;

@@ -38,7 +38,7 @@ describe("get-media-by-id-array", () => {
     const result = await GetMediaByIdArrayTool.handler(
       {
         id: [mediaBuilder.getId()],
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -50,7 +50,7 @@ describe("get-media-by-id-array", () => {
     const result = await GetMediaByIdArrayTool.handler(
       {
         id: [BLANK_UUID],
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 
@@ -61,7 +61,7 @@ describe("get-media-by-id-array", () => {
     const result = await GetMediaByIdArrayTool.handler(
       {
         id: [],
-      } as any,
+      },
       createMockRequestHandlerExtra()
     );
 

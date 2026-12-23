@@ -1,8 +1,17 @@
 import { UmbracoManagementClient } from "@umb-management-client";
-import { CreateDocumentRequestModel } from "@/umbraco-api/schemas/index.js";
+import {
+  CreateDocumentRequestModel,
+  DocumentTreeItemResponseModel,
+  UpdateDocumentRequestModel,
+} from "@/umbraco-api/schemas/index.js";
 import { postDocumentBody } from "@/umbraco-api/umbracoManagementAPI.zod.js";
 import { CONTENT_DOCUMENT_TYPE_ID, ROOT_DOCUMENT_TYPE_ID } from "@/constants/constants.js";
 import { DocumentTestHelper } from "../../../document/__tests__/helpers/document-test-helper.js";
+
+// The created item is looked up from the tree; template/values are read
+// opportunistically in updateContent() and are absent on tree items.
+type CreatedDocumentItem = DocumentTreeItemResponseModel &
+  Partial<Pick<UpdateDocumentRequestModel, "template" | "values">>;
 
 export class DocumentVersionBuilder {
   private model: Partial<CreateDocumentRequestModel> = {
@@ -13,7 +22,7 @@ export class DocumentVersionBuilder {
     // documentType is not set by default
   };
 
-  private createdItem: any = null;
+  private createdItem: CreatedDocumentItem | null | undefined = null;
   private culture: string | null = null;
 
   withName(name: string): DocumentVersionBuilder {
@@ -62,7 +71,7 @@ export class DocumentVersionBuilder {
 
   withValue(
     alias: string,
-    value: any,
+    value: unknown,
     culture: string | null = null,
     segment: string | null = null
   ): DocumentVersionBuilder {
@@ -127,7 +136,7 @@ export class DocumentVersionBuilder {
     return this.createdItem.id;
   }
 
-  getItem(): any {
+  getItem(): CreatedDocumentItem {
     if (!this.createdItem) {
       throw new Error("No document has been created yet");
     }
